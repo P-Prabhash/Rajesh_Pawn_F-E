@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import '../../config/constants.dart';
 import '../../config/theme.dart';
 import '../../models/customer.dart';
 import '../../providers/customer_provider.dart';
@@ -11,7 +12,6 @@ import '../../providers/gold_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/image_picker_widget.dart';
-import '../../widgets/success_dialog.dart';
 import '../customers/customer_profile_screen.dart';
 
 class AddGoldScreen extends StatefulWidget {
@@ -207,154 +207,6 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
   }
 
   // ============================================================
-  // ADD GOLD TO TEMPORARY LIST
-  // ============================================================
-
-  void _showGoldAddedDialog(Map<String, dynamic> addedItem) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogCtx) => Dialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        elevation: 10,
-        backgroundColor: Colors.white,
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 440),
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF065F46).withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.check_circle_rounded,
-                  color: Color(0xFF065F46),
-                  size: 36,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Gold Added Successfully!',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.darkNavy,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Gold item added successfully. What would you like to do next?',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 14,
-                  color: const Color(0xFF64748B),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: AppTheme.silverLight,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppTheme.silverBorder),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.workspace_premium, color: AppTheme.goldDark, size: 22),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            addedItem['item_name']?.toString() ?? '',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.darkNavy,
-                            ),
-                          ),
-                          Text(
-                            'Purity: ${addedItem['purity_display'] ?? addedItem['purity']} • Weight: ${addedItem['weight']} g',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 12,
-                              color: const Color(0xFF64748B),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.of(dialogCtx).pop();
-                        _clearCurrentGoldForm();
-                        _itemNameFocusNode.requestFocus();
-                      },
-                      icon: const Icon(Icons.add, size: 18),
-                      label: Text(
-                        'ADD GOLD',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppTheme.darkNavy,
-                        side: const BorderSide(color: AppTheme.goldPrimary, width: 1.5),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.of(dialogCtx).pop();
-                        _handleCreateLoanNext();
-                      },
-                      icon: const Icon(Icons.arrow_forward, size: 18),
-                      label: Text(
-                        'NEXT',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.goldDark,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   // ============================================================
   // ADD GOLD TO TEMPORARY LIST
   // ============================================================
@@ -406,7 +258,10 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
 
     _clearCurrentGoldForm();
 
-    _showGoldAddedDialog(newItem);
+    AppNotification.success(
+      context,
+      '"$itemName" (${AppConstants.formatWeight(weight)}) added to list.',
+    );
   }
 
   // ============================================================
@@ -554,23 +409,17 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
 
       if (!mounted) return;
 
-      SuccessDialog.show(
-        context: context,
-        title: 'Gold Items Saved Successfully',
-        message: 'Gold items saved successfully.',
-        okLabel: 'OK',
-        onOk: () {
-          if (widget.customerId != null && widget.customerId! > 0) {
-            Navigator.of(context).pop({
-              'action': 'saved',
-              'goldItemIds': savedIds,
-              'customerId': _selectedCustomerId,
-            });
-          } else {
-            Navigator.of(context).pop(true);
-          }
-        },
-      );
+      AppNotification.success(context, 'Gold items saved successfully.');
+
+      if (widget.customerId != null && widget.customerId! > 0) {
+        Navigator.of(context).pop({
+          'action': 'saved',
+          'goldItemIds': savedIds,
+          'customerId': _selectedCustomerId,
+        });
+      } else {
+        Navigator.of(context).pop(true);
+      }
     } catch (e) {
       if (!mounted) return;
       AppNotification.error(context, e.toString());
