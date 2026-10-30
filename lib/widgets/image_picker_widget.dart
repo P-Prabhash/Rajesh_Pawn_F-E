@@ -279,11 +279,13 @@ class _ImagePickerWidgetState
     final isMobile = MediaQuery.of(context).size.width < 600;
     final previewHeight = isMobile ? 100.0 : 190.0;
 
+    Widget childWidget;
+
     /*
      * Newly selected local image.
      */
     if (_localBytes != null) {
-      return ClipRRect(
+      childWidget = ClipRRect(
         borderRadius: BorderRadius.circular(12),
         child: Image.memory(
           _localBytes!,
@@ -292,50 +294,59 @@ class _ImagePickerWidgetState
           fit: BoxFit.cover,
         ),
       );
-    }
+    } else {
+      final imageUrl = _resolveImageUrl(
+        _uploadedUrl,
+      );
 
-    final imageUrl = _resolveImageUrl(
-      _uploadedUrl,
-    );
-
-    if (imageUrl == null) {
-      return _buildEmptyPreview(previewHeight);
-    }
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: Image.network(
-        imageUrl,
-        width: double.infinity,
-        height: previewHeight,
-        fit: BoxFit.cover,
-        loadingBuilder: (
-          context,
-          child,
-          loadingProgress,
-        ) {
-          if (loadingProgress == null) {
-            return child;
-          }
-
-          return Container(
+      if (imageUrl == null) {
+        childWidget = _buildEmptyPreview(previewHeight);
+      } else {
+        childWidget = ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Image.network(
+            imageUrl,
             width: double.infinity,
             height: previewHeight,
-            color: theme.colorScheme.surface,
-            alignment: Alignment.center,
-            child: const CircularProgressIndicator(),
-          );
-        },
-        errorBuilder: (
-          context,
-          error,
-          stackTrace,
-        ) {
-          return _buildBrokenPreview(
-            imageUrl,
-            previewHeight,
-          );
-        },
+            fit: BoxFit.cover,
+            loadingBuilder: (
+              context,
+              child,
+              loadingProgress,
+            ) {
+              if (loadingProgress == null) {
+                return child;
+              }
+
+              return Container(
+                width: double.infinity,
+                height: previewHeight,
+                color: theme.colorScheme.surface,
+                alignment: Alignment.center,
+                child: const CircularProgressIndicator(),
+              );
+            },
+            errorBuilder: (
+              context,
+              error,
+              stackTrace,
+            ) {
+              return _buildBrokenPreview(
+                imageUrl,
+                previewHeight,
+              );
+            },
+          ),
+        );
+      }
+    }
+
+    return Tooltip(
+      message: 'Tap to open camera',
+      child: InkWell(
+        onTap: _isUploading ? null : _openCamera,
+        borderRadius: BorderRadius.circular(12),
+        child: childWidget,
       ),
     );
   }
@@ -364,7 +375,7 @@ class _ImagePickerWidgetState
           ),
           SizedBox(height: isMobile ? 2 : 8),
           Text(
-            'No photo selected',
+            'No photo selected (Tap to open Camera)',
             style: TextStyle(
               color: theme.colorScheme.onSurfaceVariant,
               fontWeight: FontWeight.w500,
