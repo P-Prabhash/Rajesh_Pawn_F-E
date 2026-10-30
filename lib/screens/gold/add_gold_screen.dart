@@ -12,6 +12,7 @@ import '../../providers/gold_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/image_picker_widget.dart';
+import '../../widgets/success_dialog.dart';
 import '../customers/customer_profile_screen.dart';
 
 class AddGoldScreen extends StatefulWidget {
@@ -409,17 +410,44 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
 
       if (!mounted) return;
 
-      AppNotification.success(context, 'Gold items saved successfully.');
-
-      if (widget.customerId != null && widget.customerId! > 0) {
-        Navigator.of(context).pop({
-          'action': 'saved',
-          'goldItemIds': savedIds,
-          'customerId': _selectedCustomerId,
-        });
-      } else {
-        Navigator.of(context).pop(true);
-      }
+      SuccessDialog.show(
+        context: context,
+        title: 'Gold Items Saved Successfully',
+        message: 'Gold items have been saved successfully. What would you like to do next?',
+        okLabel: 'OK',
+        onOk: () {
+          if (widget.customerId != null && widget.customerId! > 0) {
+            Navigator.of(context).pop({
+              'action': 'saved',
+              'goldItemIds': savedIds,
+              'customerId': _selectedCustomerId,
+            });
+          } else {
+            Navigator.of(context).pop(true);
+          }
+        },
+        nextLabel: 'Create Loan',
+        onNext: () {
+          if (widget.customerId != null && widget.customerId! > 0) {
+            Navigator.of(context).pop({
+              'action': 'next',
+              'goldItemIds': savedIds,
+              'customerId': _selectedCustomerId,
+            });
+          } else if (_selectedCustomerId != null && _selectedCustomerId! > 0) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                builder: (_) => CustomerProfileScreen(
+                  customerId: _selectedCustomerId!,
+                  autoOpenNewLoanWithGoldIds: savedIds,
+                ),
+              ),
+            );
+          } else {
+            Navigator.of(context).pop(true);
+          }
+        },
+      );
     } catch (e) {
       if (!mounted) return;
       AppNotification.error(context, e.toString());
@@ -453,24 +481,44 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
 
       if (!mounted) return;
 
-      if (widget.customerId != null && widget.customerId! > 0) {
-        Navigator.of(context).pop({
-          'action': 'next',
-          'goldItemIds': savedIds,
-          'customerId': _selectedCustomerId,
-        });
-      } else if (_selectedCustomerId != null && _selectedCustomerId! > 0) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => CustomerProfileScreen(
-              customerId: _selectedCustomerId!,
-              autoOpenNewLoanWithGoldIds: savedIds,
-            ),
-          ),
-        );
-      } else {
-        Navigator.of(context).pop(true);
-      }
+      SuccessDialog.show(
+        context: context,
+        title: 'Gold Items Saved Successfully',
+        message: 'Gold items have been saved successfully. Proceeding to create loan.',
+        okLabel: 'OK',
+        onOk: () {
+          if (widget.customerId != null && widget.customerId! > 0) {
+            Navigator.of(context).pop({
+              'action': 'saved',
+              'goldItemIds': savedIds,
+              'customerId': _selectedCustomerId,
+            });
+          } else {
+            Navigator.of(context).pop(true);
+          }
+        },
+        nextLabel: 'Create Loan',
+        onNext: () {
+          if (widget.customerId != null && widget.customerId! > 0) {
+            Navigator.of(context).pop({
+              'action': 'next',
+              'goldItemIds': savedIds,
+              'customerId': _selectedCustomerId,
+            });
+          } else if (_selectedCustomerId != null && _selectedCustomerId! > 0) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                builder: (_) => CustomerProfileScreen(
+                  customerId: _selectedCustomerId!,
+                  autoOpenNewLoanWithGoldIds: savedIds,
+                ),
+              ),
+            );
+          } else {
+            Navigator.of(context).pop(true);
+          }
+        },
+      );
     } catch (e) {
       if (!mounted) return;
       AppNotification.error(context, e.toString());
