@@ -2379,69 +2379,34 @@ class PdfReceiptService {
   static String _displayDate(
     dynamic value,
   ) {
-    final raw =
-        _stringValue(value);
+    final raw = _stringValue(value);
 
     if (raw.isEmpty) {
       return _currentDate();
     }
 
-    // ==========================================================
-    // YYYY-MM-DD
-    // ==========================================================
-
-    final iso = RegExp(
-      r'^(\d{4})-(\d{2})-(\d{2})',
-    ).firstMatch(raw);
-
+    final iso = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(raw);
     if (iso != null) {
-      return '${iso.group(3)}/'
-          '${iso.group(2)}/'
-          '${iso.group(1)}';
+      return '${iso.group(3)}-${iso.group(2)}-${iso.group(1)}';
     }
 
-    // ==========================================================
-    // DD-MM-YYYY
-    // ==========================================================
-
-    final dash = RegExp(
-      r'^(\d{2})-(\d{2})-(\d{4})',
-    ).firstMatch(raw);
-
+    final dash = RegExp(r'^(\d{2})-(\d{2})-(\d{4})').firstMatch(raw);
     if (dash != null) {
-      return '${dash.group(1)}/'
-          '${dash.group(2)}/'
-          '${dash.group(3)}';
+      return '${dash.group(1)}-${dash.group(2)}-${dash.group(3)}';
     }
 
-    // ==========================================================
-    // DD/MM/YYYY
-    // ==========================================================
-
-    final slash = RegExp(
-      r'^(\d{2})/(\d{2})/(\d{4})',
-    ).firstMatch(raw);
-
+    final slash = RegExp(r'^(\d{2})/(\d{2})/(\d{4})').firstMatch(raw);
     if (slash != null) {
-      return '${slash.group(1)}/'
-          '${slash.group(2)}/'
-          '${slash.group(3)}';
+      return '${slash.group(1)}-${slash.group(2)}-${slash.group(3)}';
     }
 
-    return raw;
+    return AppConstants.formatDate(raw);
   }
 
-  // ============================================================
-  // CURRENT DATE
-  // ============================================================
-
   static String _currentDate() {
-    final now =
-        DateTime.now();
-
-    return '${now.day.toString().padLeft(2, '0')}/'
-        '${now.month.toString().padLeft(2, '0')}/'
-        '${now.year}';
+    final utc = DateTime.now().toUtc();
+    final ist = utc.add(const Duration(hours: 5, minutes: 30));
+    return '${ist.day.toString().padLeft(2, '0')}-${ist.month.toString().padLeft(2, '0')}-${ist.year}';
   }
 
   // ============================================================

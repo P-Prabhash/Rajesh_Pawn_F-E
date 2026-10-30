@@ -558,6 +558,15 @@ class LoanProvider extends ChangeNotifier {
   Future<void> fetchLoanDetails(
     int loanId,
   ) async {
+    if (_selectedLoan == null || _selectedLoan!.id != loanId) {
+      _selectedLoan = null;
+      _loanCustomer = null;
+      _loanCollateral = [];
+      _loanPayments = [];
+      _loanReleases = [];
+      _loanTransactions = [];
+    }
+
     _isLoadingDetails = true;
     _errorMessage = null;
 

@@ -40,6 +40,8 @@ class ConfirmDeleteDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 600;
+
     return Dialog(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
@@ -47,30 +49,30 @@ class ConfirmDeleteDialog extends StatelessWidget {
       elevation: 10,
       backgroundColor: Colors.white,
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 420),
-        padding: const EdgeInsets.all(24),
+        constraints: BoxConstraints(maxWidth: isMobile ? double.infinity : 420),
+        padding: EdgeInsets.all(isMobile ? 16 : 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 56,
-              height: 56,
+              width: isMobile ? 48 : 56,
+              height: isMobile ? 48 : 56,
               decoration: BoxDecoration(
                 color: AppTheme.statusDanger.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.warning_amber_rounded,
                 color: AppTheme.statusDanger,
-                size: 36,
+                size: isMobile ? 28 : 36,
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: isMobile ? 12 : 16),
             Text(
               title,
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 18,
+                fontSize: isMobile ? 16 : 18,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.darkNavy,
               ),
@@ -80,12 +82,12 @@ class ConfirmDeleteDialog extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 14,
+                fontSize: isMobile ? 12.5 : 14,
                 color: const Color(0xFF64748B),
                 height: 1.4,
               ),
             ),
-            const SizedBox(height: 24),
+            SizedBox(height: isMobile ? 18 : 24),
             Row(
               children: [
                 Expanded(
@@ -103,11 +105,12 @@ class ConfirmDeleteDialog extends StatelessWidget {
                       cancelLabel,
                       style: GoogleFonts.plusJakartaSans(
                         fontWeight: FontWeight.w600,
+                        fontSize: isMobile ? 12 : 14,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: ElevatedButton(
                     onPressed: () => Navigator.of(context).pop(true),
@@ -123,6 +126,7 @@ class ConfirmDeleteDialog extends StatelessWidget {
                       confirmLabel,
                       style: GoogleFonts.plusJakartaSans(
                         fontWeight: FontWeight.bold,
+                        fontSize: isMobile ? 12 : 14,
                       ),
                     ),
                   ),

@@ -1,5 +1,7 @@
 // lib/models/loan.dart
 
+import '../config/constants.dart';
+
 
 class Loan {
   final int id;
@@ -125,6 +127,27 @@ class Loan {
 
   bool get isActive => status == 'ACTIVE' || status == 'PARTIALLY_PAID' || status == 'PARTIALLY_RELEASED';
   bool get isClosed => status == 'CLOSED';
+
+  String get effectiveOpenedDate {
+    if (openedDate.isNotEmpty && openedDate != '-') return openedDate;
+    if (manualOpenedDate != null && manualOpenedDate!.isNotEmpty && manualOpenedDate != '-') return manualOpenedDate!;
+    if (createdAt != null && createdAt!.isNotEmpty && createdAt != '-') return createdAt!;
+    return '-';
+  }
+
+  String get displayCreationDate {
+    final eff = effectiveOpenedDate;
+    if (eff == '-') return '-';
+    final parsed = AppConstants.formatDate(eff);
+    return parsed.isNotEmpty ? parsed : eff;
+  }
+
+  String get displayCreationDateTime {
+    final eff = effectiveOpenedDate;
+    if (eff == '-') return '-';
+    final parsed = AppConstants.formatDateTime(eff);
+    return parsed.isNotEmpty ? parsed : eff;
+  }
 }
 
 class LoanCollateralItem {

@@ -57,6 +57,7 @@ class SuccessDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasNext = onNext != null;
     final hasPrint = onPrint != null;
+    final isMobile = MediaQuery.of(context).size.width < 600;
 
     return Dialog(
       shape: RoundedRectangleBorder(
@@ -65,30 +66,30 @@ class SuccessDialog extends StatelessWidget {
       elevation: 10,
       backgroundColor: Colors.white,
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 440),
-        padding: const EdgeInsets.all(24),
+        constraints: BoxConstraints(maxWidth: isMobile ? double.infinity : 440),
+        padding: EdgeInsets.all(isMobile ? 16 : 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 56,
-              height: 56,
+              width: isMobile ? 48 : 56,
+              height: isMobile ? 48 : 56,
               decoration: BoxDecoration(
                 color: const Color(0xFF065F46).withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.check_circle_rounded,
-                color: Color(0xFF065F46),
-                size: 36,
+                color: const Color(0xFF065F46),
+                size: isMobile ? 28 : 36,
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: isMobile ? 12 : 16),
             Text(
               title,
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 18,
+                fontSize: isMobile ? 16 : 18,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.darkNavy,
               ),
@@ -98,90 +99,110 @@ class SuccessDialog extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 14,
+                fontSize: isMobile ? 12.5 : 14,
                 color: const Color(0xFF64748B),
                 height: 1.4,
               ),
             ),
-            const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      if (onOk != null) onOk!();
-                    },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppTheme.darkNavy,
-                      side: const BorderSide(color: AppTheme.silverBorder),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    child: Text(
-                      okLabel,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w600,
-                      ),
+            SizedBox(height: isMobile ? 18 : 24),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final isNarrow = constraints.maxWidth < 360;
+
+                final okBtn = OutlinedButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    if (onOk != null) onOk!();
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppTheme.darkNavy,
+                    side: const BorderSide(color: AppTheme.silverBorder),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                ),
-                if (hasNext) ...[
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                        if (onNext != null) onNext!();
-                      },
-                      icon: const Icon(Icons.arrow_forward, size: 18),
-                      label: Text(
-                        nextLabel ?? 'Next',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.goldDark,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
+                  child: Text(
+                    okLabel,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ],
-                if (hasPrint) ...[
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                        if (onPrint != null) onPrint!();
-                      },
-                      icon: const Icon(Icons.print, size: 18),
-                      label: Text(
-                        printLabel ?? 'Print Receipt',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontWeight: FontWeight.bold,
+                );
+
+                final nextBtn = hasNext
+                    ? ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                          if (onNext != null) onNext!();
+                        },
+                        icon: const Icon(Icons.arrow_forward, size: 18),
+                        label: Text(
+                          nextLabel ?? 'Next',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.darkNavy,
-                        foregroundColor: AppTheme.goldPrimary,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.goldDark,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+                      )
+                    : null;
+
+                final printBtn = hasPrint
+                    ? ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                          if (onPrint != null) onPrint!();
+                        },
+                        icon: const Icon(Icons.print, size: 18),
+                        label: Text(
+                          printLabel ?? 'Print Receipt',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.darkNavy,
+                          foregroundColor: AppTheme.goldPrimary,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      )
+                    : null;
+
+                if (isNarrow) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (nextBtn != null) ...[nextBtn, const SizedBox(height: 8)],
+                      if (printBtn != null) ...[printBtn, const SizedBox(height: 8)],
+                      okBtn,
+                    ],
+                  );
+                }
+
+                return Row(
+                  children: [
+                    Expanded(child: okBtn),
+                    if (nextBtn != null) ...[
+                      const SizedBox(width: 8),
+                      Expanded(child: nextBtn),
+                    ],
+                    if (printBtn != null) ...[
+                      const SizedBox(width: 8),
+                      Expanded(child: printBtn),
+                    ],
+                  ],
+                );
+              },
             ),
           ],
         ),

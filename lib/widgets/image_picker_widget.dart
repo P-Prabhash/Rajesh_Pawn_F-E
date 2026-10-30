@@ -275,44 +275,41 @@ class _ImagePickerWidgetState
   // ============================================================
 
   Widget _buildImagePreview() {
-    final theme =
-        Theme.of(context);
+    final theme = Theme.of(context);
+    final isMobile = MediaQuery.of(context).size.width < 600;
+    final previewHeight = isMobile ? 100.0 : 190.0;
 
     /*
      * Newly selected local image.
      */
     if (_localBytes != null) {
       return ClipRRect(
-        borderRadius:
-            BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12),
         child: Image.memory(
           _localBytes!,
           width: double.infinity,
-          height: 190,
+          height: previewHeight,
           fit: BoxFit.cover,
         ),
       );
     }
 
-    final imageUrl =
-        _resolveImageUrl(
+    final imageUrl = _resolveImageUrl(
       _uploadedUrl,
     );
 
     if (imageUrl == null) {
-      return _buildEmptyPreview();
+      return _buildEmptyPreview(previewHeight);
     }
 
     return ClipRRect(
-      borderRadius:
-          BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(12),
       child: Image.network(
         imageUrl,
         width: double.infinity,
-        height: 190,
+        height: previewHeight,
         fit: BoxFit.cover,
-        loadingBuilder:
-            (
+        loadingBuilder: (
           context,
           child,
           loadingProgress,
@@ -323,69 +320,55 @@ class _ImagePickerWidgetState
 
           return Container(
             width: double.infinity,
-            height: 190,
-            color:
-                theme.colorScheme.surface,
-            alignment:
-                Alignment.center,
-            child:
-                const CircularProgressIndicator(),
+            height: previewHeight,
+            color: theme.colorScheme.surface,
+            alignment: Alignment.center,
+            child: const CircularProgressIndicator(),
           );
         },
-        errorBuilder:
-            (
+        errorBuilder: (
           context,
           error,
           stackTrace,
         ) {
           return _buildBrokenPreview(
             imageUrl,
+            previewHeight,
           );
         },
       ),
     );
   }
 
-  Widget _buildEmptyPreview() {
-    final theme =
-        Theme.of(context);
+  Widget _buildEmptyPreview(double height) {
+    final theme = Theme.of(context);
+    final isMobile = MediaQuery.of(context).size.width < 600;
 
     return Container(
       width: double.infinity,
-      height: 190,
+      height: height,
       decoration: BoxDecoration(
-        color:
-            theme.colorScheme.surface,
-        borderRadius:
-            BorderRadius.circular(12),
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color:
-              theme.colorScheme.outline,
+          color: theme.colorScheme.outline,
         ),
       ),
       child: Column(
-        mainAxisAlignment:
-            MainAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            Icons
-                .add_a_photo_outlined,
-            size: 48,
-            color:
-                theme.colorScheme
-                    .onSurfaceVariant,
+            Icons.add_a_photo_outlined,
+            size: isMobile ? 26 : 48,
+            color: theme.colorScheme.onSurfaceVariant,
           ),
-          const SizedBox(
-            height: 10,
-          ),
+          SizedBox(height: isMobile ? 2 : 8),
           Text(
             'No photo selected',
             style: TextStyle(
-              color:
-                  theme.colorScheme
-                      .onSurfaceVariant,
-              fontWeight:
-                  FontWeight.w500,
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w500,
+              fontSize: isMobile ? 11 : 14,
             ),
           ),
         ],
@@ -395,62 +378,46 @@ class _ImagePickerWidgetState
 
   Widget _buildBrokenPreview(
     String imageUrl,
+    double height,
   ) {
-    final theme =
-        Theme.of(context);
+    final theme = Theme.of(context);
+    final isMobile = MediaQuery.of(context).size.width < 600;
 
     return Container(
       width: double.infinity,
-      height: 190,
+      height: height,
       decoration: BoxDecoration(
-        color:
-            theme.colorScheme.surface,
-        borderRadius:
-            BorderRadius.circular(12),
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color:
-              theme.colorScheme.outline,
+          color: theme.colorScheme.outline,
         ),
       ),
       child: Column(
-        mainAxisAlignment:
-            MainAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            Icons
-                .broken_image_outlined,
-            size: 44,
-            color:
-                theme.colorScheme.error,
+            Icons.broken_image_outlined,
+            size: isMobile ? 32 : 44,
+            color: theme.colorScheme.error,
           ),
-          const SizedBox(
-            height: 8,
-          ),
-          const Text(
+          const SizedBox(height: 4),
+          Text(
             'Photo could not be loaded',
-            textAlign:
-                TextAlign.center,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: isMobile ? 11 : 13),
           ),
-          const SizedBox(
-            height: 5,
-          ),
+          const SizedBox(height: 2),
           Padding(
-            padding:
-                const EdgeInsets.symmetric(
-              horizontal: 16,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
               imageUrl,
-              maxLines: 2,
-              overflow:
-                  TextOverflow.ellipsis,
-              textAlign:
-                  TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 11,
-                color:
-                    theme.colorScheme
-                        .onSurfaceVariant,
+                fontSize: 10,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -464,38 +431,53 @@ class _ImagePickerWidgetState
   // ============================================================
 
   Widget _buildActionButtons() {
+    final isMobile = MediaQuery.of(context).size.width < 600;
+    final buttonHeight = isMobile ? 38.0 : 46.0;
+
     return Row(
       children: [
         Expanded(
           child: OutlinedButton.icon(
             onPressed: _isUploading ? null : _openCamera,
             style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 46),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+              minimumSize: Size(0, buttonHeight),
+              padding: EdgeInsets.symmetric(
+                horizontal: isMobile ? 6 : 10,
+                vertical: isMobile ? 8 : 12,
+              ),
             ),
-            icon: const Icon(Icons.camera_alt_outlined, size: 20),
-            label: const Text(
+            icon: Icon(Icons.camera_alt_outlined, size: isMobile ? 18 : 20),
+            label: Text(
               'Camera',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: isMobile ? 12 : 14,
+              ),
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        SizedBox(width: isMobile ? 8 : 12),
         Expanded(
           child: OutlinedButton.icon(
             onPressed: _isUploading ? null : _openGallery,
             style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 46),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+              minimumSize: Size(0, buttonHeight),
+              padding: EdgeInsets.symmetric(
+                horizontal: isMobile ? 6 : 10,
+                vertical: isMobile ? 8 : 12,
+              ),
             ),
-            icon: const Icon(Icons.photo_library_outlined, size: 20),
-            label: const Text(
+            icon: Icon(Icons.photo_library_outlined, size: isMobile ? 18 : 20),
+            label: Text(
               'Gallery',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: isMobile ? 12 : 14,
+              ),
             ),
           ),
         ),

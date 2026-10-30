@@ -11,6 +11,7 @@ import '../../providers/customer_provider.dart';
 import '../../providers/loan_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
+import '../../widgets/app_notification.dart';
 import '../../widgets/success_dialog.dart';
 
 class CreateNewLoanScreen extends StatefulWidget {
@@ -42,9 +43,6 @@ class _CreateNewLoanScreenState
 
   final TextEditingController _monthlyRateCtrl =
       TextEditingController(text: '2.00');
-
-  final TextEditingController _initialInterestCtrl =
-      TextEditingController(text: '0.00');
 
   final TextEditingController _remarksCtrl =
       TextEditingController();
@@ -99,7 +97,6 @@ class _CreateNewLoanScreenState
     _customerSearchCtrl.dispose();
     _principalCtrl.dispose();
     _monthlyRateCtrl.dispose();
-    _initialInterestCtrl.dispose();
     _remarksCtrl.dispose();
 
     super.dispose();
@@ -255,22 +252,17 @@ class _CreateNewLoanScreenState
     }
 
     if (_selectedCustomerId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content:
-              Text('Please select a customer'),
-        ),
+      AppNotification.validation(
+        context,
+        'Please select a customer before creating a loan.',
       );
       return;
     }
 
     if (_selectedGoldItemIds.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Please select at least one gold item to pledge as collateral',
-          ),
-        ),
+      AppNotification.validation(
+        context,
+        'Please select at least one gold item to pledge as collateral.',
       );
       return;
     }
@@ -295,12 +287,6 @@ class _CreateNewLoanScreenState
               ) ??
               2.0;
 
-      final initialInterest =
-          double.tryParse(
-                _initialInterestCtrl.text.trim(),
-              ) ??
-              0.0;
-
       final res =
           await provider.createNewLoan({
         'customer_id':
@@ -316,7 +302,7 @@ class _CreateNewLoanScreenState
             rate,
 
         'initial_interest':
-            initialInterest,
+            0.0,
 
         'remarks':
             _remarksCtrl.text.trim(),
@@ -364,14 +350,7 @@ class _CreateNewLoanScreenState
             provider.errorMessage ??
                 'Unable to create loan';
 
-        ScaffoldMessenger.of(context)
-            .showSnackBar(
-          SnackBar(
-            content: Text(message),
-            backgroundColor:
-                AppTheme.statusDanger,
-          ),
-        );
+        AppNotification.error(context, message);
       }
     } catch (e) {
       if (!mounted) return;
@@ -380,16 +359,18 @@ class _CreateNewLoanScreenState
         _isSubmitting = false;
       });
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
-        SnackBar(
-          content:
-              Text('Error: $e'),
-          backgroundColor:
-              AppTheme.statusDanger,
-        ),
-      );
+      AppNotification.error(context, e.toString());
     }
+  }
+
+  void _handleBackNavigation() {
+    if (_isSubmitting) return;
+
+    Navigator.of(context).pop({
+      'action': 'back',
+      'customerId': _selectedCustomerId,
+      'goldItemIds': _selectedGoldItemIds.toList(),
+    });
   }
 
   // ============================================================
@@ -414,16 +395,21 @@ class _CreateNewLoanScreenState
             .watch<CustomerProvider>()
             .customers;
 
-    return Material(
-      color: Colors.transparent,
-      child: Center(
-        child: Container(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _handleBackNavigation();
+      },
+      child: Material(
+        color: Colors.transparent,
+        child: Center(
+          child: Container(
           width: isDesktop
               ? 1050
               : isTablet
                   ? 850
                   : double.infinity,
-          height: isMobile ? MediaQuery.of(context).size.height : null,
           constraints: BoxConstraints(
             maxHeight: isMobile
                 ? double.infinity
@@ -484,8 +470,9 @@ class _CreateNewLoanScreenState
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   // ============================================================
   // HEADER
@@ -497,39 +484,44 @@ class _CreateNewLoanScreenState
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(
-        horizontal:
-            isMobile ? 14 : 22,
-        vertical:
-            isMobile ? 12 : 16,
+        horizontal: isMobile ? 12 : 20,
+        vertical: isMobile ? 12 : 16,
       ),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppTheme.darkNavy,
-        borderRadius:
-            BorderRadius.vertical(
-          top: Radius.circular(18),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(isMobile ? 0 : 18),
         ),
       ),
       child: Row(
         children: [
+          IconButton(
+            tooltip: 'Back',
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(
+              minWidth: 36,
+              minHeight: 36,
+            ),
+            icon: const Icon(
+              Icons.arrow_back,
+              color: Colors.white70,
+            ),
+            onPressed: _handleBackNavigation,
+          ),
+          const SizedBox(width: 4),
           Container(
-            width: isMobile ? 38 : 42,
-            height: isMobile ? 38 : 42,
+            width: isMobile ? 34 : 38,
+            height: isMobile ? 34 : 38,
             decoration: BoxDecoration(
-              color:
-                  AppTheme.goldPrimary
-                      .withValues(
+              color: AppTheme.goldPrimary.withValues(
                 alpha: 0.14,
               ),
-              borderRadius:
-                  BorderRadius.circular(
-                10,
-              ),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
               Icons.add_circle_outline,
-              color:
-                  AppTheme.goldPrimary,
-              size: 23,
+              color: AppTheme.goldPrimary,
+              size: 21,
             ),
           ),
 
@@ -537,39 +529,26 @@ class _CreateNewLoanScreenState
 
           Expanded(
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Create New Pawn Loan',
                   maxLines: 1,
-                  overflow:
-                      TextOverflow.ellipsis,
-                  style:
-                      GoogleFonts
-                          .plusJakartaSans(
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
                     color: Colors.white,
-                    fontWeight:
-                        FontWeight.w800,
-                    fontSize:
-                        isMobile ? 14 : 17,
+                    fontWeight: FontWeight.w800,
+                    fontSize: isMobile ? 14 : 17,
                   ),
                 ),
-
                 const SizedBox(height: 2),
-
                 Text(
-                  'New Loan • System number auto-generated',
+                  'New Pawn Loan Creation',
                   maxLines: 1,
-                  overflow:
-                      TextOverflow.ellipsis,
-                  style:
-                      GoogleFonts
-                          .plusJakartaSans(
-                    color:
-                        Colors.white70,
-                    fontSize:
-                        isMobile ? 9 : 10,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                    color: Colors.white70,
+                    fontSize: isMobile ? 9 : 10,
                   ),
                 ),
               ],
@@ -578,13 +557,16 @@ class _CreateNewLoanScreenState
 
           IconButton(
             tooltip: 'Close',
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(
+              minWidth: 36,
+              minHeight: 36,
+            ),
             icon: const Icon(
               Icons.close,
               color: Colors.white70,
             ),
-            onPressed: () =>
-                Navigator.of(context)
-                    .pop(),
+            onPressed: () => Navigator.of(context).pop(),
           ),
         ],
       ),
@@ -602,12 +584,6 @@ class _CreateNewLoanScreenState
       crossAxisAlignment:
           CrossAxisAlignment.stretch,
       children: [
-        _buildSystemNumberBanner(
-          compact: true,
-        ),
-
-        const SizedBox(height: 14),
-
         _buildCustomerSection(
           compact: true,
         ),
@@ -654,10 +630,6 @@ class _CreateNewLoanScreenState
       crossAxisAlignment:
           CrossAxisAlignment.stretch,
       children: [
-        _buildSystemNumberBanner(),
-
-        const SizedBox(height: 18),
-
         _buildCustomerSection(),
 
         const SizedBox(height: 18),
@@ -704,10 +676,6 @@ class _CreateNewLoanScreenState
       crossAxisAlignment:
           CrossAxisAlignment.stretch,
       children: [
-        _buildSystemNumberBanner(),
-
-        const SizedBox(height: 20),
-
         Row(
           crossAxisAlignment:
               CrossAxisAlignment.start,
@@ -752,89 +720,6 @@ class _CreateNewLoanScreenState
 
         _buildActionButtons(),
       ],
-    );
-  }
-
-  // ============================================================
-  // SYSTEM NUMBER BANNER
-  // ============================================================
-
-  Widget _buildSystemNumberBanner({
-    bool compact = false,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(
-        compact ? 10 : 12,
-      ),
-      decoration: BoxDecoration(
-        color: AppTheme.silverLight,
-        borderRadius:
-            BorderRadius.circular(10),
-        border: Border.all(
-          color:
-              AppTheme.silverBorder,
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color:
-                  AppTheme.goldPrimary
-                      .withValues(
-                alpha: 0.13,
-              ),
-              borderRadius:
-                  BorderRadius.circular(
-                8,
-              ),
-            ),
-            child: const Icon(
-              Icons.tag,
-              size: 16,
-              color:
-                  AppTheme.goldDark,
-            ),
-          ),
-
-          const SizedBox(width: 9),
-
-          const Expanded(
-            child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
-              children: [
-                 Text(
-                  'Automatic Loan Number',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight:
-                        FontWeight.w800,
-                    color:
-                        AppTheme.darkNavy,
-                  ),
-                ),
-                 SizedBox(height: 2),
-                Text(
-                  'System will generate the New Loan number automatically.',
-                  maxLines: 2,
-                  overflow:
-                      TextOverflow.ellipsis,
-                  style:
-                       TextStyle(
-                    fontSize: 9,
-                    color:
-                        AppTheme.silverDark,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -1423,27 +1308,7 @@ class _CreateNewLoanScreenState
     return _sectionContainer(
       title: 'Monthly Interest',
       icon: Icons.percent,
-      child: compact
-          ? Column(
-              children: [
-                _monthlyRateField(),
-                const SizedBox(height: 12),
-                _initialInterestField(),
-              ],
-            )
-          : Row(
-              children: [
-                Expanded(
-                  child:
-                      _monthlyRateField(),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child:
-                      _initialInterestField(),
-                ),
-              ],
-            ),
+      child: _monthlyRateField(),
     );
   }
 
@@ -1484,50 +1349,6 @@ class _CreateNewLoanScreenState
         if (rate == null ||
             rate < 0) {
           return 'Enter valid rate';
-        }
-
-        return null;
-      },
-    );
-  }
-
-  // ============================================================
-  // INITIAL INTEREST
-  // ============================================================
-
-  Widget _initialInterestField() {
-    return TextFormField(
-      controller:
-          _initialInterestCtrl,
-      keyboardType:
-          const TextInputType.numberWithOptions(
-        decimal: true,
-      ),
-      decoration:
-          const InputDecoration(
-        labelText:
-            'Initial Interest (Rs)',
-        hintText: '0.00',
-        prefixIcon: Icon(
-          Icons.calculate_outlined,
-          color:
-              AppTheme.silverDark,
-        ),
-      ),
-      validator: (value) {
-        if (value == null ||
-            value.trim().isEmpty) {
-          return null;
-        }
-
-        final amount =
-            double.tryParse(
-          value.trim(),
-        );
-
-        if (amount == null ||
-            amount < 0) {
-          return 'Enter valid interest';
         }
 
         return null;
@@ -1771,7 +1592,7 @@ class _CreateNewLoanScreenState
               label: Text(
                 _isSubmitting
                     ? 'Processing...'
-                    : 'DISBURSE & PRINT RECEIPT',
+                    : 'FINISH',
                 maxLines: 1,
                 overflow:
                     TextOverflow.ellipsis,
@@ -1899,7 +1720,7 @@ class _CreateNewLoanScreenState
             label: Text(
               _isSubmitting
                   ? 'Processing...'
-                  : 'DISBURSE & PRINT RECEIPT',
+                  : 'FINISH',
               style:
                   const TextStyle(
                 fontSize: 11,

@@ -6,7 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../config/theme.dart';
 import '../../providers/auth_provider.dart';
-import 'admin_registration_screen.dart';
+import '../../widgets/app_notification.dart';
 
 class LoginScreen extends StatefulWidget {
   final void Function(BuildContext context)? onLoginSuccess;
@@ -91,11 +91,15 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() {
         _errorMessage = authProvider.errorMessage ?? 'Invalid username or password';
       });
+      if (mounted) {
+        AppNotification.error(context, _errorMessage!);
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _errorMessage = e.toString().replaceFirst('Exception: ', '');
       });
+      AppNotification.error(context, _errorMessage!);
     } finally {
       if (mounted) {
         setState(() {
@@ -471,31 +475,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 fontSize: 11.5,
                 color: AppTheme.silverDark,
                 fontWeight: FontWeight.w600,
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            TextButton.icon(
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const AdminRegistrationScreen(),
-                  ),
-                );
-              },
-              icon: const Icon(
-                Icons.admin_panel_settings_outlined,
-                size: 15,
-                color: AppTheme.goldDark,
-              ),
-              label: const Text(
-                'Initial Admin Setup',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.goldDark,
-                ),
               ),
             ),
           ],

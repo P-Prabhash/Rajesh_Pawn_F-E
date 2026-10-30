@@ -8,6 +8,7 @@ import 'package:printing/printing.dart';
 import '../../config/constants.dart';
 import '../../config/theme.dart';
 import '../../providers/report_provider.dart';
+import '../../widgets/app_notification.dart';
 import '../../widgets/gold_badge.dart';
 import 'ledger_screen.dart';
 
@@ -780,16 +781,7 @@ class _ReportsScreenState
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Unable to print report: $e',
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-          ),
-          backgroundColor: AppTheme.statusDanger,
-        ),
-      );
+      AppNotification.error(context, 'Unable to print report: $e');
     }
   }
 

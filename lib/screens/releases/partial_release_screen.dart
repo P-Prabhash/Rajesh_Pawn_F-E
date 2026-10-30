@@ -8,6 +8,7 @@ import '../../models/loan.dart';
 import '../../providers/release_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
+import '../../widgets/app_notification.dart';
 import '../../widgets/success_dialog.dart';
 
 class PartialReleaseScreen extends StatefulWidget {
@@ -274,21 +275,17 @@ class _PartialReleaseScreenState
     }
 
     if (_selectedLoanId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Select a loan'),
-        ),
+      AppNotification.validation(
+        context,
+        'Please select a loan before releasing collateral items.',
       );
       return;
     }
 
     if (_selectedItemIdsToRelease.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Select at least one gold item to release',
-          ),
-        ),
+      AppNotification.validation(
+        context,
+        'Select at least one gold item to release.',
       );
       return;
     }
@@ -351,15 +348,16 @@ class _PartialReleaseScreenState
           },
         );
       } else if (provider.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              provider.errorMessage!,
-            ),
-            backgroundColor:
-                AppTheme.statusDanger,
-          ),
-        );
+        final err = provider.errorMessage!;
+        if (err.toLowerCase().contains('already') || err.toLowerCase().contains('released')) {
+          AppNotification.warning(
+            context,
+            'This gold collateral item has already been released.',
+            title: 'Collateral Already Released',
+          );
+        } else {
+          AppNotification.error(context, err);
+        }
       }
     } catch (e) {
       if (!mounted) return;
@@ -368,15 +366,7 @@ class _PartialReleaseScreenState
         _isSubmitting = false;
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Release failed: $e',
-          ),
-          backgroundColor:
-              AppTheme.statusDanger,
-        ),
-      );
+      AppNotification.error(context, e.toString());
     }
   }
 
@@ -507,10 +497,9 @@ class _PartialReleaseScreenState
                       Text(loan.loanNo),
 
 
-                  subtitle:
-                      Text(
-                        "${loan.customerName} | ${AppConstants.formatCurrency(loan.remainingBalance)}",
-                      ),
+                  subtitle: Text(
+                    '${loan.customerName} | Created: ${loan.displayCreationDate} | ${AppConstants.formatCurrency(loan.remainingBalance)}',
+                  ),
 
 
                   onTap:
@@ -812,7 +801,6 @@ class _PartialReleaseScreenState
       child: Center(
         child: Container(
           width: isMobile ? double.infinity : dialogWidth,
-          height: isMobile ? MediaQuery.of(context).size.height : null,
           constraints: BoxConstraints(
             maxHeight: isMobile
                 ? double.infinity

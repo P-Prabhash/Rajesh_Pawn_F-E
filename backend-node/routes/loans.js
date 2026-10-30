@@ -619,10 +619,11 @@ router.post(['/close', '/close.php'], requirePermission('loan.close'), async (re
     const existingTotalInterest = parseFloat(loan.total_interest || 0);
     const existingManualInterest = parseFloat(loan.manual_final_interest || 0);
     const currentTotalPaid = parseFloat(loan.total_paid || 0);
+    const currentOutstanding = Math.max(0, parseFloat(loan.remaining_balance || 0));
 
     let newManualInterest = existingManualInterest;
     if (manualFinalInterest > 0) {
-      newManualInterest += manualFinalInterest;
+      newManualInterest = existingManualInterest + manualFinalInterest;
       await logTransaction(conn, customerId, loanId, 'FINAL_MANUAL_INTEREST', manualFinalInterest, 0, loan.loan_no, `Manual Final Interest of Rs ${manualFinalInterest.toFixed(2)} applied`, 'STAFF');
       await conn.query(
         `INSERT INTO interest_records (loan_id, period_start, period_end, monthly_rate, interest_amount, is_manual, remarks)
@@ -631,22 +632,21 @@ router.post(['/close', '/close.php'], requirePermission('loan.close'), async (re
       );
     }
 
-    const totalDue = currentPrincipal + existingTotalInterest + newManualInterest;
-    const currentOutstanding = Math.max(0, totalDue - currentTotalPaid);
+    const finalSettlementAmount = Math.round((currentOutstanding + manualFinalInterest) * 100) / 100;
 
     let newTotalPaid = currentTotalPaid;
-    let newRemainingBalance = currentOutstanding;
+    let newRemainingBalance = finalSettlementAmount;
     let receiptData = null;
 
     if (paymentAmount > 0) {
-      if (paymentAmount > currentOutstanding + 0.01) {
+      if (paymentAmount > finalSettlementAmount + 0.01) {
         await conn.rollback();
         conn.release();
-        return res.status(422).json({ success: false, message: `Payment amount (Rs ${paymentAmount}) cannot exceed outstanding balance (Rs ${currentOutstanding})` });
+        return res.status(422).json({ success: false, message: `Payment amount (Rs ${paymentAmount}) cannot exceed settlement amount (Rs ${finalSettlementAmount})` });
       }
 
       newTotalPaid = currentTotalPaid + paymentAmount;
-      newRemainingBalance = Math.max(0, Math.round((totalDue - newTotalPaid) * 100) / 100);
+      newRemainingBalance = Math.max(0, Math.round((finalSettlementAmount - paymentAmount) * 100) / 100);
 
       const receiptNo = 'RCP-SET-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + Math.random().toString(36).substring(2,7).toUpperCase();
       const paymentDate = new Date().toISOString().split('T')[0];
@@ -750,9 +750,12 @@ router.post(['/close', '/close.php'], requirePermission('loan.close'), async (re
       );
     }
 
+    const totalInterest = existingTotalInterest + manualFinalInterest;
+    const totalDue = currentPrincipal + totalInterest;
+
     await conn.query(
-      `UPDATE loans SET manual_final_interest = ?, total_due = ?, total_paid = ?, remaining_balance = ?, status = ?, closed_date = ? WHERE id = ?`,
-      [newManualInterest, totalDue, newTotalPaid, newRemainingBalance, loanStatus, closedDate, loanId]
+      `UPDATE loans SET manual_final_interest = ?, total_interest = ?, total_due = ?, total_paid = ?, remaining_balance = ?, status = ?, closed_date = ? WHERE id = ?`,
+      [newManualInterest, totalInterest, totalDue, newTotalPaid, newRemainingBalance, loanStatus, closedDate, loanId]
     );
 
     await conn.commit();
@@ -762,12 +765,18 @@ router.post(['/close', '/close.php'], requirePermission('loan.close'), async (re
 
     return res.json({
       success: true,
-      message: isClosed ? 'Loan settled and closed successfully' : 'Settlement payment recorded. Loan remains active.',
+      message: isClosed ? 'Loan settled and closed successfully' : 'Settlement payment recorded.',
       data: {
-        loan: freshLoan[0],
-        is_closed: isClosed,
+        loan: freshLoan[0] || null,
+        loan_status: loanStatus,
+        remaining_balance: newRemainingBalance,
+        final_settlement_amount: finalSettlementAmount,
+        total_due: totalDue,
+        total_paid: newTotalPaid,
+        manual_final_interest: newManualInterest,
         receipt: receiptData
       }
+    });
     });
 
   } catch (err) {

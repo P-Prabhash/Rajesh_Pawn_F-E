@@ -1,14 +1,15 @@
 // lib/widgets/responsive_layout.dart
 
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../config/constants.dart';
 import '../config/theme.dart';
 import '../providers/auth_provider.dart';
 import '../providers/customer_provider.dart';
-import '../providers/dashboard_provider.dart';
 import '../providers/gold_provider.dart';
 import '../providers/loan_provider.dart';
 import '../providers/payment_provider.dart';
@@ -22,6 +23,7 @@ Future<T?> showResponsiveDialog<T>({
   required Widget child,
   bool barrierDismissible = true,
 }) async {
+  final isMobile = MediaQuery.of(context).size.width < 600;
   return await showDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,
@@ -29,11 +31,97 @@ Future<T?> showResponsiveDialog<T>({
     builder: (_) => Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      insetPadding: isMobile
+          ? EdgeInsets.zero
+          : const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       child: child,
     ),
   );
 }
+
+// ============================================================================
+// INDIAN STANDARD TIME (IST, UTC+05:30) CLOCK WIDGET
+// ============================================================================
+
+class IstClockWidget extends StatefulWidget {
+  final Color? timeColor;
+  final Color? dateColor;
+  final CrossAxisAlignment crossAxisAlignment;
+
+  const IstClockWidget({
+    super.key,
+    this.timeColor,
+    this.dateColor,
+    this.crossAxisAlignment = CrossAxisAlignment.end,
+  });
+
+  @override
+  State<IstClockWidget> createState() => _IstClockWidgetState();
+}
+
+class _IstClockWidgetState extends State<IstClockWidget> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Convert current UTC time to IST (UTC+05:30)
+    final utc = DateTime.now().toUtc();
+    final ist = utc.add(const Duration(hours: 5, minutes: 30));
+
+    final timeStr = DateFormat('hh:mm a', 'en_US').format(ist);
+    final dateStr = DateFormat('dd MMM yyyy', 'en_US').format(ist);
+
+    final effectiveTimeColor = widget.timeColor ?? AppTheme.darkNavy;
+    final effectiveDateColor = widget.dateColor ?? AppTheme.silverDark;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: widget.crossAxisAlignment,
+      children: [
+        Text(
+          timeStr,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+            color: effectiveTimeColor,
+            height: 1.1,
+          ),
+        ),
+        const SizedBox(height: 1),
+        Text(
+          dateStr,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            color: effectiveDateColor,
+            height: 1.1,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ============================================================================
+// RESPONSIVE LAYOUT
+// ============================================================================
 
 class ResponsiveLayout extends StatefulWidget {
   final int selectedIndex;
@@ -52,18 +140,15 @@ class ResponsiveLayout extends StatefulWidget {
   });
 
   @override
-  State<ResponsiveLayout> createState() =>
-      _ResponsiveLayoutState();
+  State<ResponsiveLayout> createState() => _ResponsiveLayoutState();
 }
 
-class _ResponsiveLayoutState
-    extends State<ResponsiveLayout> {
+class _ResponsiveLayoutState extends State<ResponsiveLayout> {
   // ==========================================================================
   // GLOBAL SEARCH
   // ==========================================================================
 
-  final TextEditingController _globalSearchCtrl =
-      TextEditingController();
+  final TextEditingController _globalSearchCtrl = TextEditingController();
 
   // ==========================================================================
   // NAVIGATION ITEMS
@@ -212,9 +297,7 @@ class _ResponsiveLayoutState
         .replaceAll(RegExp(r'^_+|_+$'), '');
   }
 
-  Set<String> _currentPermissionCodes(
-    BuildContext context,
-  ) {
+  Set<String> _currentPermissionCodes(BuildContext context) {
     final user = _loggedInUser(context);
 
     if (user == null) {
@@ -227,8 +310,7 @@ class _ResponsiveLayoutState
 
     if (rawCodes is List) {
       for (final code in rawCodes) {
-        final normalized =
-            _normalizePermissionCode(code);
+        final normalized = _normalizePermissionCode(code);
 
         if (normalized.isNotEmpty) {
           codes.add(normalized);
@@ -244,27 +326,20 @@ class _ResponsiveLayoutState
           continue;
         }
 
-        final assigned =
-            item['assigned'] == true ||
+        final assigned = item['assigned'] == true ||
             item['allowed'] == true ||
             item['is_assigned'] == true ||
             item['selected'] == true;
 
-        // IMPORTANT:
-        // The backend returns the COMPLETE permission catalogue.
-        // Only permissions explicitly assigned by ADMIN may be
-        // added to STAFF navigation access.
         if (!assigned) {
           continue;
         }
 
-        final code =
-            item['permission_code'] ??
+        final code = item['permission_code'] ??
             item['code'] ??
             item['permission_key'];
 
-        final normalized =
-            _normalizePermissionCode(code);
+        final normalized = _normalizePermissionCode(code);
 
         if (normalized.isNotEmpty) {
           codes.add(normalized);
@@ -279,21 +354,17 @@ class _ResponsiveLayoutState
     BuildContext context,
     String? permission,
   ) {
-    // ADMIN has unrestricted access.
     if (_isAdmin(context)) {
       return true;
     }
 
-    if (permission == null ||
-        permission.trim().isEmpty) {
+    if (permission == null || permission.trim().isEmpty) {
       return false;
     }
 
-    final required =
-        _normalizePermissionCode(permission);
+    final required = _normalizePermissionCode(permission);
 
-    return _currentPermissionCodes(context)
-        .contains(required);
+    return _currentPermissionCodes(context).contains(required);
   }
 
   bool _canOpenNavItem(
@@ -301,7 +372,6 @@ class _ResponsiveLayoutState
     int index,
     Map<String, dynamic> item,
   ) {
-    // User Management is ALWAYS ADMIN-only.
     if (_isUserManagementIndex(index)) {
       return _isAdmin(context);
     }
@@ -352,8 +422,7 @@ class _ResponsiveLayoutState
     BuildContext context,
     int index,
   ) {
-    if (index < 0 ||
-        index >= _navItems.length) {
+    if (index < 0 || index >= _navItems.length) {
       return;
     }
 
@@ -420,27 +489,19 @@ class _ResponsiveLayoutState
 
   @override
   Widget build(BuildContext context) {
-    final width =
-        MediaQuery.of(context).size.width;
+    final width = MediaQuery.of(context).size.width;
 
-    final isDesktop =
-        width >= AppConstants.desktopBreakpoint;
+    final isDesktop = width >= AppConstants.desktopBreakpoint;
 
-    final isLaptop =
-        width >= AppConstants.tabletBreakpoint &&
-            width < AppConstants.desktopBreakpoint;
+    final isLaptop = width >= AppConstants.tabletBreakpoint &&
+        width < AppConstants.desktopBreakpoint;
 
-    final isTablet =
-        width >= AppConstants.mobileBreakpoint &&
-            width < AppConstants.tabletBreakpoint;
+    final isTablet = width >= AppConstants.mobileBreakpoint &&
+        width < AppConstants.tabletBreakpoint;
 
-    final isMobile =
-        width < AppConstants.mobileBreakpoint;
+    final isMobile = width < AppConstants.mobileBreakpoint;
 
-    // Guard against stale/externally supplied index 9 for non-ADMIN users.
-    // This does not alter the normal ADMIN flow.
-    if (_isUserManagementIndex(widget.selectedIndex) &&
-        !_isAdmin(context)) {
+    if (_isUserManagementIndex(widget.selectedIndex) && !_isAdmin(context)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         widget.onIndexChanged(0);
@@ -466,9 +527,7 @@ class _ResponsiveLayoutState
   // DESKTOP / LAPTOP
   // ==========================================================================
 
-  Widget _buildDesktopLayout(
-    BuildContext context,
-  ) {
+  Widget _buildDesktopLayout(BuildContext context) {
     return Scaffold(
       body: Row(
         children: [
@@ -489,10 +548,7 @@ class _ResponsiveLayoutState
             ),
             child: Column(
               children: [
-                // ==============================================================
                 // BRAND HEADER
-                // ==============================================================
-
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 18,
@@ -555,10 +611,7 @@ class _ResponsiveLayoutState
                   ),
                 ),
 
-                // ==============================================================
                 // NAVIGATION
-                // ==============================================================
-
                 Expanded(
                   child: ListView.builder(
                     padding: const EdgeInsets.symmetric(
@@ -636,10 +689,7 @@ class _ResponsiveLayoutState
                   ),
                 ),
 
-                // ==============================================================
                 // LOGOUT
-                // ==============================================================
-
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: const BoxDecoration(
@@ -692,24 +742,17 @@ class _ResponsiveLayoutState
           Expanded(
             child: Column(
               children: [
-                // =================================================================
                 // TOP HEADER
-                // =================================================================
-
                 Container(
                   height: 64,
-                  padding:
-                      const EdgeInsets
-                          .symmetric(
+                  padding: const EdgeInsets.symmetric(
                     horizontal: 24,
                   ),
-                  decoration:
-                      const BoxDecoration(
+                  decoration: const BoxDecoration(
                     color: Colors.white,
                     border: Border(
                       bottom: BorderSide(
-                        color:
-                            AppTheme.silverBorder,
+                        color: AppTheme.silverBorder,
                         width: 0.8,
                       ),
                     ),
@@ -718,45 +761,27 @@ class _ResponsiveLayoutState
                     children: [
                       Text(
                         widget.title,
-                        style: GoogleFonts
-                            .plusJakartaSans(
+                        style: GoogleFonts.plusJakartaSans(
                           fontSize: 18,
-                          fontWeight:
-                              FontWeight.w800,
-                          color:
-                              AppTheme.darkNavy,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.darkNavy,
                         ),
                       ),
 
-                      const SizedBox(
-                        width: 32,
-                      ),
+                      const SizedBox(width: 32),
 
-                      // =========================================================
                       // GLOBAL SEARCH
-                      // =========================================================
-
                       Expanded(
                         child: Container(
                           height: 38,
-                          constraints:
-                              const BoxConstraints(
+                          constraints: const BoxConstraints(
                             maxWidth: 380,
                           ),
-                          decoration:
-                              BoxDecoration(
-                            color:
-                                AppTheme
-                                    .silverLight,
-                            borderRadius:
-                                BorderRadius
-                                    .circular(
-                              8,
-                            ),
-                            border:
-                                Border.all(
-                              color: AppTheme
-                                  .silverBorder,
+                          decoration: BoxDecoration(
+                            color: AppTheme.silverLight,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: AppTheme.silverBorder,
                             ),
                           ),
                           child: TextField(
@@ -793,54 +818,27 @@ class _ResponsiveLayoutState
 
                       const Spacer(),
 
-                      // =========================================================
-                      // REFRESH
-                      // =========================================================
-
-                      IconButton(
-                        tooltip:
-                            'Refresh ERP Data',
-                        icon:
-                            const Icon(
-                          Icons.refresh,
-                          color:
-                              AppTheme.darkNavy,
-                        ),
-                        onPressed: () {
-                          context
-                              .read<
-                                  DashboardProvider>()
-                              .fetchSummary();
-                        },
+                      // INDIAN STANDARD TIME & DATE DISPLAY
+                      const IstClockWidget(
+                        timeColor: AppTheme.darkNavy,
+                        dateColor: AppTheme.silverDark,
+                        crossAxisAlignment: CrossAxisAlignment.end,
                       ),
 
-                      const SizedBox(
-                        width: 12,
-                      ),
+                      const SizedBox(width: 16),
 
-                      if (widget.actions !=
-                          null)
+                      if (widget.actions != null && widget.actions!.isNotEmpty) ...[
                         ...widget.actions!,
+                        const SizedBox(width: 16),
+                      ],
 
-                      const SizedBox(
-                        width: 12,
-                      ),
-
-                      // =========================================================
-                      // PROFILE
-                      // =========================================================
-
-                      _buildProfileBadge(
-                        context,
-                      ),
+                      // PROFILE BADGE
+                      _buildProfileBadge(context),
                     ],
                   ),
                 ),
 
-                // =================================================================
                 // CONTENT
-                // =================================================================
-
                 Expanded(
                   child: widget.child,
                 ),
@@ -853,12 +851,10 @@ class _ResponsiveLayoutState
   }
 
   // ==========================================================================
-  // PROFILE BADGE
+  // PROFILE BADGES
   // ==========================================================================
 
-  Widget _buildProfileBadge(
-    BuildContext context,
-  ) {
+  Widget _buildProfileBadge(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
     final user = authProvider.currentUser;
 
@@ -912,23 +908,73 @@ class _ResponsiveLayoutState
     );
   }
 
+  Widget _buildCompactProfileBadge(BuildContext context) {
+    final authProvider = context.watch<AuthProvider>();
+    final user = authProvider.currentUser;
+
+    final String role = ((user?['role']?.toString().trim().isNotEmpty == true)
+        ? user!['role'].toString().trim()
+        : 'ADMIN').toUpperCase();
+
+    final String badgeLetter = role.isNotEmpty ? role[0] : 'A';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppTheme.darkNavyLight,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: AppTheme.goldPrimary.withValues(alpha: 0.40),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: 9,
+            backgroundColor: AppTheme.goldPrimary,
+            child: Text(
+              badgeLetter,
+              style: const TextStyle(
+                color: AppTheme.darkNavy,
+                fontWeight: FontWeight.w900,
+                fontSize: 9.5,
+                height: 1.0,
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            role,
+            style: const TextStyle(
+              color: AppTheme.goldPrimary,
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // ==========================================================================
   // TABLET
   // ==========================================================================
 
-  Widget _buildTabletLayout(
-    BuildContext context,
-  ) {
+  Widget _buildTabletLayout(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.title),
         actions: [
-          IconButton(
-            tooltip: 'Refresh ERP Data',
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              context.read<DashboardProvider>().fetchSummary();
-            },
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8),
+            child: IstClockWidget(
+              timeColor: AppTheme.goldPrimary,
+              dateColor: Colors.white70,
+              crossAxisAlignment: CrossAxisAlignment.end,
+            ),
           ),
           if (widget.actions != null && widget.actions!.isNotEmpty)
             Flexible(
@@ -941,88 +987,64 @@ class _ResponsiveLayoutState
                 ),
               ),
             ),
+          const SizedBox(width: 8),
+          _buildCompactProfileBadge(context),
+          const SizedBox(width: 12),
         ],
       ),
       body: Row(
         children: [
           Builder(
             builder: (navContext) {
-              final visibleItems =
-                  _visibleNavItems(navContext);
+              final visibleItems = _visibleNavItems(navContext);
 
               return NavigationRail(
-                backgroundColor:
-                    AppTheme.darkNavy,
-                selectedIndex:
-                    _visibleSelectedIndex(
+                backgroundColor: AppTheme.darkNavy,
+                selectedIndex: _visibleSelectedIndex(
                   navContext,
                   visibleItems,
                 ),
                 onDestinationSelected: (visibleIndex) {
-                  final originalIndex =
-                      visibleItems[visibleIndex].key;
+                  final originalIndex = visibleItems[visibleIndex].key;
 
                   _handleNavigation(
                     navContext,
                     originalIndex,
                   );
                 },
-            labelType:
-                NavigationRailLabelType.all,
-            selectedIconTheme:
-                const IconThemeData(
-              color:
-                  AppTheme.goldPrimary,
-            ),
-            unselectedIconTheme:
-                const IconThemeData(
-              color:
-                  AppTheme.silverPrimary,
-            ),
-            selectedLabelTextStyle:
-                const TextStyle(
-              color:
-                  AppTheme.goldPrimary,
-              fontSize: 11,
-              fontWeight:
-                  FontWeight.bold,
-            ),
-            unselectedLabelTextStyle:
-                const TextStyle(
-              color:
-                  AppTheme.silverPrimary,
-              fontSize: 10,
-            ),
-                destinations:
-                    visibleItems.map(
-                  (entry) {
-                    final item = entry.value;
+                labelType: NavigationRailLabelType.all,
+                selectedIconTheme: const IconThemeData(
+                  color: AppTheme.goldPrimary,
+                ),
+                unselectedIconTheme: const IconThemeData(
+                  color: AppTheme.silverPrimary,
+                ),
+                selectedLabelTextStyle: const TextStyle(
+                  color: AppTheme.goldPrimary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+                unselectedLabelTextStyle: const TextStyle(
+                  color: AppTheme.silverPrimary,
+                  fontSize: 10,
+                ),
+                destinations: visibleItems.map((entry) {
+                  final item = entry.value;
 
-                    return NavigationRailDestination(
-                      icon: Icon(
-                        item['icon'],
-                      ),
-                      selectedIcon:
-                          Icon(
-                        item['activeIcon'],
-                      ),
-                      label: Text(
-                        item['title'],
-                      ),
-                    );
-                  },
-                ).toList(),
+                  return NavigationRailDestination(
+                    icon: Icon(item['icon']),
+                    selectedIcon: Icon(item['activeIcon']),
+                    label: Text(item['title']),
+                  );
+                }).toList(),
               );
             },
           ),
-
           const VerticalDivider(
             thickness: 1,
             width: 1,
-            color:
-                AppTheme.silverBorder,
+            color: AppTheme.silverBorder,
           ),
-
           Expanded(
             child: widget.child,
           ),
@@ -1035,26 +1057,12 @@ class _ResponsiveLayoutState
   // MOBILE
   // ==========================================================================
 
-  Widget _buildMobileLayout(
-    BuildContext context,
-  ) {
-    /*
-     * Mobile bottom navigation uses the original MainScreen indices,
-     * but only shows tabs the current user is allowed to access.
-     */
-    final bottomNavItems =
-        _navItems.asMap().entries.where(
+  Widget _buildMobileLayout(BuildContext context) {
+    final bottomNavItems = _navItems.asMap().entries.where(
       (entry) {
-        const mobileIndices = <int>[
-          0,
-          1,
-          2,
-          3,
-        ];
+        const mobileIndices = <int>[0, 1, 2, 3];
 
-        return mobileIndices.contains(
-              entry.key,
-            ) &&
+        return mobileIndices.contains(entry.key) &&
             _canOpenNavItem(
               context,
               entry.key,
@@ -1063,213 +1071,47 @@ class _ResponsiveLayoutState
       },
     ).toList();
 
-    final bottomCurrentPosition =
-        bottomNavItems.indexWhere(
-      (entry) =>
-          entry.key ==
-          widget.selectedIndex,
+    final bottomCurrentPosition = bottomNavItems.indexWhere(
+      (entry) => entry.key == widget.selectedIndex,
     );
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.title),
-        actions: [
-          IconButton(
-            tooltip: 'Refresh ERP Data',
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              context.read<DashboardProvider>().fetchSummary();
-            },
+        titleSpacing: 0,
+        title: Text(
+          widget.title,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
           ),
-          if (widget.actions != null && widget.actions!.isNotEmpty)
-            Flexible(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: widget.actions!,
-                ),
-              ),
+          overflow: TextOverflow.ellipsis,
+        ),
+        actions: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 6),
+            child: IstClockWidget(
+              timeColor: AppTheme.goldPrimary,
+              dateColor: Colors.white70,
+              crossAxisAlignment: CrossAxisAlignment.end,
             ),
+          ),
+          _buildCompactProfileBadge(context),
+          if (widget.actions != null && widget.actions!.isNotEmpty) ...[
+            const SizedBox(width: 4),
+            ...widget.actions!,
+          ],
+          const SizedBox(width: 8),
         ],
       ),
 
-      // ========================================================================
       // MOBILE DRAWER
-      // ========================================================================
+      drawer: _buildMobileDrawer(context),
 
-      drawer: Drawer(
-        child: ListView(
-          padding:
-              EdgeInsets.zero,
-          children: [
-            // ==============================================================
-            // DRAWER HEADER
-            // ==============================================================
-
-            DrawerHeader(
-              decoration: const BoxDecoration(
-                color: AppTheme.darkNavy,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text(
-                    '🕉️',
-                    style: TextStyle(
-                      fontSize: 32,
-                      height: 1.0,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'JAIN GOLD & PAWN SHOP',
-                    style: GoogleFonts.cinzel(
-                      color: AppTheme.goldPrimary,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const Text(
-                    'Pawn Loan & Gold Financing Management System',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // ==============================================================
-            // USER PROFILE IN DRAWER
-            // ==============================================================
-
-            _buildMobileProfile(
-              context,
-            ),
-
-            const Divider(),
-
-            // ==============================================================
-            // NAVIGATION
-            // ==============================================================
-
-            ..._visibleNavItems(context)
-                .map(
-              (entry) {
-                final idx =
-                    entry.key;
-
-                final item =
-                    entry.value;
-
-                final isSelected =
-                    widget.selectedIndex ==
-                        idx;
-
-                return Material(
-                  color: Colors.transparent,
-                  child: ListTile(
-                    tileColor: Colors.transparent,
-                    leading: Icon(
-                      isSelected
-                          ? item[
-                              'activeIcon']
-                          : item['icon'],
-                      color: isSelected
-                          ? AppTheme
-                              .goldDark
-                          : AppTheme
-                              .darkNavy,
-                    ),
-                    title: Text(
-                      item['title'],
-                      style:
-                          TextStyle(
-                        fontWeight:
-                            isSelected
-                                ? FontWeight
-                                    .bold
-                                : FontWeight
-                                    .normal,
-                        color: isSelected
-                            ? AppTheme
-                                .goldDark
-                            : AppTheme
-                                .darkNavy,
-                      ),
-                    ),
-                    selected:
-                        isSelected,
-                    selectedTileColor:
-                        AppTheme
-                            .goldLight
-                            .withValues(alpha: 
-                      0.3,
-                    ),
-                    onTap: () {
-                      Navigator.pop(
-                        context,
-                      );
-
-                      _handleNavigation(
-                        context,
-                        idx,
-                      );
-                    },
-                  ),
-                );
-              },
-            ),
-
-            const Divider(),
-
-            // ==============================================================
-            // LOGOUT
-            // ==============================================================
-
-            Material(
-              color: Colors.transparent,
-              child: ListTile(
-                tileColor: Colors.transparent,
-                leading:
-                    const Icon(
-                  Icons.logout,
-                  color:
-                      AppTheme.statusDanger,
-                ),
-                title:
-                    const Text(
-                  'Logout',
-                  style: TextStyle(
-                    color:
-                        AppTheme.statusDanger,
-                    fontWeight:
-                        FontWeight.w600,
-                  ),
-                ),
-                onTap: () {
-                  _logout(context);
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-
-      // ========================================================================
       // BODY
-      // ========================================================================
-
       body: widget.child,
 
-      // ========================================================================
       // BOTTOM NAVIGATION
-      // ========================================================================
-
       bottomNavigationBar: bottomNavItems.length >= 2
           ? BottomNavigationBar(
               currentIndex: (bottomCurrentPosition >= 0 && bottomCurrentPosition < bottomNavItems.length)
@@ -1301,58 +1143,300 @@ class _ResponsiveLayoutState
   }
 
   // ==========================================================================
-  // MOBILE PROFILE
+  // MOBILE DRAWER COMPONENTS
   // ==========================================================================
 
-  Widget _buildMobileProfile(
-    BuildContext context,
-  ) {
-    final user = context
-        .watch<AuthProvider>()
-        .currentUser;
+  Widget _buildMobileDrawer(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final mediaQuery = MediaQuery.of(context);
+        final screenHeight = mediaQuery.size.height;
+        final topPadding = mediaQuery.padding.top;
+        final bottomPadding = mediaQuery.padding.bottom;
+        final availableHeight = screenHeight - topPadding - bottomPadding;
+
+        final visibleItems = _visibleNavItems(context);
+        final totalItems = visibleItems.length + 1; // items + logout
+
+        // Minimal required height: header (~50) + profile (~36) + logout (~36) + items (totalItems * 28) + padding (~12)
+        final minRequiredHeight = 134 + (totalItems * 28);
+        final shouldScroll = availableHeight < minRequiredHeight;
+
+        if (shouldScroll) {
+          return Drawer(
+            backgroundColor: const Color(0xFF0C101B),
+            child: SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildMobileDrawerHeader(),
+                    const SizedBox(height: 4),
+                    _buildMobileDrawerProfile(context),
+                    const SizedBox(height: 6),
+                    const Divider(color: Color(0xFF1E2433), height: 1, thickness: 1),
+                    const SizedBox(height: 4),
+                    ...visibleItems.map((entry) => _buildMobileDrawerItem(context, entry, flexMode: false)),
+                    const SizedBox(height: 4),
+                    const Divider(color: Color(0xFF1E2433), height: 1, thickness: 1),
+                    const SizedBox(height: 4),
+                    _buildMobileDrawerLogoutItem(context),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        return Drawer(
+          backgroundColor: const Color(0xFF0C101B),
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildMobileDrawerHeader(),
+                  const SizedBox(height: 4),
+                  _buildMobileDrawerProfile(context),
+                  const SizedBox(height: 6),
+                  const Divider(color: Color(0xFF1E2433), height: 1, thickness: 1),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: visibleItems.map((entry) {
+                          return Expanded(
+                            child: _buildMobileDrawerItem(context, entry, flexMode: true),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ),
+                  const Divider(color: Color(0xFF1E2433), height: 1, thickness: 1),
+                  const SizedBox(height: 2),
+                  _buildMobileDrawerLogoutItem(context),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildMobileDrawerHeader() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: AppTheme.goldPrimary,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Center(
+              child: Text(
+                '🕉️',
+                style: TextStyle(fontSize: 16, height: 1.0),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'JAIN GOLD & PAWN',
+                  style: GoogleFonts.cinzel(
+                    color: AppTheme.goldPrimary,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 12,
+                    letterSpacing: 0.6,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const Text(
+                  'Jain Gold & Pawn Shop',
+                  style: TextStyle(
+                    color: Color(0xFF94A3B8),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMobileDrawerProfile(BuildContext context) {
+    final user = context.watch<AuthProvider>().currentUser;
 
     final String role = ((user?['role']?.toString().trim().isNotEmpty == true)
         ? user!['role'].toString().trim()
         : 'ADMIN').toUpperCase();
 
+    final String fullName = user?['full_name']?.toString() ?? user?['username']?.toString() ?? 'Admin';
     final String badgeLetter = role.isNotEmpty ? role[0] : 'A';
 
     return Container(
-      margin: const EdgeInsets.all(12),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppTheme.silverLight,
-        borderRadius: BorderRadius.circular(10),
+        color: const Color(0xFF171D2B),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: AppTheme.silverBorder,
+          color: AppTheme.goldPrimary.withValues(alpha: 0.25),
+          width: 1,
         ),
       ),
       child: Row(
         children: [
           CircleAvatar(
-            radius: 20,
+            radius: 11,
             backgroundColor: AppTheme.goldPrimary,
             child: Text(
               badgeLetter,
               style: const TextStyle(
                 color: AppTheme.darkNavy,
                 fontWeight: FontWeight.w900,
-                fontSize: 18,
+                fontSize: 10.5,
                 height: 1.0,
               ),
             ),
           ),
-          const SizedBox(width: 12),
-          Text(
-            role,
-            style: const TextStyle(
-              color: AppTheme.darkNavy,
-              fontSize: 14,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.8,
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  fullName,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  role,
+                  style: const TextStyle(
+                    color: AppTheme.goldPrimary,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildMobileDrawerItem(
+    BuildContext context,
+    MapEntry<int, Map<String, dynamic>> entry, {
+    required bool flexMode,
+  }) {
+    final originalIdx = entry.key;
+    final item = entry.value;
+    final isSelected = widget.selectedIndex == originalIdx;
+
+    final content = Container(
+      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: isSelected ? const Color(0xFF262B38) : Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
+        border: isSelected
+            ? Border.all(
+                color: AppTheme.goldPrimary.withValues(alpha: 0.50),
+                width: 1,
+              )
+            : null,
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isSelected ? item['activeIcon'] : item['icon'],
+            color: isSelected ? AppTheme.goldPrimary : const Color(0xFF94A3B8),
+            size: 18,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              item['title'],
+              style: GoogleFonts.plusJakartaSans(
+                color: isSelected ? Colors.white : const Color(0xFFCBD5E1),
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                fontSize: 13,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () {
+          Navigator.pop(context);
+          _handleNavigation(context, originalIdx);
+        },
+        child: flexMode ? Center(child: content) : content,
+      ),
+    );
+  }
+
+  Widget _buildMobileDrawerLogoutItem(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => _logout(context),
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.logout,
+                color: Color(0xFFEF4444),
+                size: 18,
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'Logout',
+                style: GoogleFonts.plusJakartaSans(
+                  color: const Color(0xFFEF4444),
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1361,9 +1445,7 @@ class _ResponsiveLayoutState
   // LOGOUT
   // ==========================================================================
 
-  void _logout(
-    BuildContext context,
-  ) async {
+  void _logout(BuildContext context) async {
     final navigator = Navigator.of(context);
 
     if (Scaffold.maybeOf(context)?.isDrawerOpen == true) {

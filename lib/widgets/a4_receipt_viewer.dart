@@ -820,7 +820,7 @@ class A4ReceiptViewer extends StatelessWidget {
         ),
 
         Text(
-          'Date: ${receiptData['date'] ?? receiptData['opened_date'] ?? AppConstants.formatDate(DateTime.now().toIso8601String())}',
+          'Date: ${AppConstants.formatDate(receiptData['opened_date'] ?? receiptData['date'] ?? receiptData['created_at'] ?? DateTime.now().toIso8601String())}',
           style: const TextStyle(
             color: Colors.white,
             fontSize: 9.5,
@@ -1162,10 +1162,9 @@ class A4ReceiptViewer extends StatelessWidget {
         const SizedBox(height: 5),
 
         Text(
-          'Opened Date: ${receiptData['opened_date'] ?? receiptData['date'] ?? loan['opened_date'] ?? '-'}',
+          'Opened Date: ${AppConstants.formatDate(receiptData['opened_date'] ?? receiptData['date'] ?? loan['opened_date'] ?? loan['created_at'])}',
           maxLines: 1,
-          overflow:
-              TextOverflow.ellipsis,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             fontSize: 11,
           ),

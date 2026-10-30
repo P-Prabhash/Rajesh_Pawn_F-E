@@ -593,10 +593,10 @@ class _CreateAdditionalLoanScreenState
                     height: 3,
                   ),
                   Text(
-                    'Opened: ${AppConstants.formatDate(loan.openedDate)}',
+                    'Original Loan Created: ${loan.displayCreationDate} • Additional Date: ${AppConstants.formatDate(DateTime.now().toString())}',
                     style:
                         const TextStyle(
-                      fontSize: 11,
+                      fontSize: 10,
                       color:
                           AppTheme.silverDark,
                     ),
@@ -967,7 +967,6 @@ class _CreateAdditionalLoanScreenState
 
         return Container(
           width: isMobile ? double.infinity : maxWidth,
-          height: isMobile ? MediaQuery.of(context).size.height : null,
           constraints: BoxConstraints(
             maxHeight: isMobile
                 ? double.infinity
@@ -1001,16 +1000,10 @@ class _CreateAdditionalLoanScreenState
                   vertical:
                       isMobile ? 13 : 16,
                 ),
-                decoration:
-                    const BoxDecoration(
-                  color:
-                      AppTheme.darkNavy,
-                  borderRadius:
-                      BorderRadius.vertical(
-                    top:
-                        Radius.circular(
-                      16,
-                    ),
+                decoration: BoxDecoration(
+                  color: AppTheme.darkNavy,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(isMobile ? 0 : 16),
                   ),
                 ),
                 child: Row(

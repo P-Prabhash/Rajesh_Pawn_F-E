@@ -11,6 +11,7 @@ import '../../models/loan.dart';
 import '../../providers/payment_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
+import '../../widgets/app_notification.dart';
 import '../../widgets/success_dialog.dart';
 
 class PaymentScreen extends StatefulWidget {
@@ -177,7 +178,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   Future<void> _handleSubmit() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedLoanId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Select an active loan')));
+      AppNotification.validation(context, 'Please select an active loan before processing payment.');
       return;
     }
 
@@ -228,9 +229,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         },
       );
     } else if (provider.errorMessage != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(provider.errorMessage!), backgroundColor: AppTheme.statusDanger),
-      );
+      AppNotification.error(context, provider.errorMessage!);
     }
   }
 
@@ -250,7 +249,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
     return Center(
       child: Container(
         width: double.infinity,
-        height: isMobile ? MediaQuery.of(context).size.height : null,
         constraints: BoxConstraints(
           maxWidth: maxWidth,
           maxHeight: isMobile ? double.infinity : MediaQuery.of(context).size.height * 0.94,
@@ -543,8 +541,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'Loan Type: '
-                  '${loan.loanType.replaceAll('_', ' ')}',
+                  'Loan Type: ${loan.loanType.replaceAll('_', ' ')} • Created: ${loan.displayCreationDate}',
                   style: const TextStyle(
                     fontSize: 10,
                     color: AppTheme.silverDark,
@@ -559,8 +556,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   child: Text(
                     'Borrower: ${loan.customerName}',
                     maxLines: 1,
-                    overflow:
-                        TextOverflow.ellipsis,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
@@ -569,8 +565,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  'Loan Type: '
-                  '${loan.loanType.replaceAll('_', ' ')}',
+                  'Loan Type: ${loan.loanType.replaceAll('_', ' ')} • Created: ${loan.displayCreationDate}',
                   style: const TextStyle(
                     fontSize: 11,
                     color: AppTheme.silverDark,

@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/theme.dart';
 import '../../services/api_service.dart';
+import '../../widgets/app_notification.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -123,21 +124,10 @@ class _SettingsScreenState
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Shop Settings saved successfully!'),
-          backgroundColor: Color(0xFF065F46),
-        ),
-      );
+      AppNotification.success(context, 'Shop Settings saved successfully!');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to save settings: $e'),
-          backgroundColor: AppTheme.statusDanger,
-        ),
-      );
+      AppNotification.error(context, 'Failed to save settings: $e');
     } finally {
       if (mounted) {
         setState(() => _isSettingsSaving = false);

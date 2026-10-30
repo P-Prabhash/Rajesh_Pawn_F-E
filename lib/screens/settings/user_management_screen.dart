@@ -1849,7 +1849,7 @@ class _UserManagementScreenState
               ),
               content: SingleChildScrollView(
                 child: SizedBox(
-                  width: 560,
+                  width: isMobile ? double.infinity : 560,
                   child: Column(
                     children: [
                       _dialogField(
@@ -1864,45 +1864,71 @@ class _UserManagementScreenState
                         Icons.badge_outlined,
                       ),
                       const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _dialogField(
-                              employeeId,
-                              'Employee ID',
-                              Icons.badge,
+                      if (isMobile) ...[
+                        _dialogField(
+                          employeeId,
+                          'Employee ID',
+                          Icons.badge,
+                        ),
+                        const SizedBox(height: 10),
+                        _dialogField(
+                          mobile,
+                          'Mobile',
+                          Icons.phone_outlined,
+                        ),
+                      ] else
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _dialogField(
+                                employeeId,
+                                'Employee ID',
+                                Icons.badge,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _dialogField(
-                              mobile,
-                              'Mobile',
-                              Icons.phone_outlined,
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _dialogField(
+                                mobile,
+                                'Mobile',
+                                Icons.phone_outlined,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
                       const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _dialogField(
-                              department,
-                              'Department',
-                              Icons.account_tree_outlined,
+                      if (isMobile) ...[
+                        _dialogField(
+                          department,
+                          'Department',
+                          Icons.account_tree_outlined,
+                        ),
+                        const SizedBox(height: 10),
+                        _dialogField(
+                          designation,
+                          'Designation',
+                          Icons.work_outline,
+                        ),
+                      ] else
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _dialogField(
+                                department,
+                                'Department',
+                                Icons.account_tree_outlined,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _dialogField(
-                              designation,
-                              'Designation',
-                              Icons.work_outline,
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _dialogField(
+                                designation,
+                                'Designation',
+                                Icons.work_outline,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
                       const SizedBox(height: 10),
                       _dialogField(
                         email,

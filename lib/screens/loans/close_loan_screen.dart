@@ -6,6 +6,7 @@ import '../../config/constants.dart';
 import '../../config/theme.dart';
 import '../../providers/loan_provider.dart';
 import '../../widgets/a4_receipt_viewer.dart';
+import '../../widgets/app_notification.dart';
 import '../../widgets/success_dialog.dart';
 
 class CloseLoanScreen extends StatefulWidget {
@@ -37,21 +38,37 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
     });
   }
 
+  @override
+  void dispose() {
+    _manualFinalInterestCtrl.dispose();
+    _paymentAmountCtrl.dispose();
+    _remarksCtrl.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadLoanDetails() async {
     final provider = context.read<LoanProvider>();
-    await provider.fetchLoanDetails(widget.loanId);
-    final loan = provider.selectedLoan;
-    if (loan != null) {
+    var loan = provider.selectedLoan;
+    if (loan == null || loan.id != widget.loanId) {
+      await provider.fetchLoanDetails(widget.loanId);
+      loan = provider.selectedLoan;
+    }
+    if (loan != null && mounted) {
       setState(() {
-        _currentOutstanding = loan.remainingBalance;
+        _currentOutstanding = loan!.remainingBalance;
         _recalculate();
+        if (_paymentAmountCtrl.text.isEmpty) {
+          _paymentAmountCtrl.text = _finalSettlementAmount.toStringAsFixed(2);
+          _recalculate();
+        }
       });
     }
   }
 
   void _recalculate() {
     final manualInt = double.tryParse(_manualFinalInterestCtrl.text.trim()) ?? 0.0;
-    _finalSettlementAmount = _currentOutstanding + manualInt;
+    _finalSettlementAmount = max(0.0, _currentOutstanding + manualInt);
+
     final pay = double.tryParse(_paymentAmountCtrl.text.trim()) ?? 0.0;
     _remainingAfterPayment = max(0.0, _finalSettlementAmount - pay);
   }
@@ -64,14 +81,22 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
   }
 
   Future<void> _handleSubmit() async {
+    _recalculate();
+
     if (!_formKey.currentState!.validate()) return;
 
     final pay = double.tryParse(_paymentAmountCtrl.text.trim()) ?? 0.0;
     final manualInt = double.tryParse(_manualFinalInterestCtrl.text.trim()) ?? 0.0;
 
-    if (pay <= 0 && manualInt <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter manual final interest or a settlement payment amount')),
+    if (pay <= 0 && _finalSettlementAmount > 0) {
+      AppNotification.validation(context, 'Please enter a valid payment amount.');
+      return;
+    }
+
+    if (pay > _finalSettlementAmount + 0.01) {
+      AppNotification.validation(
+        context,
+        'Payment amount cannot exceed Final Settlement Amount (${AppConstants.formatCurrency(_finalSettlementAmount)})',
       );
       return;
     }
@@ -91,11 +116,21 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
 
     if (res != null && res['success'] == true && mounted) {
       final receipt = res['data']?['receipt'] ?? res['receipt'];
+      final double backendRemaining = double.tryParse(
+            res['data']?['remaining_balance']?.toString() ??
+            res['remaining_balance']?.toString() ??
+            _remainingAfterPayment.toString(),
+          ) ?? _remainingAfterPayment;
+      final String backendStatus = res['data']?['loan_status']?.toString() ??
+          (backendRemaining <= 0.001 ? 'CLOSED' : 'ACTIVE');
+      final bool isClosed = backendStatus == 'CLOSED' || backendRemaining <= 0.001;
 
       SuccessDialog.show(
         context: context,
-        title: 'Loan Closed Successfully',
-        message: 'Loan closure and collateral release have been completed successfully.',
+        title: isClosed ? 'Loan Closed Successfully' : 'Settlement Payment Recorded',
+        message: isClosed
+            ? 'Loan closure and collateral release have been completed successfully. Remaining balance: ${AppConstants.formatCurrency(backendRemaining)}.'
+            : 'Settlement payment of ${AppConstants.formatCurrency(pay)} recorded successfully. Remaining balance: ${AppConstants.formatCurrency(backendRemaining)}.',
         onOk: () {
           Navigator.of(context).pop(true);
         },
@@ -115,9 +150,7 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
         },
       );
     } else if (provider.errorMessage != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(provider.errorMessage!), backgroundColor: AppTheme.statusDanger),
-      );
+      AppNotification.error(context, provider.errorMessage!);
     }
   }
 
@@ -127,15 +160,57 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
     final loan = provider.selectedLoan;
     final customer = provider.loanCustomer;
 
-    if (provider.isLoadingDetails || loan == null) {
-      return const Center(child: CircularProgressIndicator(color: AppTheme.goldPrimary));
+    if (loan == null || (provider.isLoadingDetails && provider.selectedLoan == null)) {
+      if (provider.errorMessage != null && !provider.isLoadingDetails) {
+        return Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline, size: 40, color: AppTheme.statusDanger),
+              const SizedBox(height: 12),
+              Text(
+                provider.errorMessage!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppTheme.darkNavy, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                onPressed: _loadLoanDetails,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text('Retry'),
+              ),
+            ],
+          ),
+        );
+      }
+
+      return Container(
+        padding: const EdgeInsets.all(32),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: const SizedBox(
+          height: 180,
+          child: Center(
+            child: CircularProgressIndicator(color: AppTheme.goldPrimary),
+          ),
+        ),
+      );
     }
 
     final isMobile = MediaQuery.of(context).size.width < 600;
+    final pay = double.tryParse(_paymentAmountCtrl.text.trim()) ?? 0.0;
+    final isFullSettlement = pay >= _finalSettlementAmount - 0.001 && _finalSettlementAmount > 0;
+    final isPrincipalCleared = pay >= _currentOutstanding - 0.001;
 
     return Container(
       width: double.infinity,
-      height: isMobile ? MediaQuery.of(context).size.height : null,
       constraints: BoxConstraints(
         maxWidth: isMobile ? double.infinity : 720,
         maxHeight: isMobile ? double.infinity : MediaQuery.of(context).size.height * 0.94,
@@ -159,11 +234,14 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
               children: [
                 const Icon(Icons.lock_clock, color: AppTheme.goldPrimary, size: 22),
                 const SizedBox(width: 10),
-                Text(
-                  'Final Settlement & Loan Closure: ${loan.loanNo}',
-                  style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                Expanded(
+                  child: Text(
+                    'Final Settlement & Loan Closure: ${loan.loanNo}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.bold, fontSize: isMobile ? 14 : 16),
+                  ),
                 ),
-                const Spacer(),
                 IconButton(
                   icon: const Icon(Icons.close, color: Colors.white70),
                   onPressed: () => Navigator.of(context).pop(),
@@ -174,7 +252,7 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
           // Form Body
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: EdgeInsets.all(isMobile ? 14 : 24),
               child: Form(
                 key: _formKey,
                 child: Column(
@@ -188,76 +266,122 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: AppTheme.silverBorder),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Customer: ${customer?.name ?? 'Customer'} (${customer?.customerCode ?? ''})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                              Text('Loan Type: ${loan.loanType.replaceAll('_', ' ')} • Opened: ${AppConstants.formatDate(loan.openedDate)}', style: const TextStyle(fontSize: 11, color: AppTheme.silverDark)),
-                            ],
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text('Original Principal: ${AppConstants.formatCurrency(loan.principalAmount)}', style: const TextStyle(fontSize: 11)),
-                              Text('Total Paid To Date: ${AppConstants.formatCurrency(loan.totalPaid)}', style: const TextStyle(fontSize: 11, color: Color(0xFF065F46), fontWeight: FontWeight.bold)),
-                            ],
-                          ),
-                        ],
-                      ),
+                      child: isMobile
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Customer: ${customer?.name ?? 'Customer'} (${customer?.customerCode ?? ''})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                const SizedBox(height: 4),
+                                Text('Loan Type: ${loan.loanType.replaceAll('_', ' ')} • Opened: ${loan.displayCreationDate}', style: const TextStyle(fontSize: 10, color: AppTheme.silverDark)),
+                                const SizedBox(height: 6),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text('Original Principal: ${AppConstants.formatCurrency(loan.principalAmount)}', style: const TextStyle(fontSize: 10)),
+                                    Text('Total Paid: ${AppConstants.formatCurrency(loan.totalPaid)}', style: const TextStyle(fontSize: 10, color: Color(0xFF065F46), fontWeight: FontWeight.bold)),
+                                  ],
+                                ),
+                              ],
+                            )
+                          : Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Customer: ${customer?.name ?? 'Customer'} (${customer?.customerCode ?? ''})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                                    Text('Loan Type: ${loan.loanType.replaceAll('_', ' ')} • Opened: ${loan.displayCreationDate}', style: const TextStyle(fontSize: 11, color: AppTheme.silverDark)),
+                                  ],
+                                ),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text('Original Principal: ${AppConstants.formatCurrency(loan.principalAmount)}', style: const TextStyle(fontSize: 11)),
+                                    Text('Total Paid To Date: ${AppConstants.formatCurrency(loan.totalPaid)}', style: const TextStyle(fontSize: 11, color: Color(0xFF065F46), fontWeight: FontWeight.bold)),
+                                  ],
+                                ),
+                              ],
+                            ),
                     ),
                     const SizedBox(height: 18),
 
                     // SECTION: Manual Final Interest & Live Calculation
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Left: Current Outstanding Box
-                        Expanded(
-                          child: Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: AppTheme.silverBorder),
+                    if (isMobile) ...[
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: AppTheme.silverBorder),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Current Outstanding', style: TextStyle(fontSize: 10, color: AppTheme.silverDark, fontWeight: FontWeight.w600)),
+                            const SizedBox(height: 2),
+                            Text(
+                              AppConstants.formatCurrency(_currentOutstanding),
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppTheme.darkNavy),
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text('Current Outstanding', style: TextStyle(fontSize: 11, color: AppTheme.silverDark, fontWeight: FontWeight.w600)),
-                                const SizedBox(height: 4),
-                                Text(
-                                  AppConstants.formatCurrency(_currentOutstanding),
-                                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppTheme.darkNavy),
-                                ),
-                              ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _manualFinalInterestCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(
+                          labelText: 'Manual Final Interest (₹)',
+                          hintText: '0.00',
+                          prefixIcon: Icon(Icons.edit_note, color: AppTheme.goldDark),
+                        ),
+                        onChanged: (_) => setState(() => _recalculate()),
+                      ),
+                    ] else
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: AppTheme.silverBorder),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text('Current Outstanding', style: TextStyle(fontSize: 11, color: AppTheme.silverDark, fontWeight: FontWeight.w600)),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    AppConstants.formatCurrency(_currentOutstanding),
+                                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppTheme.darkNavy),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-
-                        // Middle: Manual Final Interest Input
-                        Expanded(
-                          child: TextFormField(
-                            controller: _manualFinalInterestCtrl,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: const InputDecoration(
-                              labelText: 'Manual Final Interest (₹)',
-                              hintText: '0.00',
-                              prefixIcon: Icon(Icons.edit_note, color: AppTheme.goldDark),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextFormField(
+                              controller: _manualFinalInterestCtrl,
+                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              decoration: const InputDecoration(
+                                labelText: 'Manual Final Interest (₹)',
+                                hintText: '0.00',
+                                prefixIcon: Icon(Icons.edit_note, color: AppTheme.goldDark),
+                              ),
+                              onChanged: (_) => setState(() => _recalculate()),
                             ),
-                            onChanged: (_) => setState(() => _recalculate()),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
                     const SizedBox(height: 14),
 
                     // Live Final Settlement Amount Banner
                     Container(
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: AppTheme.goldLight.withValues(alpha: 0.4),
                         borderRadius: BorderRadius.circular(8),
@@ -269,13 +393,13 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
                           const Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('FINAL SETTLEMENT AMOUNT', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.darkNavy)),
-                              Text('(Current Outstanding + Manual Final Interest)', style: TextStyle(fontSize: 10, color: AppTheme.silverDark)),
+                              Text('FINAL SETTLEMENT AMOUNT', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppTheme.darkNavy)),
+                              Text('(Current Outstanding + Manual Final Interest)', style: TextStyle(fontSize: 9, color: AppTheme.silverDark)),
                             ],
                           ),
                           Text(
                             AppConstants.formatCurrency(_finalSettlementAmount),
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.goldDark),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppTheme.goldDark),
                           ),
                         ],
                       ),
@@ -298,7 +422,7 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
                             validator: (val) {
                               if (val == null || val.trim().isEmpty) return 'Enter payment amount';
                               final d = double.tryParse(val.trim());
-                              if (d == null || d <= 0) return 'Enter valid amount';
+                              if (d == null || d < 0) return 'Enter valid amount';
                               if (d > _finalSettlementAmount + 0.01) return 'Exceeds settlement amount';
                               return null;
                             },
@@ -319,60 +443,103 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
                     const SizedBox(height: 14),
 
                     // Payment Mode & Remarks
-                    Row(
-                      children: [
-                        Expanded(
-                          child: DropdownButtonFormField<String>(
-                            initialValue: _paymentMode,
-                            decoration: const InputDecoration(labelText: 'Payment Mode', prefixIcon: Icon(Icons.account_balance, color: AppTheme.silverDark)),
-                            items: ['CASH', 'BANK_TRANSFER', 'UPI', 'CHEQUE'].map((m) {
-                              return DropdownMenuItem(value: m, child: Text(m.replaceAll('_', ' '), style: const TextStyle(fontSize: 13)));
-                            }).toList(),
-                            onChanged: (val) => setState(() => _paymentMode = val ?? 'CASH'),
+                    if (isMobile) ...[
+                      DropdownButtonFormField<String>(
+                        initialValue: _paymentMode,
+                        decoration: const InputDecoration(labelText: 'Payment Mode', prefixIcon: Icon(Icons.account_balance, color: AppTheme.silverDark)),
+                        items: ['CASH', 'BANK_TRANSFER', 'UPI', 'CHEQUE'].map((m) {
+                          return DropdownMenuItem(value: m, child: Text(m.replaceAll('_', ' '), style: const TextStyle(fontSize: 13)));
+                        }).toList(),
+                        onChanged: (val) => setState(() => _paymentMode = val ?? 'CASH'),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _remarksCtrl,
+                        decoration: const InputDecoration(labelText: 'Remarks (Optional)', prefixIcon: Icon(Icons.notes, color: AppTheme.silverDark)),
+                      ),
+                    ] else
+                      Row(
+                        children: [
+                          Expanded(
+                            child: DropdownButtonFormField<String>(
+                              initialValue: _paymentMode,
+                              decoration: const InputDecoration(labelText: 'Payment Mode', prefixIcon: Icon(Icons.account_balance, color: AppTheme.silverDark)),
+                              items: ['CASH', 'BANK_TRANSFER', 'UPI', 'CHEQUE'].map((m) {
+                                return DropdownMenuItem(value: m, child: Text(m.replaceAll('_', ' '), style: const TextStyle(fontSize: 13)));
+                              }).toList(),
+                              onChanged: (val) => setState(() => _paymentMode = val ?? 'CASH'),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: TextFormField(
-                            controller: _remarksCtrl,
-                            decoration: const InputDecoration(labelText: 'Remarks (Optional)', prefixIcon: Icon(Icons.notes, color: AppTheme.silverDark)),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextFormField(
+                              controller: _remarksCtrl,
+                              decoration: const InputDecoration(labelText: 'Remarks (Optional)', prefixIcon: Icon(Icons.notes, color: AppTheme.silverDark)),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
                     const SizedBox(height: 16),
 
                     // Live Status Prediction Banner
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: _remainingAfterPayment <= 0.0 ? const Color(0xFFECFDF5) : AppTheme.silverLight,
+                        color: isFullSettlement
+                            ? const Color(0xFFECFDF5)
+                            : (isPrincipalCleared ? const Color(0xFFFFFBEB) : AppTheme.silverLight),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: _remainingAfterPayment <= 0.0 ? const Color(0xFFA7F3D0) : AppTheme.silverBorder),
+                        border: Border.all(
+                          color: isFullSettlement
+                              ? const Color(0xFFA7F3D0)
+                              : (isPrincipalCleared ? const Color(0xFFFDE68A) : AppTheme.silverBorder),
+                        ),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _remainingAfterPayment <= 0.0 ? 'RESULT: LOAN WILL BE CLOSED & ALL GOLD RELEASED' : 'RESULT: LOAN WILL REMAIN ACTIVE (PARTIAL PAYMENT)',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  color: _remainingAfterPayment <= 0.0 ? const Color(0xFF065F46) : AppTheme.darkNavy,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isFullSettlement
+                                      ? 'RESULT: LOAN WILL BE CLOSED & ALL GOLD RELEASED'
+                                      : (isPrincipalCleared
+                                          ? 'RESULT: LOAN WILL REMAIN ACTIVE (INTEREST PENDING)'
+                                          : 'RESULT: LOAN WILL REMAIN ACTIVE (PARTIAL PAYMENT)'),
+                                  style: TextStyle(
+                                    fontSize: isMobile ? 10 : 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: isFullSettlement
+                                        ? const Color(0xFF065F46)
+                                        : (isPrincipalCleared ? const Color(0xFFD97706) : AppTheme.darkNavy),
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                'Remaining after payment: ${AppConstants.formatCurrency(_remainingAfterPayment)}',
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                            ],
+                                const SizedBox(height: 2),
+                                Text(
+                                  isFullSettlement
+                                      ? 'Principal and interest cleared. Remaining balance: Rs 0.00'
+                                      : (isPrincipalCleared
+                                          ? 'Principal cleared (${AppConstants.formatCurrency(_currentOutstanding)}). Interest pending: ${AppConstants.formatCurrency(_remainingAfterPayment)}'
+                                          : 'Partial payment received (${AppConstants.formatCurrency(pay)}). Remaining balance: ${AppConstants.formatCurrency(_remainingAfterPayment)}'),
+                                  style: TextStyle(
+                                    fontSize: isMobile ? 10 : 11,
+                                    color: isFullSettlement
+                                        ? const Color(0xFF047857)
+                                        : (isPrincipalCleared ? const Color(0xFFB45309) : AppTheme.silverDark),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                           Icon(
-                            _remainingAfterPayment <= 0.0 ? Icons.check_circle : Icons.pending,
-                            color: _remainingAfterPayment <= 0.0 ? const Color(0xFF065F46) : AppTheme.silverDark,
+                            isFullSettlement
+                                ? Icons.check_circle
+                                : (isPrincipalCleared ? Icons.info_outline : Icons.pending),
+                            color: isFullSettlement
+                                ? const Color(0xFF065F46)
+                                : (isPrincipalCleared ? const Color(0xFFD97706) : AppTheme.silverDark),
                           ),
                         ],
                       ),
@@ -380,27 +547,51 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
                     const SizedBox(height: 24),
 
                     // Submit Buttons
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-                        const SizedBox(width: 12),
-                        ElevatedButton(
-                          onPressed: _isSubmitting ? null : _handleSubmit,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _remainingAfterPayment <= 0.0 ? const Color(0xFF065F46) : AppTheme.goldPrimary,
-                            foregroundColor: _remainingAfterPayment <= 0.0 ? Colors.white : AppTheme.darkNavy,
-                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                    if (isMobile)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ElevatedButton(
+                            onPressed: _isSubmitting ? null : _handleSubmit,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: isFullSettlement ? const Color(0xFF065F46) : AppTheme.goldPrimary,
+                              foregroundColor: isFullSettlement ? Colors.white : AppTheme.darkNavy,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                            ),
+                            child: _isSubmitting
+                                ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                                : Text(
+                                    isFullSettlement ? 'CONFIRM FULL SETTLEMENT & CLOSE LOAN' : 'SAVE PARTIAL SETTLEMENT PAYMENT',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+                                  ),
                           ),
-                          child: _isSubmitting
-                              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                              : Text(
-                                  _remainingAfterPayment <= 0.0 ? 'CONFIRM FULL SETTLEMENT & CLOSE LOAN' : 'SAVE PARTIAL SETTLEMENT PAYMENT',
-                                  style: const TextStyle(fontWeight: FontWeight.bold),
-                                ),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(height: 8),
+                          OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+                        ],
+                      )
+                    else
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+                          const SizedBox(width: 12),
+                          ElevatedButton(
+                            onPressed: _isSubmitting ? null : _handleSubmit,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: isFullSettlement ? const Color(0xFF065F46) : AppTheme.goldPrimary,
+                              foregroundColor: isFullSettlement ? Colors.white : AppTheme.darkNavy,
+                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                            ),
+                            child: _isSubmitting
+                                ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                                : Text(
+                                    isFullSettlement ? 'CONFIRM FULL SETTLEMENT & CLOSE LOAN' : 'SAVE PARTIAL SETTLEMENT PAYMENT',
+                                    style: const TextStyle(fontWeight: FontWeight.bold),
+                                  ),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
               ),

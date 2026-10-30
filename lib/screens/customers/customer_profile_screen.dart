@@ -81,7 +81,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
   }
 
   void _openNewLoanModal({List<int>? preselectedGoldItemIds}) async {
-    final result = await showResponsiveDialog<bool>(
+    final result = await showResponsiveDialog<dynamic>(
       context: context,
       child: CreateNewLoanScreen(
         preselectedCustomerId: widget.customerId,
@@ -89,7 +89,11 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
       ),
     );
 
-    if (result == true && mounted) {
+    if (!mounted) return;
+
+    if (result is Map && result['action'] == 'back') {
+      _openAddGoldModal();
+    } else {
       context.read<CustomerProvider>().fetchCustomerDetails(widget.customerId);
     }
   }
@@ -298,33 +302,16 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
       ],
     );
 
-    final actions = Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        ElevatedButton.icon(
-          onPressed: _openAddGoldModal,
-          icon: const Icon(Icons.add, size: 16),
-          label: Text(isMobile ? 'Add Gold' : 'Add Gold'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.darkNavy,
-            foregroundColor: Colors.white,
-            minimumSize: Size(isMobile ? 0 : 110, 40),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-          ),
-        ),
-        ElevatedButton.icon(
-          onPressed: _openNewLoanModal,
-          icon: const Icon(Icons.monetization_on, size: 16),
-          label: const Text('Create Loan'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.goldPrimary,
-            foregroundColor: AppTheme.darkNavy,
-            minimumSize: Size(isMobile ? 0 : 125, 40),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-          ),
-        ),
-      ],
+    final actions = ElevatedButton.icon(
+      onPressed: _openAddGoldModal,
+      icon: const Icon(Icons.add, size: 16),
+      label: const Text('Add Gold'),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppTheme.darkNavy,
+        foregroundColor: Colors.white,
+        minimumSize: Size(isMobile ? 0 : 110, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+      ),
     );
 
     return Container(
@@ -364,13 +351,8 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
                 ),
                 const SizedBox(width: 18),
                 Expanded(child: customerInfo),
-                if (isTablet) ...[
-                  const SizedBox(width: 12),
-                  SizedBox(width: 245, child: actions),
-                ] else ...[
-                  const SizedBox(width: 18),
-                  actions,
-                ],
+                const SizedBox(width: 18),
+                actions,
               ],
             ),
     );
@@ -859,7 +841,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
                               ),
                               const SizedBox(height: 5),
                               Text(
-                                'Opened: ${AppConstants.formatDate(l.openedDate)}',
+                                'Opened: ${l.displayCreationDate}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -1014,7 +996,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          'Opened: ${AppConstants.formatDate(l.openedDate)} • Collateral: ${AppConstants.formatWeight(l.totalPledgedWeight)}',
+                          'Opened: ${l.displayCreationDate} • Collateral: ${AppConstants.formatWeight(l.totalPledgedWeight)}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -1122,7 +1104,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        'Opened: ${AppConstants.formatDate(l.openedDate)} • Collateral: ${AppConstants.formatWeight(l.totalPledgedWeight)}',
+                        'Opened: ${l.displayCreationDate} • Collateral: ${AppConstants.formatWeight(l.totalPledgedWeight)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(

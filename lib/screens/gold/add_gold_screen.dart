@@ -9,6 +9,7 @@ import '../../models/customer.dart';
 import '../../providers/customer_provider.dart';
 import '../../providers/gold_provider.dart';
 import '../../services/api_service.dart';
+import '../../widgets/app_notification.dart';
 import '../../widgets/image_picker_widget.dart';
 import '../../widgets/success_dialog.dart';
 import '../customers/customer_profile_screen.dart';
@@ -365,10 +366,9 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
 
     if (_selectedCustomerId == null ||
         _selectedCustomerId! <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select a customer'),
-        ),
+      AppNotification.validation(
+        context,
+        'Please select a customer before adding gold items.',
       );
       return;
     }
@@ -379,10 +379,9 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
         double.tryParse(_weightCtrl.text.trim());
 
     if (weight == null || weight <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Enter a valid gold weight greater than zero'),
-        ),
+      AppNotification.validation(
+        context,
+        'Enter a valid gold weight greater than zero.',
       );
       return;
     }
@@ -542,9 +541,7 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
     if (_isSubmitting) return;
 
     if (_selectedCustomerId == null || _selectedCustomerId! <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a customer')),
-      );
+      AppNotification.validation(context, 'Please select a customer before saving gold items.');
       return;
     }
 
@@ -576,18 +573,7 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            e.toString().replaceFirst('Exception: ', ''),
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-          ),
-          backgroundColor: AppTheme.statusDanger,
-          duration: const Duration(seconds: 4),
-        ),
-      );
+      AppNotification.error(context, e.toString());
     } finally {
       if (mounted) {
         setState(() {
@@ -605,9 +591,7 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
     if (_isSubmitting) return;
 
     if (_selectedCustomerId == null || _selectedCustomerId! <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a customer')),
-      );
+      AppNotification.validation(context, 'Please select a customer before creating a loan.');
       return;
     }
 
@@ -640,18 +624,7 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            e.toString().replaceFirst('Exception: ', ''),
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-          ),
-          backgroundColor: AppTheme.statusDanger,
-          duration: const Duration(seconds: 4),
-        ),
-      );
+      AppNotification.error(context, e.toString());
     } finally {
       if (mounted) {
         setState(() {
@@ -1005,12 +978,17 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
             ? 760
             : 1050;
 
-    return Material(
-      color: Colors.transparent,
-      child: Center(
-        child: Container(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _handleBackNavigation();
+      },
+      child: Material(
+        color: Colors.transparent,
+        child: Center(
+          child: Container(
         width: double.infinity,
-        height: isMobile ? MediaQuery.of(context).size.height : null,
         constraints: BoxConstraints(
           maxWidth: maxWidth,
           maxHeight: isMobile ? double.infinity : MediaQuery.of(context).size.height * 0.94,
@@ -1109,10 +1087,20 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
         ),
       ),
     ),
-    );
-  }
+  ),
+);
+}
 
   // ============================================================
+  void _handleBackNavigation() {
+    if (_isSubmitting) return;
+
+    Navigator.of(context).pop({
+      'action': 'back',
+      'customerId': _selectedCustomerId,
+    });
+  }
+
   // HEADER
   // ============================================================
 
@@ -1120,8 +1108,8 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(
-        horizontal: mobile ? 16 : 24,
-        vertical: mobile ? 13 : 16,
+        horizontal: mobile ? 12 : 20,
+        vertical: mobile ? 12 : 16,
       ),
       decoration: BoxDecoration(
         color: AppTheme.darkNavy,
@@ -1133,9 +1121,23 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
       ),
       child: Row(
         children: [
+          IconButton(
+            tooltip: 'Back',
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(
+              minWidth: 36,
+              minHeight: 36,
+            ),
+            icon: const Icon(
+              Icons.arrow_back,
+              color: Colors.white70,
+            ),
+            onPressed: _handleBackNavigation,
+          ),
+          const SizedBox(width: 4),
           Container(
-            width: mobile ? 38 : 42,
-            height: mobile ? 38 : 42,
+            width: mobile ? 34 : 38,
+            height: mobile ? 34 : 38,
             decoration: BoxDecoration(
               color: AppTheme.goldPrimary,
               borderRadius: BorderRadius.circular(9),
@@ -1143,7 +1145,7 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
             child: Icon(
               Icons.diamond,
               color: AppTheme.darkNavy,
-              size: mobile ? 19 : 22,
+              size: mobile ? 18 : 20,
             ),
           ),
           const SizedBox(width: 10),

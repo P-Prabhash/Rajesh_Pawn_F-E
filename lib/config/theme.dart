@@ -240,21 +240,21 @@ class AppTheme {
               silverDark,
 
           elevation:
-              2,
+              1,
 
           minimumSize:
               const Size(
             0,
-            46,
+            42,
           ),
 
           padding:
               const EdgeInsets.symmetric(
             horizontal:
-                20,
+                16,
 
             vertical:
-                14,
+                10,
           ),
 
           shape:
@@ -302,16 +302,16 @@ class AppTheme {
           minimumSize:
               const Size(
             0,
-            44,
+            42,
           ),
 
           padding:
               const EdgeInsets.symmetric(
             horizontal:
-                18,
+                16,
 
             vertical:
-                13,
+                10,
           ),
 
           shape:
@@ -376,32 +376,17 @@ class AppTheme {
 
       inputDecorationTheme:
           InputDecorationTheme(
-        filled:
-            true,
-
-        fillColor:
-            Colors.white,
-
-        contentPadding:
-            const EdgeInsets.symmetric(
-          horizontal:
-              16,
-
-          vertical:
-              14,
+        filled: true,
+        fillColor: Colors.white,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: 8,
         ),
-
-        border:
-            OutlineInputBorder(
-          borderRadius:
-              BorderRadius.circular(
-            8,
-          ),
-
-          borderSide:
-              const BorderSide(
-            color:
-                silverBorder,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(
+            color: silverBorder,
           ),
         ),
 
@@ -799,7 +784,7 @@ class AppTheme {
             silverLight,
 
         circularTrackColor:
-            silverLight,
+            Colors.transparent,
       ),
 
       // ========================================================

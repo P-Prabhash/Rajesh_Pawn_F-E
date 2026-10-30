@@ -111,7 +111,36 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
     final isTablet = width >= AppConstants.mobileBreakpoint && !isDesktop;
     final isMobile = width < AppConstants.mobileBreakpoint;
 
-    if (provider.isLoadingDetails || loan == null) {
+    if (loan == null || (provider.isLoadingDetails && provider.selectedLoan == null)) {
+      if (provider.errorMessage != null && !provider.isLoadingDetails) {
+        return Scaffold(
+          appBar: AppBar(title: const Text('Loan Details')),
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error_outline, size: 48, color: AppTheme.statusDanger),
+                  const SizedBox(height: 12),
+                  Text(
+                    provider.errorMessage!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppTheme.darkNavy, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    onPressed: () => provider.fetchLoanDetails(widget.loanId),
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+
       return Scaffold(
         appBar: AppBar(title: const Text('Loan Details')),
         body: const Center(child: CircularProgressIndicator(color: AppTheme.goldPrimary)),
@@ -125,7 +154,21 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
     return Scaffold(
       backgroundColor: AppTheme.backgroundLight,
       appBar: AppBar(
-        title: Text('${loan.loanNo} • ${loan.loanType.replaceAll('_', ' ')}'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('${loan.loanNo} • ${loan.loanType.replaceAll('_', ' ')}'),
+            Text(
+              'Opened: ${loan.displayCreationDate}',
+              style: const TextStyle(
+                fontSize: 11,
+                color: AppTheme.goldLight,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: 'Print A4 Loan Receipt',
@@ -478,6 +521,14 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
             ],
           ),
           const Divider(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('Loan Created Date:', style: TextStyle(fontSize: 12, color: AppTheme.silverDark)),
+              Text(loan.displayCreationDate, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.darkNavy)),
+            ],
+          ),
+          const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
