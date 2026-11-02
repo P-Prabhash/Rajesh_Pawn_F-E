@@ -801,50 +801,55 @@ class _PartialReleaseScreenState
             : 680.0;
 
     final screenHeight = MediaQuery.of(context).size.height;
-    final double maxHeight = isMobile
-        ? screenHeight * 0.88
-        : screenHeight - 24;
 
     return Material(
-      color: Colors.transparent,
-      child: Center(
-        child: Container(
-          width: isMobile ? double.infinity : dialogWidth,
-          constraints: BoxConstraints(
-            maxHeight: maxHeight,
-          ),
-          margin: EdgeInsets.symmetric(
-            horizontal: isMobile ? 8 : 12,
-            vertical: isMobile ? 8 : 12,
-          ),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(isMobile ? 12 : 16),
-            boxShadow: const [
-              BoxShadow(
-                color: Colors.black26,
-                blurRadius: 20,
-                offset: Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // HEADER
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isMobile ? 12 : 24,
-                  vertical: isMobile ? 10 : 14,
-                ),
-                decoration: BoxDecoration(
-                  color: AppTheme.darkNavy,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(
-                      isMobile ? 12 : 16,
+      color: Colors.white,
+      child: SafeArea(
+        top: isMobile,
+        bottom: isMobile,
+        child: Center(
+          child: Container(
+            width: isMobile ? double.infinity : dialogWidth,
+            height: isMobile ? double.infinity : null,
+            constraints: isMobile
+                ? const BoxConstraints.expand()
+                : BoxConstraints(
+                    maxHeight: screenHeight - 24,
+                  ),
+            margin: EdgeInsets.symmetric(
+              horizontal: isMobile ? 0 : 12,
+              vertical: isMobile ? 0 : 12,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(isMobile ? 0 : 16),
+              boxShadow: isMobile
+                  ? null
+                  : const [
+                      BoxShadow(
+                        color: Colors.black26,
+                        blurRadius: 20,
+                        offset: Offset(0, 10),
+                      ),
+                    ],
+            ),
+            child: Column(
+              mainAxisSize: isMobile ? MainAxisSize.max : MainAxisSize.min,
+              children: [
+                // HEADER
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isMobile ? 12 : 24,
+                    vertical: isMobile ? 12 : 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.darkNavy,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(
+                        isMobile ? 0 : 16,
+                      ),
                     ),
                   ),
-                ),
                 child: Row(
                   children: [
                     const Icon(
@@ -965,6 +970,7 @@ class _PartialReleaseScreenState
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

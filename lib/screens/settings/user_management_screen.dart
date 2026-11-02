@@ -1821,138 +1821,674 @@ class _UserManagementScreenState
                     'VIEWER',
                   ];
 
+            if (isMobile) {
+              return Dialog(
+                insetPadding: EdgeInsets.zero,
+                shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                child: SafeArea(
+                  child: Container(
+                    width: double.infinity,
+                    height: double.infinity,
+                    color: Colors.white,
+                    child: Column(
+                      children: [
+                        // HEADER
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          decoration: const BoxDecoration(color: AppTheme.darkNavy),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.goldPrimary.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Icon(
+                                  Icons.person_add_alt_1,
+                                  color: AppTheme.goldPrimary,
+                                  size: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              const Expanded(
+                                child: Text(
+                                  'Create New User',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.close, color: Colors.white70),
+                                onPressed: saving
+                                    ? null
+                                    : () => Navigator.pop(dialogContext),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        // FORM BODY
+                        Expanded(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              children: [
+                                _dialogField(username, 'Username *', Icons.person_outline, isMobile: true),
+                                const SizedBox(height: 8),
+                                _dialogField(fullName, 'Full Name *', Icons.badge_outlined, isMobile: true),
+                                const SizedBox(height: 8),
+                                _dialogField(employeeId, 'Employee ID', Icons.badge, isMobile: true),
+                                const SizedBox(height: 8),
+                                _dialogField(mobile, 'Mobile', Icons.phone_outlined, isMobile: true),
+                                const SizedBox(height: 8),
+                                _dialogField(department, 'Department', Icons.account_tree_outlined, isMobile: true),
+                                const SizedBox(height: 8),
+                                _dialogField(designation, 'Designation', Icons.work_outline, isMobile: true),
+                                const SizedBox(height: 8),
+                                _dialogField(email, 'Email', Icons.email_outlined, isMobile: true),
+                                const SizedBox(height: 8),
+                                DropdownButtonFormField<String>(
+                                  initialValue: roles.contains(role) ? role : roles.first,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Role *',
+                                    labelStyle: TextStyle(fontSize: 12),
+                                    contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                    prefixIcon: Icon(Icons.admin_panel_settings_outlined, size: 18),
+                                  ),
+                                  items: roles.map((value) {
+                                    final label = value.replaceAll('_', ' ').toUpperCase();
+                                    return DropdownMenuItem<String>(
+                                      value: value,
+                                      child: Text(label, style: const TextStyle(fontSize: 12.5)),
+                                    );
+                                  }).toList(),
+                                  onChanged: (value) {
+                                    if (value != null) {
+                                      setDialogState(() => role = value);
+                                    }
+                                  },
+                                ),
+                                const SizedBox(height: 8),
+                                TextField(
+                                  controller: password,
+                                  obscureText: obscurePassword,
+                                  style: const TextStyle(fontSize: 12.5),
+                                  decoration: InputDecoration(
+                                    labelText: 'Initial Password *',
+                                    labelStyle: const TextStyle(fontSize: 12),
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                    prefixIcon: const Icon(Icons.lock_outline, size: 18),
+                                    suffixIcon: IconButton(
+                                      onPressed: () => setDialogState(
+                                        () => obscurePassword = !obscurePassword,
+                                      ),
+                                      icon: Icon(
+                                        obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                                        size: 18,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                TextField(
+                                  controller: confirmPassword,
+                                  obscureText: obscureConfirm,
+                                  style: const TextStyle(fontSize: 12.5),
+                                  decoration: InputDecoration(
+                                    labelText: 'Confirm Password *',
+                                    labelStyle: const TextStyle(fontSize: 12),
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                    prefixIcon: const Icon(Icons.lock_reset_outlined, size: 18),
+                                    suffixIcon: IconButton(
+                                      onPressed: () => setDialogState(
+                                        () => obscureConfirm = !obscureConfirm,
+                                      ),
+                                      icon: Icon(
+                                        obscureConfirm ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                                        size: 18,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.goldPrimary.withValues(alpha: 0.08),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: AppTheme.goldPrimary.withValues(alpha: 0.20),
+                                    ),
+                                  ),
+                                  child: const Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(Icons.security_outlined, size: 16, color: AppTheme.goldDark),
+                                      SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          'After creating the user, ADMIN can immediately choose exactly which ERP screens the user can see.',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            height: 1.35,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        // BOTTOM ACTIONS
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            border: Border(top: BorderSide(color: AppTheme.silverBorder, width: 0.8)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ElevatedButton.icon(
+                                onPressed: saving
+                                    ? null
+                                    : () async {
+                                        final usernameValue = username.text.trim();
+                                        final fullNameValue = fullName.text.trim();
+                                        final passwordValue = password.text;
+                                        final confirmValue = confirmPassword.text;
+
+                                        if (usernameValue.length < 3) {
+                                          _showMessage(context, 'Username must contain at least 3 characters.');
+                                          return;
+                                        }
+                                        if (fullNameValue.length < 2) {
+                                          _showMessage(context, 'Full Name is required.');
+                                          return;
+                                        }
+                                        if (passwordValue.length < 8) {
+                                          _showMessage(context, 'Password must contain at least 8 characters.');
+                                          return;
+                                        }
+                                        if (passwordValue != confirmValue) {
+                                          _showMessage(context, 'Passwords do not match.');
+                                          return;
+                                        }
+
+                                        setDialogState(() => saving = true);
+
+                                        final provider = context.read<UserProvider>();
+                                        final result = await provider.createUser({
+                                          'username': usernameValue,
+                                          'full_name': fullNameValue,
+                                          'mobile': mobile.text.trim(),
+                                          'email': email.text.trim(),
+                                          'employee_id': employeeId.text.trim(),
+                                          'department': department.text.trim(),
+                                          'designation': designation.text.trim(),
+                                          'password': passwordValue,
+                                          'role': role,
+                                          'status': 'ACTIVE',
+                                        });
+
+                                        if (!context.mounted) return;
+
+                                        if (result == null) {
+                                          setDialogState(() => saving = false);
+                                          _showMessage(
+                                            context,
+                                            provider.errorMessage ?? 'Unable to create user.',
+                                          );
+                                          return;
+                                        }
+
+                                        final rawUser = result['user'];
+                                        int? newUserId;
+                                        if (rawUser is Map) {
+                                          newUserId = int.tryParse('${rawUser['id'] ?? ''}');
+                                        }
+                                        newUserId ??= int.tryParse('${result['id'] ?? ''}');
+
+                                        Navigator.pop(dialogContext);
+
+                                        if (!context.mounted) return;
+
+                                        _showMessage(
+                                          context,
+                                          'User created successfully. Now configure screen permissions.',
+                                        );
+
+                                        if (newUserId != null && newUserId > 0) {
+                                          await _openPermissions(
+                                            context,
+                                            provider,
+                                            newUserId,
+                                          );
+                                        }
+                                      },
+                                icon: saving
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                      )
+                                    : const Icon(Icons.check, size: 18),
+                                label: const Text('CREATE USER'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppTheme.darkNavy,
+                                  foregroundColor: Colors.white,
+                                  minimumSize: const Size.fromHeight(46),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              OutlinedButton(
+                                onPressed: saving ? null : () => Navigator.pop(dialogContext),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(42),
+                                ),
+                                child: const Text('CANCEL'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            if (isMobile) {
+              return Dialog(
+                insetPadding: EdgeInsets.zero,
+                shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                child: SafeArea(
+                  child: Container(
+                    width: double.infinity,
+                    height: double.infinity,
+                    color: Colors.white,
+                    child: Column(
+                      children: [
+                        // HEADER
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          decoration: const BoxDecoration(color: AppTheme.darkNavy),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.goldPrimary.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Icon(
+                                  Icons.person_add_alt_1,
+                                  color: AppTheme.goldPrimary,
+                                  size: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              const Expanded(
+                                child: Text(
+                                  'Create New User',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.close, color: Colors.white70),
+                                onPressed: saving
+                                    ? null
+                                    : () => Navigator.pop(dialogContext),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        // FORM BODY
+                        Expanded(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              children: [
+                                _dialogField(username, 'Username *', Icons.person_outline, isMobile: true),
+                                const SizedBox(height: 8),
+                                _dialogField(fullName, 'Full Name *', Icons.badge_outlined, isMobile: true),
+                                const SizedBox(height: 8),
+                                _dialogField(employeeId, 'Employee ID', Icons.badge, isMobile: true),
+                                const SizedBox(height: 8),
+                                _dialogField(mobile, 'Mobile', Icons.phone_outlined, isMobile: true),
+                                const SizedBox(height: 8),
+                                _dialogField(department, 'Department', Icons.account_tree_outlined, isMobile: true),
+                                const SizedBox(height: 8),
+                                _dialogField(designation, 'Designation', Icons.work_outline, isMobile: true),
+                                const SizedBox(height: 8),
+                                _dialogField(email, 'Email', Icons.email_outlined, isMobile: true),
+                                const SizedBox(height: 8),
+                                DropdownButtonFormField<String>(
+                                  initialValue: roles.contains(role) ? role : roles.first,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Role *',
+                                    labelStyle: TextStyle(fontSize: 12),
+                                    contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                    prefixIcon: Icon(Icons.admin_panel_settings_outlined, size: 18),
+                                  ),
+                                  items: roles.map((value) {
+                                    final label = value.replaceAll('_', ' ').toUpperCase();
+                                    return DropdownMenuItem<String>(
+                                      value: value,
+                                      child: Text(label, style: const TextStyle(fontSize: 12.5)),
+                                    );
+                                  }).toList(),
+                                  onChanged: (value) {
+                                    if (value != null) {
+                                      setDialogState(() => role = value);
+                                    }
+                                  },
+                                ),
+                                const SizedBox(height: 8),
+                                TextField(
+                                  controller: password,
+                                  obscureText: obscurePassword,
+                                  style: const TextStyle(fontSize: 12.5),
+                                  decoration: InputDecoration(
+                                    labelText: 'Initial Password *',
+                                    labelStyle: const TextStyle(fontSize: 12),
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                    prefixIcon: const Icon(Icons.lock_outline, size: 18),
+                                    suffixIcon: IconButton(
+                                      onPressed: () => setDialogState(
+                                        () => obscurePassword = !obscurePassword,
+                                      ),
+                                      icon: Icon(
+                                        obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                                        size: 18,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                TextField(
+                                  controller: confirmPassword,
+                                  obscureText: obscureConfirm,
+                                  style: const TextStyle(fontSize: 12.5),
+                                  decoration: InputDecoration(
+                                    labelText: 'Confirm Password *',
+                                    labelStyle: const TextStyle(fontSize: 12),
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                    prefixIcon: const Icon(Icons.lock_reset_outlined, size: 18),
+                                    suffixIcon: IconButton(
+                                      onPressed: () => setDialogState(
+                                        () => obscureConfirm = !obscureConfirm,
+                                      ),
+                                      icon: Icon(
+                                        obscureConfirm ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                                        size: 18,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.goldPrimary.withValues(alpha: 0.08),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: AppTheme.goldPrimary.withValues(alpha: 0.20),
+                                    ),
+                                  ),
+                                  child: const Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(Icons.security_outlined, size: 16, color: AppTheme.goldDark),
+                                      SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          'After creating the user, ADMIN can immediately choose exactly which ERP screens the user can see.',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            height: 1.35,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        // BOTTOM ACTIONS
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            border: Border(top: BorderSide(color: AppTheme.silverBorder, width: 0.8)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ElevatedButton.icon(
+                                onPressed: saving
+                                    ? null
+                                    : () async {
+                                        final usernameValue = username.text.trim();
+                                        final fullNameValue = fullName.text.trim();
+                                        final passwordValue = password.text;
+                                        final confirmValue = confirmPassword.text;
+
+                                        if (usernameValue.length < 3) {
+                                          _showMessage(context, 'Username must contain at least 3 characters.');
+                                          return;
+                                        }
+                                        if (fullNameValue.length < 2) {
+                                          _showMessage(context, 'Full Name is required.');
+                                          return;
+                                        }
+                                        if (passwordValue.length < 8) {
+                                          _showMessage(context, 'Password must contain at least 8 characters.');
+                                          return;
+                                        }
+                                        if (passwordValue != confirmValue) {
+                                          _showMessage(context, 'Passwords do not match.');
+                                          return;
+                                        }
+
+                                        setDialogState(() => saving = true);
+
+                                        final result = await provider.createUser({
+                                          'username': usernameValue,
+                                          'full_name': fullNameValue,
+                                          'mobile': mobile.text.trim(),
+                                          'email': email.text.trim(),
+                                          'employee_id': employeeId.text.trim(),
+                                          'department': department.text.trim(),
+                                          'designation': designation.text.trim(),
+                                          'password': passwordValue,
+                                          'role': role,
+                                          'status': 'ACTIVE',
+                                        });
+
+                                        if (!context.mounted) return;
+
+                                        if (result == null) {
+                                          setDialogState(() => saving = false);
+                                          _showMessage(
+                                            context,
+                                            provider.errorMessage ?? 'Unable to create user.',
+                                          );
+                                          return;
+                                        }
+
+                                        final rawUser = result['user'];
+                                        int? newUserId;
+                                        if (rawUser is Map) {
+                                          newUserId = int.tryParse('${rawUser['id'] ?? ''}');
+                                        }
+                                        newUserId ??= int.tryParse('${result['id'] ?? ''}');
+
+                                        Navigator.pop(dialogContext);
+
+                                        if (!context.mounted) return;
+
+                                        _showMessage(
+                                          context,
+                                          'User created successfully. Now configure screen permissions.',
+                                        );
+
+                                        if (newUserId != null && newUserId > 0) {
+                                          await _openPermissions(
+                                            context,
+                                            provider,
+                                            newUserId,
+                                          );
+                                        }
+                                      },
+                                icon: saving
+                                    ? const SizedBox(
+                                        width: 17,
+                                        height: 17,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Icon(Icons.person_add_alt_1, size: 18),
+                                label: Text(saving ? 'CREATING...' : 'CREATE USER'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppTheme.darkNavy,
+                                  foregroundColor: Colors.white,
+                                  minimumSize: const Size.fromHeight(46),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              OutlinedButton(
+                                onPressed: saving ? null : () => Navigator.pop(dialogContext),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(42),
+                                ),
+                                child: const Text('CANCEL'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }
+
             return AlertDialog(
-              insetPadding: isMobile ? const EdgeInsets.symmetric(horizontal: 10, vertical: 10) : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isMobile ? 12 : 16)),
+              insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               title: Row(
                 children: [
                   Container(
-                    padding: EdgeInsets.all(isMobile ? 6 : 9),
+                    padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
                       color: AppTheme.darkNavy,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(
+                    child: const Icon(
                       Icons.person_add_alt_1,
                       color: AppTheme.goldPrimary,
-                      size: isMobile ? 18 : 21,
+                      size: 21,
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Expanded(
+                  const Expanded(
                     child: Text(
                       'Create New User',
-                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: isMobile ? 15 : 18),
+                      style: TextStyle(fontWeight: FontWeight.w900),
                     ),
                   ),
                 ],
               ),
-              content: Container(
-                constraints: BoxConstraints(
-                  maxHeight: isMobile ? MediaQuery.of(dialogContext).size.height * 0.70 : 600,
-                ),
-                width: isMobile ? double.infinity : 560,
-                child: SingleChildScrollView(
+              content: SingleChildScrollView(
+                child: SizedBox(
+                  width: 560,
                   child: Column(
                     children: [
                       _dialogField(
                         username,
                         'Username *',
                         Icons.person_outline,
-                        isMobile: isMobile,
                       ),
-                      SizedBox(height: isMobile ? 6 : 10),
+                      const SizedBox(height: 10),
                       _dialogField(
                         fullName,
                         'Full Name *',
                         Icons.badge_outlined,
-                        isMobile: isMobile,
                       ),
-                      SizedBox(height: isMobile ? 6 : 10),
-                      if (isMobile) ...[
-                        _dialogField(
-                          employeeId,
-                          'Employee ID',
-                          Icons.badge,
-                          isMobile: isMobile,
-                        ),
-                        const SizedBox(height: 6),
-                        _dialogField(
-                          mobile,
-                          'Mobile',
-                          Icons.phone_outlined,
-                          isMobile: isMobile,
-                        ),
-                      ] else
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _dialogField(
-                                employeeId,
-                                'Employee ID',
-                                Icons.badge,
-                              ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _dialogField(
+                              employeeId,
+                              'Employee ID',
+                              Icons.badge,
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _dialogField(
-                                mobile,
-                                'Mobile',
-                                Icons.phone_outlined,
-                              ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _dialogField(
+                              mobile,
+                              'Mobile',
+                              Icons.phone_outlined,
                             ),
-                          ],
-                        ),
-                      SizedBox(height: isMobile ? 6 : 10),
-                      if (isMobile) ...[
-                        _dialogField(
-                          department,
-                          'Department',
-                          Icons.account_tree_outlined,
-                          isMobile: isMobile,
-                        ),
-                        const SizedBox(height: 6),
-                        _dialogField(
-                          designation,
-                          'Designation',
-                          Icons.work_outline,
-                          isMobile: isMobile,
-                        ),
-                      ] else
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _dialogField(
-                                department,
-                                'Department',
-                                Icons.account_tree_outlined,
-                              ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _dialogField(
+                              department,
+                              'Department',
+                              Icons.account_tree_outlined,
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _dialogField(
-                                designation,
-                                'Designation',
-                                Icons.work_outline,
-                              ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _dialogField(
+                              designation,
+                              'Designation',
+                              Icons.work_outline,
                             ),
-                          ],
-                        ),
-                      SizedBox(height: isMobile ? 6 : 10),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
                       _dialogField(
                         email,
                         'Email',
                         Icons.email_outlined,
-                        isMobile: isMobile,
                       ),
-                      SizedBox(height: isMobile ? 6 : 10),
+                      const SizedBox(height: 10),
                       DropdownButtonFormField<String>(
                         initialValue: roles.contains(role) ? role : roles.first,
-                        decoration: InputDecoration(
+                        decoration: const InputDecoration(
                           labelText: 'Role *',
-                          labelStyle: TextStyle(fontSize: isMobile ? 12 : 14),
-                          contentPadding: isMobile ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8) : null,
-                          prefixIcon: Icon(Icons.admin_panel_settings_outlined, size: isMobile ? 18 : 22),
+                          prefixIcon: Icon(Icons.admin_panel_settings_outlined),
                         ),
                         items: roles.map((value) {
                           final label = value
@@ -1960,7 +2496,7 @@ class _UserManagementScreenState
                               .toUpperCase();
                           return DropdownMenuItem<String>(
                             value: value,
-                            child: Text(label, style: TextStyle(fontSize: isMobile ? 12.5 : 14)),
+                            child: Text(label),
                           );
                         }).toList(),
                         onChanged: (value) {
@@ -1969,16 +2505,13 @@ class _UserManagementScreenState
                           }
                         },
                       ),
-                      SizedBox(height: isMobile ? 6 : 10),
+                      const SizedBox(height: 10),
                       TextField(
                         controller: password,
                         obscureText: obscurePassword,
-                        style: TextStyle(fontSize: isMobile ? 12.5 : 14),
                         decoration: InputDecoration(
                           labelText: 'Initial Password *',
-                          labelStyle: TextStyle(fontSize: isMobile ? 12 : 14),
-                          contentPadding: isMobile ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8) : null,
-                          prefixIcon: Icon(Icons.lock_outline, size: isMobile ? 18 : 22),
+                          prefixIcon: const Icon(Icons.lock_outline),
                           suffixIcon: IconButton(
                             onPressed: () => setDialogState(
                               () => obscurePassword = !obscurePassword,
@@ -1987,21 +2520,17 @@ class _UserManagementScreenState
                               obscurePassword
                                   ? Icons.visibility_outlined
                                   : Icons.visibility_off_outlined,
-                              size: isMobile ? 18 : 22,
                             ),
                           ),
                         ),
                       ),
-                      SizedBox(height: isMobile ? 6 : 10),
+                      const SizedBox(height: 10),
                       TextField(
                         controller: confirmPassword,
                         obscureText: obscureConfirm,
-                        style: TextStyle(fontSize: isMobile ? 12.5 : 14),
                         decoration: InputDecoration(
                           labelText: 'Confirm Password *',
-                          labelStyle: TextStyle(fontSize: isMobile ? 12 : 14),
-                          contentPadding: isMobile ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8) : null,
-                          prefixIcon: Icon(Icons.lock_reset_outlined, size: isMobile ? 18 : 22),
+                          prefixIcon: const Icon(Icons.lock_reset_outlined),
                           suffixIcon: IconButton(
                             onPressed: () => setDialogState(
                               () => obscureConfirm = !obscureConfirm,
@@ -2010,15 +2539,14 @@ class _UserManagementScreenState
                               obscureConfirm
                                   ? Icons.visibility_outlined
                                   : Icons.visibility_off_outlined,
-                              size: isMobile ? 18 : 22,
                             ),
                           ),
                         ),
                       ),
-                      SizedBox(height: isMobile ? 8 : 12),
+                      const SizedBox(height: 12),
                       Container(
                         width: double.infinity,
-                        padding: EdgeInsets.all(isMobile ? 8 : 11),
+                        padding: const EdgeInsets.all(11),
                         decoration: BoxDecoration(
                           color: AppTheme.goldPrimary.withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(10),
@@ -2026,20 +2554,20 @@ class _UserManagementScreenState
                             color: AppTheme.goldPrimary.withValues(alpha: 0.20),
                           ),
                         ),
-                        child: Row(
+                        child: const Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Icon(
                               Icons.security_outlined,
-                              size: isMobile ? 16 : 18,
+                              size: 18,
                               color: AppTheme.goldDark,
                             ),
-                            const SizedBox(width: 8),
+                            SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 'After creating the user, ADMIN can immediately choose exactly which ERP screens the user can see.',
                                 style: TextStyle(
-                                  fontSize: isMobile ? 9.5 : 10,
+                                  fontSize: 10,
                                   height: 1.35,
                                   fontWeight: FontWeight.w600,
                                 ),
