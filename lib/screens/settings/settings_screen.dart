@@ -2,9 +2,11 @@
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/theme.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/app_notification.dart';
 
@@ -66,6 +68,16 @@ class _SettingsScreenState
     super.initState();
     _loadSettings();
     _loadBackups();
+    _syncCurrentAdminUsername();
+  }
+
+  void _syncCurrentAdminUsername() {
+    final username = ApiService.currentUser?['username']?.toString() ??
+        context.read<AuthProvider>().currentUser?['username']?.toString() ??
+        '';
+    if (username.isNotEmpty) {
+      _currentAdminUsernameCtrl.text = username;
+    }
   }
 
   Future<void> _loadSettings() async {
@@ -141,85 +153,90 @@ class _SettingsScreenState
   // ============================================================
 
   Future<void> _updateAdminCredentials() async {
-    final currentPassword =
-        _currentAdminPasswordCtrl.text;
-    final newUsername =
-        _newAdminUsernameCtrl.text.trim();
-    final newPassword =
-        _newAdminPasswordCtrl.text;
-    final confirmPassword =
-        _confirmAdminPasswordCtrl.text;
+    if (_isAdminCredentialSaving) return;
+
+    final currentPassword = _currentAdminPasswordCtrl.text.trim();
+    final newUsername = _newAdminUsernameCtrl.text.trim();
+    final newPassword = _newAdminPasswordCtrl.text;
+    final confirmPassword = _confirmAdminPasswordCtrl.text;
 
     if (currentPassword.isEmpty) {
-      _showCredentialMessage('Current password is required.');
+      AppNotification.validation(context, 'Current password is required.');
       return;
     }
 
     if (newUsername.isEmpty && newPassword.isEmpty) {
-      _showCredentialMessage(
-        'Enter a new User ID, a new password, or both.',
+      AppNotification.validation(
+        context,
+        'Enter a new User ID, a new password, or both to update.',
       );
       return;
     }
 
-    if (newPassword.isNotEmpty &&
-        newPassword != confirmPassword) {
-      _showCredentialMessage('New password and confirmation do not match.');
-      return;
+    if (newPassword.isNotEmpty) {
+      if (newPassword.length < 6) {
+        AppNotification.validation(
+          context,
+          'New password must contain at least 6 characters.',
+        );
+        return;
+      }
+      if (newPassword != confirmPassword) {
+        AppNotification.validation(
+          context,
+          'New password and confirm password do not match.',
+        );
+        return;
+      }
     }
 
     setState(() => _isAdminCredentialSaving = true);
 
     try {
-      await ApiService.updateAdminCredentials(
+      final res = await ApiService.updateAdminCredentials(
         currentPassword: currentPassword,
-        newUsername: newUsername,
-        newPassword: newPassword,
+        newUsername: newUsername.isNotEmpty ? newUsername : null,
+        newPassword: newPassword.isNotEmpty ? newPassword : null,
       );
 
       if (!mounted) return;
+
+      final updatedUser = res['user'] ?? res['data']?['user'];
+      if (updatedUser is Map) {
+        final authProvider = context.read<AuthProvider>();
+        authProvider.setAuthenticatedUser(Map<String, dynamic>.from(updatedUser));
+      }
+
+      final displayUsername = newUsername.isNotEmpty
+          ? newUsername
+          : (ApiService.currentUser?['username']?.toString() ?? '');
+
+      if (displayUsername.isNotEmpty) {
+        _currentAdminUsernameCtrl.text = displayUsername;
+      }
 
       _currentAdminPasswordCtrl.clear();
       _newAdminUsernameCtrl.clear();
       _newAdminPasswordCtrl.clear();
       _confirmAdminPasswordCtrl.clear();
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
-        const SnackBar(
-          content: Text(
-            'ADMIN credentials updated successfully.',
-          ),
-          backgroundColor: Color(0xFF065F46),
-        ),
+      AppNotification.success(
+        context,
+        'ADMIN credentials updated successfully in MySQL database.',
+        title: 'Credentials Updated',
       );
     } catch (e) {
       if (!mounted) return;
-
-      _showCredentialMessage(
-        'Credential update failed: $e',
-        error: true,
+      AppNotification.error(
+        context,
+        e.toString().replaceFirst('Exception: ', ''),
+        title: 'Credential Update Failed',
       );
     } finally {
       if (mounted) {
         setState(() => _isAdminCredentialSaving = false);
       }
     }
-  }
-
-  void _showCredentialMessage(
-    String message, {
-    bool error = true,
-  }) {
-    ScaffoldMessenger.of(context)
-        .hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor:
-            error ? AppTheme.statusDanger : const Color(0xFF065F46),
-      ),
-    );
   }
 
   // ============================================================
@@ -852,6 +869,7 @@ class _SettingsScreenState
             label: 'Current Password',
             icon: Icons.lock_outline,
             obscureText: _obscureCurrentAdminPassword,
+            enabled: !_isAdminCredentialSaving,
             onToggle: () {
               setState(() {
                 _obscureCurrentAdminPassword =
@@ -869,6 +887,7 @@ class _SettingsScreenState
                   controller: _newAdminUsernameCtrl,
                   label: 'New User ID',
                   icon: Icons.person_add_alt_1_outlined,
+                  enabled: !_isAdminCredentialSaving,
                 ),
                 const SizedBox(height: 10),
                 _buildPasswordField(
@@ -876,6 +895,7 @@ class _SettingsScreenState
                   label: 'New Password',
                   icon: Icons.lock_reset_outlined,
                   obscureText: _obscureNewAdminPassword,
+                  enabled: !_isAdminCredentialSaving,
                   onToggle: () {
                     setState(() {
                       _obscureNewAdminPassword =
@@ -889,6 +909,7 @@ class _SettingsScreenState
                   label: 'Confirm New Password',
                   icon: Icons.verified_user_outlined,
                   obscureText: _obscureConfirmAdminPassword,
+                  enabled: !_isAdminCredentialSaving,
                   onToggle: () {
                     setState(() {
                       _obscureConfirmAdminPassword =
@@ -909,6 +930,7 @@ class _SettingsScreenState
                         controller: _newAdminUsernameCtrl,
                         label: 'New User ID',
                         icon: Icons.person_add_alt_1_outlined,
+                        enabled: !_isAdminCredentialSaving,
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -918,6 +940,7 @@ class _SettingsScreenState
                         label: 'New Password',
                         icon: Icons.lock_reset_outlined,
                         obscureText: _obscureNewAdminPassword,
+                        enabled: !_isAdminCredentialSaving,
                         onToggle: () {
                           setState(() {
                             _obscureNewAdminPassword =
@@ -934,6 +957,7 @@ class _SettingsScreenState
                   label: 'Confirm New Password',
                   icon: Icons.verified_user_outlined,
                   obscureText: _obscureConfirmAdminPassword,
+                  enabled: !_isAdminCredentialSaving,
                   onToggle: () {
                     setState(() {
                       _obscureConfirmAdminPassword =
@@ -985,9 +1009,11 @@ class _SettingsScreenState
     required IconData icon,
     required bool obscureText,
     required VoidCallback onToggle,
+    bool enabled = true,
   }) {
     return TextField(
       controller: controller,
+      enabled: enabled,
       obscureText: obscureText,
       decoration: InputDecoration(
         labelText: label,
@@ -996,7 +1022,7 @@ class _SettingsScreenState
           color: AppTheme.goldDark,
         ),
         suffixIcon: IconButton(
-          onPressed: onToggle,
+          onPressed: enabled ? onToggle : null,
           icon: Icon(
             obscureText
                 ? Icons.visibility_outlined
@@ -1350,27 +1376,26 @@ class _SettingsScreenState
   // ============================================================
 
   Widget _buildTextField({
-    required TextEditingController
-        controller,
+    required TextEditingController controller,
     required String label,
     required IconData icon,
     String? hint,
     String? suffix,
     int maxLines = 1,
     TextInputType? keyboardType,
+    bool enabled = true,
   }) {
     return TextField(
       controller: controller,
+      enabled: enabled,
       maxLines: maxLines,
       keyboardType: keyboardType,
-
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
         prefixIcon: Icon(
           icon,
-          color:
-              AppTheme.goldDark,
+          color: AppTheme.goldDark,
         ),
         suffixText: suffix,
       ),
