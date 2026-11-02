@@ -270,34 +270,16 @@ class _SettingsScreenState
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .hideCurrentSnackBar();
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            launched
-                ? 'Backup created and download started: $fileName'
-                : 'Backup created: $fileName. Open the backup list to download it.',
-          ),
-          backgroundColor:
-              const Color(0xFF065F46),
-          duration:
-              const Duration(seconds: 4),
-        ),
+      AppNotification.success(
+        context,
+        launched
+            ? 'Backup created and download started: $fileName'
+            : 'Backup created: $fileName. Open the backup list to download it.',
       );
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
-        SnackBar(
-          content:
-              Text('Backup failed: $e'),
-          backgroundColor:
-              AppTheme.statusDanger,
-        ),
-      );
+      AppNotification.error(context, 'Backup failed: $e');
     } finally {
       if (mounted) {
         setState(() => _isBackupLoading = false);
@@ -325,13 +307,7 @@ class _SettingsScreenState
       if (!mounted) return;
 
       if (_backups.isEmpty) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(
-          const SnackBar(
-            content:
-                Text('No database backups available.'),
-          ),
-        );
+        AppNotification.info(context, 'No database backups available.');
         return;
       }
 
@@ -477,32 +453,11 @@ class _SettingsScreenState
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Database restored successfully. Please refresh the ERP.',
-          ),
-          backgroundColor:
-              Color(0xFF065F46),
-          duration:
-              Duration(seconds: 5),
-        ),
-      );
+      AppNotification.success(context, 'Database restored successfully. Please refresh the ERP.');
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
-        SnackBar(
-          content:
-              Text('Restore failed: $e'),
-          backgroundColor:
-              AppTheme.statusDanger,
-          duration:
-              const Duration(seconds: 5),
-        ),
-      );
+      AppNotification.error(context, 'Restore failed: $e');
     } finally {
       if (mounted) {
         setState(() =>
@@ -546,23 +501,11 @@ class _SettingsScreenState
       await ApiService.restoreDatabaseBackup(fileName);
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Database restored successfully! Please refresh the page.'),
-          backgroundColor: Color(0xFF065F46),
-          duration: Duration(seconds: 5),
-        ),
-      );
+      AppNotification.success(context, 'Database restored successfully! Please refresh the page.');
       await _loadBackups();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Restore failed: $e'),
-          backgroundColor: AppTheme.statusDanger,
-        ),
-      );
+      AppNotification.error(context, 'Restore failed: $e');
     } finally {
       if (mounted) {
         setState(() => _isBackupLoading = false);

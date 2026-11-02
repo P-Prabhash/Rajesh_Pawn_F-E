@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../services/api_service.dart';
+import 'app_notification.dart';
 import 'web_camera_stub.dart'
     if (dart.library.html) 'web_camera.dart';
 
@@ -564,21 +565,7 @@ class _ImagePickerWidgetState
     String message,
   ) {
     if (!mounted) return;
-
-    final theme =
-        Theme.of(context);
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content:
-              Text(message),
-          backgroundColor:
-              theme.colorScheme
-                  .primary,
-        ),
-      );
+    AppNotification.success(context, message);
   }
 
   // ============================================================
@@ -589,24 +576,7 @@ class _ImagePickerWidgetState
     String message,
   ) {
     if (!mounted) return;
-
-    final theme =
-        Theme.of(context);
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            message,
-            maxLines: 3,
-            overflow:
-                TextOverflow.ellipsis,
-          ),
-          backgroundColor:
-              theme.colorScheme.error,
-        ),
-      );
+    AppNotification.error(context, message);
   }
 
   // ============================================================

@@ -11,6 +11,7 @@ import '../../models/loan.dart';
 import '../../providers/loan_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
+import '../../widgets/app_notification.dart';
 import '../../widgets/gold_badge.dart';
 import '../../widgets/success_dialog.dart';
 
@@ -190,14 +191,7 @@ class _CreateAdditionalLoanScreenState
         _isSearchingCustomers = false;
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Customer search failed: ${e.toString().replaceFirst('Exception: ', '')}',
-          ),
-          backgroundColor: AppTheme.statusDanger,
-        ),
-      );
+      _showError('Customer search failed: ${e.toString().replaceFirst('Exception: ', '')}');
     }
   }
 
@@ -288,14 +282,7 @@ class _CreateAdditionalLoanScreenState
         _isLoadingCustomerData = false;
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Unable to load customer loan/gold data: $e',
-          ),
-          backgroundColor: AppTheme.statusDanger,
-        ),
-      );
+      _showError('Unable to load customer loan/gold data: $e');
     }
   }
 
@@ -517,16 +504,8 @@ class _CreateAdditionalLoanScreenState
   // ERROR
   // ============================================================
 
-  void _showError(
-    String message,
-  ) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor:
-            AppTheme.statusDanger,
-      ),
-    );
+  void _showError(String message) {
+    AppNotification.error(context, message);
   }
 
   // ============================================================

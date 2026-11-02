@@ -6,6 +6,7 @@ import '../../config/theme.dart';
 import '../../models/loan.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
+import '../../widgets/app_notification.dart';
 import '../../widgets/responsive_layout.dart';
 
 class ReceiptViewScreen extends StatefulWidget {
@@ -57,9 +58,7 @@ class _ReceiptViewScreenState extends State<ReceiptViewScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Receipt not found: $e')),
-      );
+      AppNotification.error(context, 'Receipt not found: $e');
     }
   }
 
@@ -86,15 +85,11 @@ class _ReceiptViewScreenState extends State<ReceiptViewScreen> {
         _isLoading = false;
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            status == 'ACTIVE'
-                ? 'This loan is ACTIVE. Closure receipt is available only after full settlement. Payment Receipt selected.'
-                : 'Closure receipt is available only for a CLOSED/SETTLED loan. Payment Receipt selected.',
-          ),
-          duration: const Duration(seconds: 4),
-        ),
+      AppNotification.info(
+        context,
+        status == 'ACTIVE'
+            ? 'This loan is ACTIVE. Closure receipt is available only after full settlement. Payment Receipt selected.'
+            : 'Closure receipt is available only for a CLOSED/SETTLED loan. Payment Receipt selected.',
       );
       return;
     }
@@ -120,12 +115,7 @@ class _ReceiptViewScreenState extends State<ReceiptViewScreen> {
 
       setState(() => _isLoading = false);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Receipt retrieval failed: $e'),
-          duration: const Duration(seconds: 4),
-        ),
-      );
+      AppNotification.error(context, 'Receipt retrieval failed: $e');
     }
   }
 

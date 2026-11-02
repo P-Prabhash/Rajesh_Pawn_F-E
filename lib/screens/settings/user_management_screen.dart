@@ -5,6 +5,7 @@ import '../../config/theme.dart';
 import '../../providers/user_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
+import '../../widgets/app_notification.dart';
 import '../../widgets/confirm_delete_dialog.dart';
 import '../../widgets/success_dialog.dart';
 
@@ -3683,18 +3684,7 @@ class _UserManagementScreenState
     BuildContext context,
     String message,
   ) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(
-      SnackBar(
-        content:
-            Text(message),
-
-        behavior:
-            SnackBarBehavior
-                .floating,
-      ),
-    );
+    AppNotification.info(context, message);
   }
 
   // ============================================================
@@ -3972,13 +3962,11 @@ class _PermissionDialogState
   }) {
     if (!context.mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: error ? Colors.red.shade700 : null,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    if (error) {
+      AppNotification.error(context, message);
+    } else {
+      AppNotification.info(context, message);
+    }
   }
 
   @override

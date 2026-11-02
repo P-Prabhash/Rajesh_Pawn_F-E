@@ -28,7 +28,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _isLoading = false;
   bool _obscurePassword = true;
-  String? _errorMessage;
 
   @override
   void dispose() {
@@ -46,7 +45,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() {
       _isLoading = true;
-      _errorMessage = null;
     });
 
     try {
@@ -63,19 +61,7 @@ class _LoginScreenState extends State<LoginScreen> {
         final user = authProvider.currentUser;
         final String fullName = user?['full_name']?.toString() ?? _usernameController.text.trim();
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: AppTheme.goldDark,
-            duration: const Duration(milliseconds: 700),
-            content: Text(
-              'Welcome, $fullName',
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        );
+        AppNotification.success(context, 'Welcome, $fullName');
 
         await Future.delayed(const Duration(milliseconds: 400));
         if (!mounted) return;
@@ -88,18 +74,14 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
-      setState(() {
-        _errorMessage = authProvider.errorMessage ?? 'Invalid username or password';
-      });
+      final msg = authProvider.errorMessage ?? 'Invalid username or password';
       if (mounted) {
-        AppNotification.error(context, _errorMessage!);
+        AppNotification.error(context, msg);
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _errorMessage = e.toString().replaceFirst('Exception: ', '');
-      });
-      AppNotification.error(context, _errorMessage!);
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      AppNotification.error(context, msg);
     } finally {
       if (mounted) {
         setState(() {
@@ -365,11 +347,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
             const SizedBox(height: 28),
 
-            if (_errorMessage != null) ...[
-              _buildErrorBox(),
-              const SizedBox(height: 18),
-            ],
-
             // USERNAME
             TextFormField(
               controller: _usernameController,
@@ -479,37 +456,6 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  // ============================================================
-  // ERROR BOX
-  // ============================================================
-
-  Widget _buildErrorBox() {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.red.shade50,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.red.shade300),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.error_outline, color: Colors.red.shade700, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              _errorMessage ?? 'Login error',
-              style: TextStyle(
-                color: Colors.red.shade900,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

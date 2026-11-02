@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/material.dart';
+import 'app_notification.dart';
 
 int _cameraViewCounter = 0;
 
@@ -205,14 +206,9 @@ Future<Uint8List?> captureFromWebCamera(
                             });
 
                             if (dialogContext.mounted) {
-                              ScaffoldMessenger.of(
+                              AppNotification.error(
                                 dialogContext,
-                              ).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Capture failed: $e',
-                                  ),
-                                ),
+                                'Capture failed: $e',
                               );
                             }
                           }
@@ -238,13 +234,9 @@ Future<Uint8List?> captureFromWebCamera(
     }
 
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Unable to access camera: $e',
-          ),
-          backgroundColor: Colors.red,
-        ),
+      AppNotification.error(
+        context,
+        'Unable to access camera: $e',
       );
     }
 

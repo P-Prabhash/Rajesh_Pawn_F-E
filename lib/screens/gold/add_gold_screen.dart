@@ -113,12 +113,7 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
               }
             } catch (e) {
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Unable to load customer details: $e'),
-                    backgroundColor: AppTheme.statusDanger,
-                  ),
-                );
+                AppNotification.error(context, 'Unable to load customer details: $e');
               }
             }
           }
@@ -296,12 +291,7 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
 
     _itemNameFocusNode.requestFocus();
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Editing "${item['item_name']}"'),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+    AppNotification.info(context, 'Editing "${item['item_name']}"');
   }
 
   // ============================================================
@@ -319,14 +309,7 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
       _pendingGoldItems.removeAt(index);
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '"${item['item_name']}" removed',
-        ),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+    AppNotification.info(context, '"${item['item_name']}" removed');
   }
 
   // ============================================================

@@ -206,15 +206,7 @@ class _CreateNewLoanScreenState
         _isLoadingGold = false;
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Unable to load gold items: $e',
-          ),
-          backgroundColor:
-              AppTheme.statusDanger,
-        ),
-      );
+      AppNotification.error(context, 'Unable to load gold items: $e');
     }
   }
 

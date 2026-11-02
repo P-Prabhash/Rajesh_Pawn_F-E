@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'config/theme.dart';
+import 'widgets/app_notification.dart';
 
 // ============================================================================
 // PROVIDERS
@@ -307,14 +308,9 @@ class _MainScreenState extends State<MainScreen> {
     }
 
     if (!_canAccessTab(targetTab)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Access Denied: You do not have permission to view this module. Please contact the administrator.',
-          ),
-          backgroundColor: AppTheme.statusDanger,
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppNotification.error(
+        context,
+        'Access Denied: You do not have permission to view this module. Please contact the administrator.',
       );
       return;
     }

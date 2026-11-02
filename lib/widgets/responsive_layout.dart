@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../config/constants.dart';
 import '../config/theme.dart';
+import 'app_notification.dart';
 import '../providers/auth_provider.dart';
 import '../providers/customer_provider.dart';
 import '../providers/gold_provider.dart';
@@ -433,14 +434,9 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
       index,
       item,
     )) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Access Denied: You do not have permission to view this module. Please contact the administrator.',
-          ),
-          backgroundColor: AppTheme.statusDanger,
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppNotification.error(
+        context,
+        'Access Denied: You do not have permission to view this module. Please contact the administrator.',
       );
       return;
     }
@@ -1147,143 +1143,107 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
   // ==========================================================================
 
   Widget _buildMobileDrawer(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final mediaQuery = MediaQuery.of(context);
-        final screenHeight = mediaQuery.size.height;
-        final topPadding = mediaQuery.padding.top;
-        final bottomPadding = mediaQuery.padding.bottom;
-        final availableHeight = screenHeight - topPadding - bottomPadding;
+    return Drawer(
+      backgroundColor: const Color(0xFF0C101B),
+      child: SafeArea(
+        top: false,
+        bottom: true,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final mediaQuery = MediaQuery.of(context);
+            final screenHeight = mediaQuery.size.height;
+            final topPadding = mediaQuery.padding.top;
+            final bottomPadding = mediaQuery.padding.bottom;
 
-        final visibleItems = _visibleNavItems(context);
-        final totalItems = visibleItems.length + 1; // items + logout
+            final visibleItems = _visibleNavItems(context);
+            final totalButtons = visibleItems.length + 1; // 10 nav tabs + 1 logout = 11
 
-        // Minimal required height: header (~50) + profile (~36) + logout (~36) + items (totalItems * 28) + padding (~12)
-        final minRequiredHeight = 134 + (totalItems * 28);
-        final shouldScroll = availableHeight < minRequiredHeight;
+            const fixedHeaderHeight = 120.0;
+            const totalGapsHeight = 16.0;
+            final remainingForButtons = screenHeight - topPadding - bottomPadding - fixedHeaderHeight - totalGapsHeight;
 
-        if (shouldScroll) {
-          return Drawer(
-            backgroundColor: const Color(0xFF0C101B),
-            child: SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildMobileDrawerHeader(),
-                    const SizedBox(height: 4),
-                    _buildMobileDrawerProfile(context),
-                    const SizedBox(height: 6),
-                    const Divider(color: Color(0xFF1E2433), height: 1, thickness: 1),
-                    const SizedBox(height: 4),
-                    ...visibleItems.map((entry) => _buildMobileDrawerItem(context, entry, flexMode: false)),
-                    const SizedBox(height: 4),
-                    const Divider(color: Color(0xFF1E2433), height: 1, thickness: 1),
-                    const SizedBox(height: 4),
-                    _buildMobileDrawerLogoutItem(context),
-                  ],
-                ),
+            final uniformButtonHeight = (remainingForButtons / totalButtons).clamp(36.0, 48.0);
+            final minHeightNeeded = (totalButtons * 36.0) + fixedHeaderHeight + topPadding + bottomPadding;
+            final bool isTooShort = screenHeight < minHeightNeeded;
+
+            final navButtonsColumn = Column(
+              mainAxisSize: MainAxisSize.min,
+              children: visibleItems.map((entry) {
+                final idx = entry.key;
+                final item = entry.value;
+                final isSelected = widget.selectedIndex == idx;
+
+                final btn = Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                  child: _buildUniformNavButton(
+                    context: context,
+                    originalIndex: idx,
+                    title: item['title'].toString(),
+                    icon: isSelected ? item['activeIcon'] : item['icon'],
+                    isSelected: isSelected,
+                    height: isTooShort ? 38.0 : uniformButtonHeight,
+                  ),
+                );
+
+                return isTooShort ? btn : Expanded(child: btn);
+              }).toList(),
+            );
+
+            final logoutButton = Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+              child: _buildUniformNavButton(
+                context: context,
+                originalIndex: -1,
+                title: 'Logout',
+                icon: Icons.logout,
+                isSelected: false,
+                isLogout: true,
+                height: isTooShort ? 38.0 : uniformButtonHeight,
               ),
-            ),
-          );
-        }
+            );
 
-        return Drawer(
-          backgroundColor: const Color(0xFF0C101B),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Column(
+            if (isTooShort) {
+              return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _buildMobileDrawerHeader(),
-                  const SizedBox(height: 4),
-                  _buildMobileDrawerProfile(context),
-                  const SizedBox(height: 6),
-                  const Divider(color: Color(0xFF1E2433), height: 1, thickness: 1),
+                  _buildHeaderAndProfileSection(context, topPadding),
+                  const Divider(color: Color(0xFF1E2433), height: 1),
                   Expanded(
-                    child: Padding(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
                       padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: visibleItems.map((entry) {
-                          return Expanded(
-                            child: _buildMobileDrawerItem(context, entry, flexMode: true),
-                          );
-                        }).toList(),
-                      ),
+                      child: navButtonsColumn,
                     ),
                   ),
-                  const Divider(color: Color(0xFF1E2433), height: 1, thickness: 1),
-                  const SizedBox(height: 2),
-                  _buildMobileDrawerLogoutItem(context),
+                  const Divider(color: Color(0xFF1E2433), height: 1),
+                  logoutButton,
                 ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
+              );
+            }
 
-  Widget _buildMobileDrawerHeader() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      child: Row(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: AppTheme.goldPrimary,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Center(
-              child: Text(
-                '🕉️',
-                style: TextStyle(fontSize: 16, height: 1.0),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'JAIN GOLD & PAWN',
-                  style: GoogleFonts.cinzel(
-                    color: AppTheme.goldPrimary,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 12,
-                    letterSpacing: 0.6,
+                _buildHeaderAndProfileSection(context, topPadding),
+                const Divider(color: Color(0xFF1E2433), height: 1),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: navButtonsColumn,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
-                const Text(
-                  'Jain Gold & Pawn Shop',
-                  style: TextStyle(
-                    color: Color(0xFF94A3B8),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                const Divider(color: Color(0xFF1E2433), height: 1),
+                logoutButton,
               ],
-            ),
-          ),
-        ],
+            );
+          },
+        ),
       ),
     );
   }
 
-  Widget _buildMobileDrawerProfile(BuildContext context) {
+  Widget _buildHeaderAndProfileSection(BuildContext context, double topPadding) {
     final user = context.watch<AuthProvider>().currentUser;
-
     final String role = ((user?['role']?.toString().trim().isNotEmpty == true)
         ? user!['role'].toString().trim()
         : 'ADMIN').toUpperCase();
@@ -1292,54 +1252,119 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
     final String badgeLetter = role.isNotEmpty ? role[0] : 'A';
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: const Color(0xFF171D2B),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: AppTheme.goldPrimary.withValues(alpha: 0.25),
-          width: 1,
-        ),
-      ),
-      child: Row(
+      color: const Color(0xFF0C101B),
+      padding: EdgeInsets.fromLTRB(14, topPadding + 8, 14, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          CircleAvatar(
-            radius: 11,
-            backgroundColor: AppTheme.goldPrimary,
-            child: Text(
-              badgeLetter,
-              style: const TextStyle(
-                color: AppTheme.darkNavy,
-                fontWeight: FontWeight.w900,
-                fontSize: 10.5,
-                height: 1.0,
+          // SHOP BRANDING HEADER
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppTheme.goldPrimary,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Center(
+                  child: Text(
+                    '🕉️',
+                    style: TextStyle(fontSize: 22, height: 1.0),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'JAIN GOLD & PAWN',
+                      style: GoogleFonts.cinzel(
+                        color: AppTheme.goldPrimary,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 14,
+                        letterSpacing: 0.6,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'Jain Gold & Pawn Shop',
+                      style: TextStyle(
+                        color: Color(0xFF94A3B8),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 10),
+
+          // ADMIN PROFILE / USER SECTION
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: const Color(0xFF171D2B),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: AppTheme.goldPrimary.withValues(alpha: 0.35),
+                width: 1,
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+            child: Row(
               children: [
-                Text(
-                  fullName,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
+                CircleAvatar(
+                  radius: 12,
+                  backgroundColor: AppTheme.goldPrimary,
+                  child: Text(
+                    badgeLetter,
+                    style: const TextStyle(
+                      color: AppTheme.darkNavy,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12,
+                      height: 1.0,
+                    ),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
-                Text(
-                  role,
-                  style: const TextStyle(
-                    color: AppTheme.goldPrimary,
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.5,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        fullName,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        'Role: $role',
+                        style: const TextStyle(
+                          color: AppTheme.goldPrimary,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -1350,91 +1375,85 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
     );
   }
 
-  Widget _buildMobileDrawerItem(
-    BuildContext context,
-    MapEntry<int, Map<String, dynamic>> entry, {
-    required bool flexMode,
+  Widget _buildUniformNavButton({
+    required BuildContext context,
+    required int originalIndex,
+    required String title,
+    required IconData icon,
+    required bool isSelected,
+    bool isLogout = false,
+    required double height,
   }) {
-    final originalIdx = entry.key;
-    final item = entry.value;
-    final isSelected = widget.selectedIndex == originalIdx;
+    final textColor = isLogout
+        ? const Color(0xFFEF4444)
+        : (isSelected ? Colors.white : const Color(0xFFCBD5E1));
 
-    final content = Container(
-      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: isSelected ? const Color(0xFF262B38) : Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
-        border: isSelected
-            ? Border.all(
-                color: AppTheme.goldPrimary.withValues(alpha: 0.50),
-                width: 1,
-              )
-            : null,
-      ),
-      child: Row(
-        children: [
-          Icon(
-            isSelected ? item['activeIcon'] : item['icon'],
-            color: isSelected ? AppTheme.goldPrimary : const Color(0xFF94A3B8),
-            size: 18,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              item['title'],
-              style: GoogleFonts.plusJakartaSans(
-                color: isSelected ? Colors.white : const Color(0xFFCBD5E1),
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                fontSize: 13,
+    final iconColor = isLogout
+        ? const Color(0xFFEF4444)
+        : (isSelected ? AppTheme.goldPrimary : const Color(0xFF94A3B8));
+
+    final bgColor = isLogout
+        ? const Color(0xFF1C1318)
+        : (isSelected ? const Color(0xFF262B38) : const Color(0xFF121722));
+
+    final borderColor = isLogout
+        ? const Color(0xFF7F1D1D).withValues(alpha: 0.5)
+        : (isSelected ? AppTheme.goldPrimary : const Color(0xFF1E2433));
+
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () {
+            if (isLogout) {
+              _logout(context);
+            } else {
+              Navigator.pop(context);
+              _handleNavigation(context, originalIndex);
+            }
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: borderColor,
+                width: isSelected ? 1.5 : 0.8,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
-          ),
-        ],
-      ),
-    );
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: () {
-          Navigator.pop(context);
-          _handleNavigation(context, originalIdx);
-        },
-        child: flexMode ? Center(child: content) : content,
-      ),
-    );
-  }
-
-  Widget _buildMobileDrawerLogoutItem(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: () => _logout(context),
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.logout,
-                color: Color(0xFFEF4444),
-                size: 18,
-              ),
-              const SizedBox(width: 12),
-              Text(
-                'Logout',
-                style: GoogleFonts.plusJakartaSans(
-                  color: const Color(0xFFEF4444),
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13,
+            child: Row(
+              children: [
+                Icon(
+                  icon,
+                  color: iconColor,
+                  size: 20,
                 ),
-              ),
-            ],
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                      color: textColor,
+                      fontWeight: (isSelected || isLogout) ? FontWeight.w800 : FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+                if (isSelected)
+                  const Icon(
+                    Icons.chevron_right,
+                    color: AppTheme.goldPrimary,
+                    size: 18,
+                  ),
+              ],
+            ),
           ),
         ),
       ),

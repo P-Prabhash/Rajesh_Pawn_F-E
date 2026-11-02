@@ -1,6 +1,5 @@
 // lib/widgets/app_notification.dart
 
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../config/theme.dart';
@@ -17,8 +16,6 @@ enum AppNotificationType {
 class AppNotification {
   static String _lastMessage = '';
   static DateTime? _lastTime;
-  static OverlayEntry? _activeOverlay;
-  static Timer? _activeTimer;
 
   static String sanitizeErrorMessage(String rawMessage) {
     final clean = rawMessage.replaceFirst('Exception: ', '').trim();
@@ -96,7 +93,6 @@ class AppNotification {
     Color bgColor;
     Color borderColor;
     String defaultTitle;
-    Duration defaultDuration;
 
     switch (type) {
       case AppNotificationType.error:
@@ -105,7 +101,6 @@ class AppNotification {
         bgColor = const Color(0xFFFEF2F2);
         borderColor = const Color(0xFFFCA5A5);
         defaultTitle = 'Error';
-        defaultDuration = const Duration(seconds: 6);
         break;
       case AppNotificationType.warning:
         icon = Icons.warning_amber_rounded;
@@ -113,7 +108,6 @@ class AppNotification {
         bgColor = const Color(0xFFFFFBEB);
         borderColor = const Color(0xFFFCD34D);
         defaultTitle = 'Warning';
-        defaultDuration = const Duration(seconds: 5);
         break;
       case AppNotificationType.duplicate:
         icon = Icons.copy_outlined;
@@ -121,7 +115,6 @@ class AppNotification {
         bgColor = const Color(0xFFFFFBEB);
         borderColor = const Color(0xFFFCD34D);
         defaultTitle = 'Customer Already Exists';
-        defaultDuration = const Duration(seconds: 6);
         break;
       case AppNotificationType.validation:
         icon = Icons.assignment_late_outlined;
@@ -129,7 +122,6 @@ class AppNotification {
         bgColor = const Color(0xFFFFFBEB);
         borderColor = const Color(0xFFFDE68A);
         defaultTitle = 'Validation Required';
-        defaultDuration = const Duration(seconds: 4);
         break;
       case AppNotificationType.success:
         icon = Icons.check_circle_outline_rounded;
@@ -137,7 +129,6 @@ class AppNotification {
         bgColor = const Color(0xFFECFDF5);
         borderColor = const Color(0xFFA7F3D0);
         defaultTitle = 'Success';
-        defaultDuration = const Duration(seconds: 4);
         break;
       case AppNotificationType.info:
         icon = Icons.info_outline_rounded;
@@ -145,59 +136,23 @@ class AppNotification {
         bgColor = const Color(0xFFEFF6FF);
         borderColor = const Color(0xFFBFDBFE);
         defaultTitle = 'Notice';
-        defaultDuration = const Duration(seconds: 4);
         break;
     }
 
     final displayTitle = title ?? defaultTitle;
-    final displayDuration = duration ?? defaultDuration;
 
-    _dismissCurrent();
-
-    final overlayState = Overlay.of(context, rootOverlay: true);
-
-    late OverlayEntry overlayEntry;
-    overlayEntry = OverlayEntry(
-      builder: (context) {
-        final mediaQuery = MediaQuery.of(context);
-        final screenWidth = mediaQuery.size.width;
-        final isMobile = screenWidth < 600;
-
-        return Positioned(
-          top: mediaQuery.padding.top + 10,
-          left: isMobile ? 12 : (screenWidth - 520) / 2,
-          width: isMobile ? screenWidth - 24 : 520,
-          child: Material(
-            color: Colors.transparent,
-            child: _NotificationBannerWidget(
-              title: displayTitle,
-              message: cleanMsg,
-              icon: icon,
-              primaryColor: primaryColor,
-              bgColor: bgColor,
-              borderColor: borderColor,
-              onClose: () {
-                _dismissCurrent();
-              },
-            ),
-          ),
-        );
-      },
+    showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (_) => AppNotificationPopupDialog(
+        title: displayTitle,
+        message: cleanMsg,
+        icon: icon,
+        primaryColor: primaryColor,
+        bgColor: bgColor,
+        borderColor: borderColor,
+      ),
     );
-
-    _activeOverlay = overlayEntry;
-    overlayState.insert(overlayEntry);
-
-    _activeTimer = Timer(displayDuration, () {
-      _dismissCurrent();
-    });
-  }
-
-  static void _dismissCurrent() {
-    _activeTimer?.cancel();
-    _activeTimer = null;
-    _activeOverlay?.remove();
-    _activeOverlay = null;
   }
 
   static void error(BuildContext context, String message, {String? title}) {
@@ -255,143 +210,111 @@ class AppNotification {
   }
 }
 
-class _NotificationBannerWidget extends StatefulWidget {
+class AppNotificationPopupDialog extends StatelessWidget {
   final String title;
   final String message;
   final IconData icon;
   final Color primaryColor;
   final Color bgColor;
   final Color borderColor;
-  final VoidCallback onClose;
 
-  const _NotificationBannerWidget({
+  const AppNotificationPopupDialog({
+    super.key,
     required this.title,
     required this.message,
     required this.icon,
     required this.primaryColor,
     required this.bgColor,
     required this.borderColor,
-    required this.onClose,
   });
 
   @override
-  State<_NotificationBannerWidget> createState() =>
-      __NotificationBannerWidgetState();
-}
-
-class __NotificationBannerWidgetState
-    extends State<_NotificationBannerWidget>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _fadeAnimation;
-  late Animation<Offset> _slideAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 250),
-    );
-    _fadeAnimation = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutCubic,
-    );
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, -0.3),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutCubic,
-    ));
-    _controller.forward();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return SlideTransition(
-      position: _slideAnimation,
-      child: FadeTransition(
-        opacity: _fadeAnimation,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: widget.bgColor,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: widget.borderColor, width: 1.2),
-            boxShadow: const [
-              BoxShadow(
-                color: Colors.black12,
-                blurRadius: 12,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                margin: const EdgeInsets.only(top: 2),
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: widget.primaryColor.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
+    final isMobile = MediaQuery.of(context).size.width < 600;
+
+    return Dialog(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      elevation: 12,
+      backgroundColor: Colors.white,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: isMobile ? 320 : 400),
+        padding: EdgeInsets.all(isMobile ? 20 : 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Icon Badge
+            Container(
+              width: isMobile ? 52 : 60,
+              height: isMobile ? 52 : 60,
+              decoration: BoxDecoration(
+                color: primaryColor.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: primaryColor.withValues(alpha: 0.35),
+                  width: 1.5,
                 ),
+              ),
+              child: Center(
                 child: Icon(
-                  widget.icon,
-                  color: widget.primaryColor,
-                  size: 20,
+                  icon,
+                  color: primaryColor,
+                  size: isMobile ? 30 : 36,
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.title,
-                      style: GoogleFonts.plusJakartaSans(
-                        color: AppTheme.darkNavy,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      widget.message,
-                      style: GoogleFonts.plusJakartaSans(
-                        color: AppTheme.darkNavyLight,
-                        fontSize: 12,
-                        height: 1.35,
-                      ),
-                      maxLines: 4,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
+            ),
+            const SizedBox(height: 16),
+
+            // Title
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: isMobile ? 17 : 19,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.darkNavy,
               ),
-              const SizedBox(width: 8),
-              InkWell(
-                onTap: widget.onClose,
-                borderRadius: BorderRadius.circular(12),
-                child: const Padding(
-                  padding: EdgeInsets.all(4),
-                  child: Icon(
-                    Icons.close,
-                    size: 18,
-                    color: AppTheme.silverDark,
+            ),
+            const SizedBox(height: 8),
+
+            // Message Body
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: isMobile ? 13 : 14,
+                color: const Color(0xFF475569),
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 22),
+
+            // OK / Dismiss Button
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: ElevatedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: primaryColor,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  elevation: 0,
+                ),
+                child: Text(
+                  'OK',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.5,
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

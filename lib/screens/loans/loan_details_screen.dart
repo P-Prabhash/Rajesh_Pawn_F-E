@@ -12,6 +12,7 @@ import '../../models/transaction.dart';
 import '../../providers/loan_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
+import '../../widgets/app_notification.dart';
 import '../../widgets/gold_badge.dart';
 import '../../widgets/responsive_layout.dart';
 import '../payments/payment_screen.dart';
@@ -91,7 +92,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to load receipt: $e')));
+      AppNotification.error(context, 'Failed to load receipt: $e');
     }
   }
 

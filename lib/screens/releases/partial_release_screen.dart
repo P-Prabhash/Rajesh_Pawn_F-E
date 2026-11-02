@@ -117,14 +117,7 @@ class _PartialReleaseScreenState
         _isLoading = false;
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Failed to load active loans: $e',
-          ),
-          backgroundColor: AppTheme.statusDanger,
-        ),
-      );
+      AppNotification.error(context, 'Failed to load active loans: $e');
     }
   }
 
@@ -234,14 +227,7 @@ class _PartialReleaseScreenState
         _isLoading = false;
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Failed to load collateral: $e',
-          ),
-          backgroundColor: AppTheme.statusDanger,
-        ),
-      );
+      AppNotification.error(context, 'Failed to load collateral: $e');
     }
   }
 
