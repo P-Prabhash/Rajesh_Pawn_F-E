@@ -619,7 +619,10 @@ router.post(['/close', '/close.php'], requirePermission('loan.close'), async (re
     const existingTotalInterest = parseFloat(loan.total_interest || 0);
     const existingManualInterest = parseFloat(loan.manual_final_interest || 0);
     const currentTotalPaid = parseFloat(loan.total_paid || 0);
-    const currentOutstanding = Math.max(0, parseFloat(loan.remaining_balance || 0));
+    const totalDue = parseFloat(loan.total_due || 0);
+
+    const calculatedDue = totalDue > 0 ? Math.max(0, totalDue - currentTotalPaid) : Math.max(0, currentPrincipal - currentTotalPaid);
+    const currentOutstanding = Math.max(0, Math.max(parseFloat(loan.remaining_balance || 0), calculatedDue));
 
     let newManualInterest = existingManualInterest;
     if (manualFinalInterest > 0) {
@@ -642,7 +645,7 @@ router.post(['/close', '/close.php'], requirePermission('loan.close'), async (re
       if (paymentAmount > finalSettlementAmount + 0.01) {
         await conn.rollback();
         conn.release();
-        return res.status(422).json({ success: false, message: `Payment amount (Rs ${paymentAmount}) cannot exceed settlement amount (Rs ${finalSettlementAmount})` });
+        return res.status(422).json({ success: false, message: `Payment amount (Rs ${paymentAmount.toFixed(2)}) cannot exceed final settlement amount (Rs ${finalSettlementAmount.toFixed(2)})` });
       }
 
       newTotalPaid = currentTotalPaid + paymentAmount;

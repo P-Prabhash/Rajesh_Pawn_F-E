@@ -48,14 +48,11 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
 
   Future<void> _loadLoanDetails() async {
     final provider = context.read<LoanProvider>();
-    var loan = provider.selectedLoan;
-    if (loan == null || loan.id != widget.loanId) {
-      await provider.fetchLoanDetails(widget.loanId);
-      loan = provider.selectedLoan;
-    }
+    await provider.fetchLoanDetails(widget.loanId);
+    final loan = provider.selectedLoan;
     if (loan != null && mounted) {
       setState(() {
-        _currentOutstanding = loan!.remainingBalance;
+        _currentOutstanding = loan.remainingBalance;
         _recalculate();
         if (_paymentAmountCtrl.text.isEmpty) {
           _paymentAmountCtrl.text = _finalSettlementAmount.toStringAsFixed(2);
