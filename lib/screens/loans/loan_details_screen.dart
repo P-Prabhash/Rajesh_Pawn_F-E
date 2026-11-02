@@ -615,8 +615,11 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
 
   // Collateral Details Table
   Widget _buildCollateralTableSection(List<LoanCollateralItem> collateral) {
+    final isMobile = MediaQuery.of(context).size.width < AppConstants.mobileBreakpoint;
+
     return Container(
-      padding: const EdgeInsets.all(16),
+      width: double.infinity,
+      padding: EdgeInsets.all(isMobile ? 12 : 16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -625,82 +628,184 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('PLEDGED GOLD COLLATERAL ITEMS', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 13, color: AppTheme.darkNavy)),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'PLEDGED GOLD COLLATERAL ITEMS',
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.w800,
+                  fontSize: isMobile ? 12 : 13,
+                  color: AppTheme.darkNavy,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppTheme.goldPrimary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '${collateral.length} ${collateral.length == 1 ? 'Item' : 'Items'}',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 11,
+                    color: AppTheme.goldDark,
+                  ),
+                ),
+              ),
+            ],
+          ),
           const Divider(height: 16),
           if (collateral.isEmpty)
-            const Text('No collateral items attached to this loan', style: TextStyle(color: AppTheme.silverDark, fontSize: 12))
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                'No collateral items attached to this loan',
+                style: TextStyle(color: AppTheme.silverDark, fontSize: 12),
+              ),
+            )
           else
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SizedBox(
-                width: 480,
-                child: Table(
-                  columnWidths: const {
-                    0: FixedColumnWidth(56),
-                    1: FixedColumnWidth(130),
-                    2: FixedColumnWidth(70),
-                    3: FixedColumnWidth(110),
-                    4: FixedColumnWidth(100),
-                  },
+            LayoutBuilder(
+              builder: (context, constraints) {
+                return Table(
+                  columnWidths: isMobile
+                      ? const {
+                          0: FixedColumnWidth(44), // Photo
+                          1: FlexColumnWidth(2.8), // Item Name (gets more width)
+                          2: FlexColumnWidth(1.2), // Purity
+                          3: FlexColumnWidth(1.8), // Pledged Weight
+                          4: FlexColumnWidth(1.5), // Status
+                        }
+                      : const {
+                          0: FixedColumnWidth(60), // Photo
+                          1: FlexColumnWidth(3.5), // Item Name (gets largest share)
+                          2: FlexColumnWidth(1.4), // Purity
+                          3: FlexColumnWidth(2.0), // Pledged Weight
+                          4: FlexColumnWidth(1.8), // Status
+                        },
                   border: TableBorder.all(color: AppTheme.silverBorder, width: 0.5),
+                  defaultVerticalAlignment: TableCellVerticalAlignment.middle,
                   children: [
-                    const TableRow(
-                      decoration: BoxDecoration(color: AppTheme.silverLight),
+                    TableRow(
+                      decoration: const BoxDecoration(color: AppTheme.silverLight),
                       children: [
-                        Padding(padding: EdgeInsets.all(8), child: Text('Photo', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        Padding(padding: EdgeInsets.all(8), child: Text('Item Name', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        Padding(padding: EdgeInsets.all(8), child: Text('Purity', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        Padding(padding: EdgeInsets.all(8), child: Text('Pledged Weight', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        Padding(padding: EdgeInsets.all(8), child: Text('Status', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                        _buildTableHeaderCell('Photo', isMobile, alignment: Alignment.center),
+                        _buildTableHeaderCell('Item Name', isMobile),
+                        _buildTableHeaderCell('Purity', isMobile),
+                        _buildTableHeaderCell('Pledged Weight', isMobile),
+                        _buildTableHeaderCell('Status', isMobile),
                       ],
                     ),
                     ...collateral.map((c) => TableRow(
                       children: [
                         Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: _buildItemThumbnail(c.photoUrl),
+                          padding: EdgeInsets.symmetric(vertical: isMobile ? 4 : 6, horizontal: 2),
+                          child: Center(child: _buildItemThumbnail(c.photoUrl, isMobile: isMobile)),
                         ),
-                        Padding(padding: const EdgeInsets.all(8), child: Text(c.itemName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        Padding(padding: const EdgeInsets.all(8), child: Text(c.purity, style: const TextStyle(fontSize: 12))),
-                        Padding(padding: const EdgeInsets.all(8), child: Text(AppConstants.formatWeight(c.pledgedWeight), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold))),
-                        Padding(padding: const EdgeInsets.all(8), child: Align(alignment: Alignment.centerLeft, child: GoldBadge(status: c.collateralStatus, fontSize: 9))),
+                        Padding(
+                          padding: EdgeInsets.all(isMobile ? 6 : 10),
+                          child: Text(
+                            c.itemName,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontWeight: FontWeight.bold,
+                              fontSize: isMobile ? 11 : 13,
+                              color: AppTheme.darkNavy,
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.all(isMobile ? 6 : 10),
+                          child: Text(
+                            c.purity,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: isMobile ? 11 : 12,
+                              color: AppTheme.darkNavy,
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.all(isMobile ? 6 : 10),
+                          child: Text(
+                            AppConstants.formatWeight(c.pledgedWeight),
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: isMobile ? 11 : 12,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.darkNavy,
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.all(isMobile ? 6 : 10),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: GoldBadge(status: c.collateralStatus, fontSize: isMobile ? 8.5 : 10),
+                          ),
+                        ),
                       ],
                     )),
                   ],
-                ),
-              ),
+                );
+              },
             ),
         ],
       ),
     );
   }
 
-  Widget _buildItemThumbnail(String? photoUrl) {
+  Widget _buildTableHeaderCell(String title, bool isMobile, {Alignment alignment = Alignment.centerLeft}) {
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 6 : 10,
+        vertical: isMobile ? 8 : 10,
+      ),
+      child: Align(
+        alignment: alignment,
+        child: Text(
+          title,
+          style: GoogleFonts.plusJakartaSans(
+            fontWeight: FontWeight.bold,
+            fontSize: isMobile ? 11 : 12,
+            color: AppTheme.darkNavy,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildItemThumbnail(String? photoUrl, {bool isMobile = false}) {
     final fullUrl = ApiService.resolvePhotoUrl(photoUrl);
+    final double size = isMobile ? 36.0 : 44.0;
+
     if (fullUrl != null && fullUrl.isNotEmpty) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(6),
         child: Image.network(
           fullUrl,
-          width: 44,
-          height: 44,
+          width: size,
+          height: size,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _defaultGoldIcon(),
+          errorBuilder: (_, __, ___) => _defaultGoldIcon(size: size),
         ),
       );
     }
-    return _defaultGoldIcon();
+    return _defaultGoldIcon(size: size);
   }
 
-  Widget _defaultGoldIcon() {
+  Widget _defaultGoldIcon({double size = 44.0}) {
     return Container(
-      width: 44,
-      height: 44,
+      width: size,
+      height: size,
       decoration: BoxDecoration(
         color: AppTheme.goldLight,
         borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: AppTheme.goldPrimary.withValues(alpha: 0.5), width: 1),
       ),
-      child: const Icon(Icons.diamond, color: AppTheme.goldDark, size: 20),
+      child: Icon(
+        Icons.diamond,
+        color: AppTheme.goldDark,
+        size: size * 0.5,
+      ),
     );
   }
 
