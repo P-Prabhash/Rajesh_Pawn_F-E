@@ -875,8 +875,6 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
             ? 760
             : 1050;
 
-    final screenHeight = MediaQuery.of(context).size.height;
-
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -890,24 +888,26 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
         width: double.infinity,
         constraints: BoxConstraints(
           maxWidth: maxWidth,
-          maxHeight: isMobile ? screenHeight * 0.90 : screenHeight * 0.94,
+          maxHeight: isMobile ? double.infinity : MediaQuery.of(context).size.height * 0.94,
         ),
         margin: EdgeInsets.symmetric(
-          horizontal: isMobile ? 8 : 12,
-          vertical: isMobile ? 8 : 12,
+          horizontal: isMobile ? 0 : 12,
+          vertical: isMobile ? 0 : 12,
         ),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(
-            isMobile ? 12 : 16,
+            isMobile ? 0 : 16,
           ),
-          boxShadow: const [
-            BoxShadow(
-              color: Colors.black26,
-              blurRadius: 20,
-              offset: Offset(0, 10),
-            ),
-          ],
+          boxShadow: isMobile
+              ? const []
+              : const [
+                  BoxShadow(
+                    color: Colors.black26,
+                    blurRadius: 20,
+                    offset: Offset(0, 10),
+                  ),
+                ],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1006,13 +1006,13 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
       width: double.infinity,
       padding: EdgeInsets.symmetric(
         horizontal: mobile ? 12 : 20,
-        vertical: mobile ? 10 : 16,
+        vertical: mobile ? 12 : 16,
       ),
       decoration: BoxDecoration(
         color: AppTheme.darkNavy,
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(
-            mobile ? 12 : 16,
+            mobile ? 0 : 16,
           ),
         ),
       ),

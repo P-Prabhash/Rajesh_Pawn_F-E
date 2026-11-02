@@ -250,7 +250,7 @@ class _MainScreenState extends State<MainScreen> {
   // ==========================================================================
 
   final List<String> _titles = [
-    'Dashboard',
+    'ERP Dashboard & KPIs',
     'Customer Management',
     'Pawn Loan Management',
     'Payment & Collection Ledger',

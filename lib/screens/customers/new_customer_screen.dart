@@ -114,50 +114,45 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
                   ? 20.0
                   : 24.0;
 
-          final screenHeight = MediaQuery.of(context).size.height;
-
           return Material(
             color: Colors.transparent,
-            child: Center(
-              child: Container(
-                width: double.infinity,
-                constraints: BoxConstraints(
-                  maxWidth: isMobile
-                      ? double.infinity
-                      : isTablet
-                          ? 760
-                          : 900,
-                  maxHeight: isMobile
-                      ? screenHeight * 0.90
-                      : screenHeight * 0.94,
-                ),
-                margin: EdgeInsets.symmetric(
-                  horizontal: isMobile ? 8 : 12,
-                  vertical: isMobile ? 8 : 12,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(isMobile ? 12 : 16),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Colors.black26,
-                      blurRadius: 20,
-                      offset: Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _buildHeader(isMobile),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        keyboardDismissBehavior:
-                            ScrollViewKeyboardDismissBehavior.onDrag,
-                        padding: EdgeInsets.fromLTRB(
-                          horizontalPadding,
-                          isMobile ? 10 : 20,
-                          horizontalPadding,
+            child: Container(
+              width: double.infinity,
+              constraints: BoxConstraints(
+                maxWidth: isMobile
+                    ? double.infinity
+                    : isTablet
+                        ? 760
+                        : 900,
+                maxHeight: isMobile
+                    ? double.infinity
+                    : MediaQuery.of(context).size.height * 0.94,
+              ),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(isMobile ? 0 : 16),
+                boxShadow: isMobile
+                    ? null
+                    : const [
+                        BoxShadow(
+                          color: Colors.black26,
+                          blurRadius: 20,
+                          offset: Offset(0, 10),
+                        ),
+                      ],
+              ),
+              child: Column(
+                mainAxisSize: isMobile ? MainAxisSize.max : MainAxisSize.min,
+                children: [
+                  _buildHeader(isMobile),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: EdgeInsets.fromLTRB(
+                        horizontalPadding,
+                        isMobile ? 10 : 20,
+                        horizontalPadding,
                         isMobile ? 10 : 20,
                       ),
                       child: Form(
@@ -387,12 +382,11 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
                 ],
               ),
             ),
-          ),
-        );
-      },
-    ),
-  );
-}
+          );
+        },
+      ),
+    );
+  }
 
   Widget _buildHeader(bool isMobile) {
     return Container(

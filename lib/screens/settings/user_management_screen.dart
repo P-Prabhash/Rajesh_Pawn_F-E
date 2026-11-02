@@ -1849,7 +1849,7 @@ class _UserManagementScreenState
               ),
               content: Container(
                 constraints: BoxConstraints(
-                  maxHeight: isMobile ? MediaQuery.of(dialogContext).size.height * 0.72 : 600,
+                  maxHeight: isMobile ? MediaQuery.of(dialogContext).size.height * 0.70 : 600,
                 ),
                 width: isMobile ? double.infinity : 560,
                 child: SingleChildScrollView(

@@ -412,25 +412,27 @@ class _CreateNewLoanScreenState
                   : double.infinity,
           constraints: BoxConstraints(
             maxHeight: isMobile
-                ? MediaQuery.of(context).size.height * 0.90
+                ? double.infinity
                 : MediaQuery.of(context).size.height * 0.94,
           ),
           margin: EdgeInsets.symmetric(
-            horizontal: isMobile ? 8 : 20,
-            vertical: isMobile ? 8 : 20,
+            horizontal: isMobile ? 0 : 20,
+            vertical: isMobile ? 0 : 20,
           ),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(
-              isMobile ? 12 : 18,
+              isMobile ? 0 : 18,
             ),
-            boxShadow: const [
-              BoxShadow(
-                color: Colors.black26,
-                blurRadius: 25,
-                offset: Offset(0, 12),
-              ),
-            ],
+            boxShadow: isMobile
+                ? null
+                : const [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 25,
+                      offset: Offset(0, 12),
+                    ),
+                  ],
           ),
           child: Column(
             children: [
@@ -483,12 +485,12 @@ class _CreateNewLoanScreenState
       width: double.infinity,
       padding: EdgeInsets.symmetric(
         horizontal: isMobile ? 12 : 20,
-        vertical: isMobile ? 10 : 16,
+        vertical: isMobile ? 12 : 16,
       ),
       decoration: BoxDecoration(
         color: AppTheme.darkNavy,
         borderRadius: BorderRadius.vertical(
-          top: Radius.circular(isMobile ? 12 : 18),
+          top: Radius.circular(isMobile ? 0 : 18),
         ),
       ),
       child: Row(

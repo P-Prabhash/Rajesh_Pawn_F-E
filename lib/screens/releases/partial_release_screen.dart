@@ -802,7 +802,7 @@ class _PartialReleaseScreenState
 
     final screenHeight = MediaQuery.of(context).size.height;
     final double maxHeight = isMobile
-        ? screenHeight * 0.90
+        ? screenHeight * 0.88
         : screenHeight - 24;
 
     return Material(
@@ -899,7 +899,7 @@ class _PartialReleaseScreenState
                         // LOAN
                         _buildLoanDropdown(),
 
-                        SizedBox(height: isMobile ? 10 : 18),
+                        SizedBox(height: isMobile ? 8 : 18),
 
                         // TITLE
                         Text(
@@ -941,14 +941,14 @@ class _PartialReleaseScreenState
                           ],
                         ),
 
-                        SizedBox(height: isMobile ? 10 : 18),
+                        SizedBox(height: isMobile ? 8 : 18),
 
                         // PAYMENT + REMARKS
                         _buildPaymentAndRemarks(
                           isMobile,
                         ),
 
-                        SizedBox(height: isMobile ? 12 : 24),
+                        SizedBox(height: isMobile ? 10 : 24),
 
                         // BUTTONS
                         _buildActionButtons(

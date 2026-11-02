@@ -249,7 +249,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             : 980;
 
     final double maxHeight = isMobile
-        ? screenHeight * 0.90
+        ? screenHeight * 0.88
         : screenHeight * 0.94;
 
     return Center(
