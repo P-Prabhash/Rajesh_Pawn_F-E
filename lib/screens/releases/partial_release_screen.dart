@@ -526,10 +526,15 @@ class _PartialReleaseScreenState
 
 
   Widget _buildCollateralList() {
+    final isMobile = MediaQuery.of(context).size.width < 600;
+
     return Container(
-      constraints:
-          const BoxConstraints(maxHeight: 200),
-      padding: const EdgeInsets.all(6),
+      constraints: BoxConstraints(
+        maxHeight: _pledgedItems.isEmpty
+            ? (isMobile ? 70 : 100)
+            : (isMobile ? 130 : 200),
+      ),
+      padding: EdgeInsets.all(isMobile ? 4 : 6),
       decoration: BoxDecoration(
         color: AppTheme.silverLight,
         borderRadius: BorderRadius.circular(8),
@@ -538,15 +543,14 @@ class _PartialReleaseScreenState
         ),
       ),
       child: _pledgedItems.isEmpty
-          ? const Center(
+          ? Center(
               child: Padding(
-                padding: EdgeInsets.all(18),
+                padding: EdgeInsets.all(isMobile ? 8 : 18),
                 child: Text(
-                  'No pledged collateral items found '
-                  'under this loan',
+                  'No pledged collateral items found under this loan',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: isMobile ? 11 : 12,
                     color: AppTheme.silverDark,
                   ),
                 ),
@@ -796,49 +800,48 @@ class _PartialReleaseScreenState
             ? screenWidth - 20
             : 680.0;
 
+    final screenHeight = MediaQuery.of(context).size.height;
+    final double maxHeight = isMobile
+        ? screenHeight * 0.90
+        : screenHeight - 24;
+
     return Material(
       color: Colors.transparent,
       child: Center(
         child: Container(
           width: isMobile ? double.infinity : dialogWidth,
           constraints: BoxConstraints(
-            maxHeight: isMobile
-                ? double.infinity
-                : MediaQuery.of(context).size.height - 24,
+            maxHeight: maxHeight,
+          ),
+          margin: EdgeInsets.symmetric(
+            horizontal: isMobile ? 8 : 12,
+            vertical: isMobile ? 8 : 12,
           ),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(isMobile ? 0 : 16),
-            boxShadow: isMobile
-                ? null
-                : const [
-                    BoxShadow(
-                      color: Colors.black26,
-                      blurRadius: 20,
-                      offset: Offset(0, 10),
-                    ),
-                  ],
+            borderRadius: BorderRadius.circular(isMobile ? 12 : 16),
+            boxShadow: const [
+              BoxShadow(
+                color: Colors.black26,
+                blurRadius: 20,
+                offset: Offset(0, 10),
+              ),
+            ],
           ),
           child: Column(
-            mainAxisSize:
-                MainAxisSize.min,
+            mainAxisSize: MainAxisSize.min,
             children: [
               // HEADER
               Container(
-                padding:
-                    EdgeInsets.symmetric(
-                  horizontal:
-                      isMobile ? 14 : 24,
-                  vertical: 14,
+                padding: EdgeInsets.symmetric(
+                  horizontal: isMobile ? 12 : 24,
+                  vertical: isMobile ? 10 : 14,
                 ),
-                decoration:
-                    const BoxDecoration(
-                  color:
-                      AppTheme.darkNavy,
-                  borderRadius:
-                      BorderRadius.vertical(
+                decoration: BoxDecoration(
+                  color: AppTheme.darkNavy,
+                  borderRadius: BorderRadius.vertical(
                     top: Radius.circular(
-                      16,
+                      isMobile ? 12 : 16,
                     ),
                   ),
                 ),
@@ -846,55 +849,35 @@ class _PartialReleaseScreenState
                   children: [
                     const Icon(
                       Icons.lock_open,
-                      color:
-                          AppTheme.goldPrimary,
+                      color: AppTheme.goldPrimary,
                       size: 22,
                     ),
-                    const SizedBox(
-                      width: 10,
-                    ),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Process Partial '
-                        'Gold Release',
+                        'Process Partial Gold Release',
                         maxLines: 1,
-                        overflow:
-                            TextOverflow.ellipsis,
-                        style:
-                            GoogleFonts
-                                .plusJakartaSans(
-                          color:
-                              Colors.white,
-                          fontWeight:
-                              FontWeight.bold,
-                          fontSize:
-                              isMobile
-                                  ? 14
-                                  : 16,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.plusJakartaSans(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: isMobile ? 14 : 16,
                         ),
                       ),
                     ),
                     IconButton(
-                      padding:
-                          EdgeInsets.zero,
-                      constraints:
-                          const BoxConstraints(
-                        minWidth: 40,
-                        minHeight: 40,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 36,
+                        minHeight: 36,
                       ),
-                      icon:
-                          const Icon(
+                      icon: const Icon(
                         Icons.close,
-                        color:
-                            Colors.white70,
+                        color: Colors.white70,
                       ),
-                      onPressed:
-                          _isSubmitting
-                              ? null
-                              : () =>
-                                  Navigator.of(
-                                    context,
-                                  ).pop(),
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
                     ),
                   ],
                 ),
@@ -902,116 +885,77 @@ class _PartialReleaseScreenState
 
               // BODY
               Flexible(
-                child:
-                    SingleChildScrollView(
-                  padding:
-                      EdgeInsets.all(
-                    horizontalPadding,
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(
+                    isMobile ? 10 : horizontalPadding,
                   ),
                   child: Form(
                     key: _formKey,
                     child: Column(
-                      crossAxisAlignment:
-                          CrossAxisAlignment
-                              .stretch,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const SizedBox(
-                          height: 4,
-                        ),
+                        const SizedBox(height: 2),
 
                         // LOAN
                         _buildLoanDropdown(),
 
-                        const SizedBox(
-                          height: 18,
-                        ),
+                        SizedBox(height: isMobile ? 10 : 18),
 
                         // TITLE
                         Text(
-                          'Select Pledged Gold '
-                          'Items to Release *',
-                          style: GoogleFonts
-                              .plusJakartaSans(
+                          'Select Pledged Gold Items to Release *',
+                          style: GoogleFonts.plusJakartaSans(
                             fontSize: 13,
-                            fontWeight:
-                                FontWeight.bold,
-                            color:
-                                AppTheme.darkNavy,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.darkNavy,
                           ),
                         ),
 
-                        const SizedBox(
-                          height: 7,
-                        ),
+                        const SizedBox(height: 5),
 
                         // COLLATERAL
                         _buildCollateralList(),
 
-                        const SizedBox(
-                          height: 7,
-                        ),
+                        const SizedBox(height: 5),
 
                         // SUMMARY
                         Wrap(
-                          alignment:
-                              WrapAlignment
-                                  .spaceBetween,
+                          alignment: WrapAlignment.spaceBetween,
                           runSpacing: 6,
                           children: [
                             Text(
-                              'Selected for Release: '
-                              '${_selectedItemIdsToRelease.length} items',
-                              style:
-                                  const TextStyle(
-                                fontSize: 12,
-                                color:
-                                    AppTheme
-                                        .silverDark,
+                              'Selected for Release: ${_selectedItemIdsToRelease.length} items',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: AppTheme.silverDark,
                               ),
                             ),
                             Text(
-                              'Weight to Release: '
-                              '${AppConstants.formatWeight(_releasedWeightSum)}',
-                              style:
-                                  const TextStyle(
-                                fontSize: 12,
-                                fontWeight:
-                                    FontWeight.bold,
-                                color:
-                                    AppTheme
-                                        .goldDark,
+                              'Weight to Release: ${AppConstants.formatWeight(_releasedWeightSum)}',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.goldDark,
                               ),
                             ),
                           ],
                         ),
 
-                        const SizedBox(
-                          height: 18,
-                        ),
+                        SizedBox(height: isMobile ? 10 : 18),
 
                         // PAYMENT + REMARKS
                         _buildPaymentAndRemarks(
                           isMobile,
                         ),
 
-                        SizedBox(
-                          height:
-                              isMobile
-                                  ? 18
-                                  : 24,
-                        ),
+                        SizedBox(height: isMobile ? 12 : 24),
 
                         // BUTTONS
                         _buildActionButtons(
                           isMobile,
                         ),
 
-                        SizedBox(
-                          height:
-                              isMobile
-                                  ? 8
-                                  : 4,
-                        ),
+                        SizedBox(height: isMobile ? 4 : 4),
                       ],
                     ),
                   ),

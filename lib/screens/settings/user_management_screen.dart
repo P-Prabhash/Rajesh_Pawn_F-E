@@ -1822,59 +1822,66 @@ class _UserManagementScreenState
                   ];
 
             return AlertDialog(
-              insetPadding: isMobile ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isMobile ? 0 : 16)),
+              insetPadding: isMobile ? const EdgeInsets.symmetric(horizontal: 10, vertical: 10) : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isMobile ? 12 : 16)),
               title: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(9),
+                    padding: EdgeInsets.all(isMobile ? 6 : 9),
                     decoration: BoxDecoration(
                       color: AppTheme.darkNavy,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.person_add_alt_1,
                       color: AppTheme.goldPrimary,
-                      size: 21,
+                      size: isMobile ? 18 : 21,
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Create New User',
-                      style: TextStyle(fontWeight: FontWeight.w900),
+                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: isMobile ? 15 : 18),
                     ),
                   ),
                 ],
               ),
-              content: SingleChildScrollView(
-                child: SizedBox(
-                  width: isMobile ? double.infinity : 560,
+              content: Container(
+                constraints: BoxConstraints(
+                  maxHeight: isMobile ? MediaQuery.of(dialogContext).size.height * 0.72 : 600,
+                ),
+                width: isMobile ? double.infinity : 560,
+                child: SingleChildScrollView(
                   child: Column(
                     children: [
                       _dialogField(
                         username,
                         'Username *',
                         Icons.person_outline,
+                        isMobile: isMobile,
                       ),
-                      const SizedBox(height: 10),
+                      SizedBox(height: isMobile ? 6 : 10),
                       _dialogField(
                         fullName,
                         'Full Name *',
                         Icons.badge_outlined,
+                        isMobile: isMobile,
                       ),
-                      const SizedBox(height: 10),
+                      SizedBox(height: isMobile ? 6 : 10),
                       if (isMobile) ...[
                         _dialogField(
                           employeeId,
                           'Employee ID',
                           Icons.badge,
+                          isMobile: isMobile,
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 6),
                         _dialogField(
                           mobile,
                           'Mobile',
                           Icons.phone_outlined,
+                          isMobile: isMobile,
                         ),
                       ] else
                         Row(
@@ -1896,18 +1903,20 @@ class _UserManagementScreenState
                             ),
                           ],
                         ),
-                      const SizedBox(height: 10),
+                      SizedBox(height: isMobile ? 6 : 10),
                       if (isMobile) ...[
                         _dialogField(
                           department,
                           'Department',
                           Icons.account_tree_outlined,
+                          isMobile: isMobile,
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 6),
                         _dialogField(
                           designation,
                           'Designation',
                           Icons.work_outline,
+                          isMobile: isMobile,
                         ),
                       ] else
                         Row(
@@ -1929,18 +1938,21 @@ class _UserManagementScreenState
                             ),
                           ],
                         ),
-                      const SizedBox(height: 10),
+                      SizedBox(height: isMobile ? 6 : 10),
                       _dialogField(
                         email,
                         'Email',
                         Icons.email_outlined,
+                        isMobile: isMobile,
                       ),
-                      const SizedBox(height: 10),
+                      SizedBox(height: isMobile ? 6 : 10),
                       DropdownButtonFormField<String>(
                         initialValue: roles.contains(role) ? role : roles.first,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           labelText: 'Role *',
-                          prefixIcon: Icon(Icons.admin_panel_settings_outlined),
+                          labelStyle: TextStyle(fontSize: isMobile ? 12 : 14),
+                          contentPadding: isMobile ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8) : null,
+                          prefixIcon: Icon(Icons.admin_panel_settings_outlined, size: isMobile ? 18 : 22),
                         ),
                         items: roles.map((value) {
                           final label = value
@@ -1948,7 +1960,7 @@ class _UserManagementScreenState
                               .toUpperCase();
                           return DropdownMenuItem<String>(
                             value: value,
-                            child: Text(label),
+                            child: Text(label, style: TextStyle(fontSize: isMobile ? 12.5 : 14)),
                           );
                         }).toList(),
                         onChanged: (value) {
@@ -1957,13 +1969,16 @@ class _UserManagementScreenState
                           }
                         },
                       ),
-                      const SizedBox(height: 10),
+                      SizedBox(height: isMobile ? 6 : 10),
                       TextField(
                         controller: password,
                         obscureText: obscurePassword,
+                        style: TextStyle(fontSize: isMobile ? 12.5 : 14),
                         decoration: InputDecoration(
                           labelText: 'Initial Password *',
-                          prefixIcon: const Icon(Icons.lock_outline),
+                          labelStyle: TextStyle(fontSize: isMobile ? 12 : 14),
+                          contentPadding: isMobile ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8) : null,
+                          prefixIcon: Icon(Icons.lock_outline, size: isMobile ? 18 : 22),
                           suffixIcon: IconButton(
                             onPressed: () => setDialogState(
                               () => obscurePassword = !obscurePassword,
@@ -1972,17 +1987,21 @@ class _UserManagementScreenState
                               obscurePassword
                                   ? Icons.visibility_outlined
                                   : Icons.visibility_off_outlined,
+                              size: isMobile ? 18 : 22,
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      SizedBox(height: isMobile ? 6 : 10),
                       TextField(
                         controller: confirmPassword,
                         obscureText: obscureConfirm,
+                        style: TextStyle(fontSize: isMobile ? 12.5 : 14),
                         decoration: InputDecoration(
                           labelText: 'Confirm Password *',
-                          prefixIcon: const Icon(Icons.lock_reset_outlined),
+                          labelStyle: TextStyle(fontSize: isMobile ? 12 : 14),
+                          contentPadding: isMobile ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8) : null,
+                          prefixIcon: Icon(Icons.lock_reset_outlined, size: isMobile ? 18 : 22),
                           suffixIcon: IconButton(
                             onPressed: () => setDialogState(
                               () => obscureConfirm = !obscureConfirm,
@@ -1991,14 +2010,15 @@ class _UserManagementScreenState
                               obscureConfirm
                                   ? Icons.visibility_outlined
                                   : Icons.visibility_off_outlined,
+                              size: isMobile ? 18 : 22,
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: isMobile ? 8 : 12),
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.all(11),
+                        padding: EdgeInsets.all(isMobile ? 8 : 11),
                         decoration: BoxDecoration(
                           color: AppTheme.goldPrimary.withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(10),
@@ -2006,20 +2026,20 @@ class _UserManagementScreenState
                             color: AppTheme.goldPrimary.withValues(alpha: 0.20),
                           ),
                         ),
-                        child: const Row(
+                        child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Icon(
                               Icons.security_outlined,
-                              size: 18,
+                              size: isMobile ? 16 : 18,
                               color: AppTheme.goldDark,
                             ),
-                            SizedBox(width: 8),
+                            const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 'After creating the user, ADMIN can immediately choose exactly which ERP screens the user can see.',
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: isMobile ? 9.5 : 10,
                                   height: 1.35,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -2955,26 +2975,21 @@ class _UserManagementScreenState
   }
 
   Widget _dialogField(
-    TextEditingController
-        controller,
+    TextEditingController controller,
     String label,
     IconData icon, {
     bool obscure = false,
+    bool isMobile = false,
   }) {
     return TextField(
-      controller:
-          controller,
-
-      obscureText:
-          obscure,
-
-      decoration:
-          InputDecoration(
-        labelText:
-            label,
-
-        prefixIcon:
-            Icon(icon),
+      controller: controller,
+      obscureText: obscure,
+      style: TextStyle(fontSize: isMobile ? 12.5 : 14),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: TextStyle(fontSize: isMobile ? 12 : 14),
+        contentPadding: isMobile ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8) : null,
+        prefixIcon: Icon(icon, size: isMobile ? 18 : 22),
       ),
     );
   }

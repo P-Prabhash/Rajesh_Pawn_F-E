@@ -23,18 +23,29 @@ Future<T?> showResponsiveDialog<T>({
   required Widget child,
   bool barrierDismissible = true,
 }) async {
-  final isMobile = MediaQuery.of(context).size.width < 600;
+  final mediaQuery = MediaQuery.of(context);
+  final isMobile = mediaQuery.size.width < 600;
+  final topPadding = mediaQuery.padding.top;
+  final bottomPadding = mediaQuery.padding.bottom;
+
   return await showDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,
     barrierColor: const Color(0x80000000),
-    builder: (_) => Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      insetPadding: isMobile
-          ? EdgeInsets.zero
-          : const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      child: child,
+    builder: (_) => SafeArea(
+      child: Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: isMobile
+            ? EdgeInsets.only(
+                left: 8,
+                right: 8,
+                top: topPadding > 0 ? 4 : 8,
+                bottom: bottomPadding > 0 ? 4 : 8,
+              )
+            : const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        child: child,
+      ),
     ),
   );
 }

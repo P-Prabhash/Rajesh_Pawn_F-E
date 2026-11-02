@@ -42,15 +42,22 @@ class ConfirmDeleteDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.of(context).size.width < 600;
 
-    return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-      elevation: 10,
-      backgroundColor: Colors.white,
-      child: Container(
-        constraints: BoxConstraints(maxWidth: isMobile ? double.infinity : 420),
-        padding: EdgeInsets.all(isMobile ? 16 : 24),
+    return SafeArea(
+      child: Dialog(
+        insetPadding: isMobile
+            ? const EdgeInsets.symmetric(horizontal: 10, vertical: 10)
+            : const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(isMobile ? 12 : 16),
+        ),
+        elevation: 10,
+        backgroundColor: Colors.white,
+        child: Container(
+          constraints: BoxConstraints(
+            maxWidth: isMobile ? double.infinity : 420,
+            maxHeight: isMobile ? MediaQuery.of(context).size.height * 0.85 : 500,
+          ),
+          padding: EdgeInsets.all(isMobile ? 14 : 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -136,6 +143,7 @@ class ConfirmDeleteDialog extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

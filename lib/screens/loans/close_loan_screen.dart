@@ -209,27 +209,34 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
     final isFullSettlement = pay >= _finalSettlementAmount - 0.001 && _finalSettlementAmount > 0;
     final isPrincipalCleared = pay >= _currentOutstanding - 0.001;
 
-    return Container(
-      width: double.infinity,
-      constraints: BoxConstraints(
-        maxWidth: isMobile ? double.infinity : 720,
-        maxHeight: isMobile ? double.infinity : MediaQuery.of(context).size.height * 0.94,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(isMobile ? 0 : 16),
-        boxShadow: isMobile ? null : const [BoxShadow(color: Colors.black26, blurRadius: 20, offset: Offset(0, 10))],
-      ),
-      child: Column(
-        mainAxisSize: isMobile ? MainAxisSize.max : MainAxisSize.min,
-        children: [
-          // Header
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: isMobile ? 14 : 24, vertical: isMobile ? 12 : 16),
-            decoration: BoxDecoration(
-              color: AppTheme.darkNavy,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(isMobile ? 0 : 16)),
-            ),
+    final screenHeight = MediaQuery.of(context).size.height;
+
+    return Center(
+      child: Container(
+        width: double.infinity,
+        constraints: BoxConstraints(
+          maxWidth: isMobile ? double.infinity : 720,
+          maxHeight: isMobile ? screenHeight * 0.90 : screenHeight * 0.94,
+        ),
+        margin: EdgeInsets.symmetric(
+          horizontal: isMobile ? 8 : 12,
+          vertical: isMobile ? 8 : 12,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(isMobile ? 12 : 16),
+          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 20, offset: Offset(0, 10))],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Header
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 24, vertical: isMobile ? 10 : 16),
+              decoration: BoxDecoration(
+                color: AppTheme.darkNavy,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(isMobile ? 12 : 16)),
+              ),
             child: Row(
               children: [
                 const Icon(Icons.lock_clock, color: AppTheme.goldPrimary, size: 22),
@@ -599,6 +606,7 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }
