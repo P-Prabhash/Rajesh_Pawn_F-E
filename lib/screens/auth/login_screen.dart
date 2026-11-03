@@ -1,6 +1,7 @@
 // lib/screens/auth/login_screen.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter_confetti/flutter_confetti.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
@@ -62,9 +63,19 @@ class _LoginScreenState extends State<LoginScreen> {
         final user = authProvider.currentUser;
         final String fullName = user?['full_name']?.toString() ?? _usernameController.text.trim();
 
+        // Launch celebratory confetti explosion on successful login
+        Confetti.launch(
+          context,
+          options: const ConfettiOptions(
+            particleCount: 120,
+            spread: 80,
+            y: 0.5,
+          ),
+        );
+
         AppNotification.success(context, 'Welcome, $fullName');
 
-        await Future.delayed(const Duration(milliseconds: 400));
+        await Future.delayed(const Duration(milliseconds: 1200));
         if (!mounted) return;
 
         if (widget.onLoginSuccess != null) {
@@ -399,20 +410,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           color: AppTheme.goldPrimary,
                         ),
                       )
-                    : const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.login, size: 19),
-                          SizedBox(width: 8),
-                          Text(
-                            'LOGIN',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.8,
-                            ),
-                          ),
-                        ],
+                    : const Text(
+                        'LOGIN',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                        ),
                       ),
               ),
             ),

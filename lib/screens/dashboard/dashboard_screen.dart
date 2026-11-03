@@ -241,9 +241,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Expanded(
                 child: Row(
                   children: [
-                    Text(
+                    const Text(
                       'Welcome, ',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: TextStyle(
                         color: Colors.white70,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -252,7 +252,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     Flexible(
                       child: Text(
                         userName,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: const TextStyle(
                           color: AppTheme.goldPrimary,
                           fontSize: 15,
                           fontWeight: FontWeight.w900,
@@ -380,7 +380,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       Text(
                         sc.label,
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                           color: AppTheme.darkNavy,
@@ -419,9 +419,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             const SizedBox(width: 8),
-            Text(
+            const Text(
               'Business Overview',
-              style: GoogleFonts.plusJakartaSans(
+              style: TextStyle(
                 color: AppTheme.darkNavy,
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
@@ -441,7 +441,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               value: _selectedFilter,
               isDense: true,
               icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: AppTheme.darkNavy),
-              style: GoogleFonts.plusJakartaSans(
+              style: const TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
                 color: AppTheme.darkNavy,
@@ -604,7 +604,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             fit: BoxFit.scaleDown,
             child: Text(
               value,
-              style: GoogleFonts.plusJakartaSans(
+              style: const TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w800,
                 color: AppTheme.darkNavy,
@@ -723,7 +723,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         const SizedBox(width: 8),
         Text(
           title,
-          style: GoogleFonts.plusJakartaSans(
+          style: const TextStyle(
             color: AppTheme.darkNavy,
             fontSize: 13.5,
             fontWeight: FontWeight.w800,
@@ -759,7 +759,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       crossAxisCount: columns,
       crossAxisSpacing: mobile ? 8 : 12,
       mainAxisSpacing: mobile ? 8 : 12,
-      childAspectRatio: mobile ? 1.15 : 1.40,
+      childAspectRatio: mobile ? 1.15 : 1.35,
       children: [
         _DashboardCard(
           title: "CUSTOMERS",
@@ -1275,7 +1275,7 @@ class _DashboardCardState extends State<_DashboardCard> {
   @override
   Widget build(BuildContext context) {
     final effectiveIconColor = widget.iconColor ?? (_isHovered ? AppTheme.goldDark : AppTheme.darkNavy);
-    final accentBorderColor = widget.borderColor ?? AppTheme.goldPrimary;
+    final accentColor = widget.borderColor ?? AppTheme.goldPrimary;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
@@ -1284,115 +1284,129 @@ class _DashboardCardState extends State<_DashboardCard> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border(
-            left: BorderSide(
-              color: accentBorderColor,
-              width: 4,
-            ),
-            top: const BorderSide(color: AppTheme.silverBorder, width: 1),
-            right: const BorderSide(color: AppTheme.silverBorder, width: 1),
-            bottom: const BorderSide(color: AppTheme.silverBorder, width: 1),
+          border: Border.all(
+            color: _isHovered ? accentColor : AppTheme.silverBorder,
+            width: 1.0,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),
           ],
         ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: widget.onTap,
-            borderRadius: BorderRadius.circular(16),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // Top Row: Icon Badge + VIEW Tag
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: effectiveIconColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Icon(
-                          widget.icon,
-                          size: 20,
-                          color: effectiveIconColor,
-                        ),
-                      ),
-                      if (widget.onTap != null)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 3,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(15),
+          child: Row(
+            children: [
+              // Left Accent Bar
+              Container(
+                width: 4,
+                color: accentColor,
+              ),
+
+              // Card Content
+              Expanded(
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: widget.onTap,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          // Top Row: Icon Badge + VIEW Tag
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(5),
+                                decoration: BoxDecoration(
+                                  color: effectiveIconColor.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Icon(
+                                  widget.icon,
+                                  size: 18,
+                                  color: effectiveIconColor,
+                                ),
+                              ),
+                              if (widget.onTap != null)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.darkNavy.withValues(alpha: 0.08),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Text(
+                                    'VIEW',
+                                    style: TextStyle(
+                                      fontSize: 8,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.5,
+                                      color: AppTheme.darkNavy,
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
-                          decoration: BoxDecoration(
-                            color: AppTheme.darkNavy.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Text(
-                            'VIEW',
-                            style: TextStyle(
-                              fontSize: 8.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.5,
-                              color: AppTheme.darkNavy,
+
+                          // Middle Value
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 2),
+                            child: Text(
+                              widget.value.isNotEmpty ? widget.value : '0',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w900,
+                                color: AppTheme.darkNavy,
+                                letterSpacing: 0.2,
+                              ),
                             ),
                           ),
-                        ),
-                    ],
-                  ),
 
-                  const SizedBox(height: 10),
-
-                  // Middle Value
-                  Text(
-                    widget.value.isNotEmpty ? widget.value : '0',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                      color: AppTheme.darkNavy,
-                      letterSpacing: 0.2,
+                          // Bottom Title & Subtitle
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                widget.title,
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.darkNavy,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              Text(
+                                widget.subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 9.5,
+                                  color: Color(0xFF64748B),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-
-                  const SizedBox(height: 4),
-
-                  // Bottom Title & Subtitle
-                  Text(
-                    widget.title,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.darkNavy,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 1),
-                  Text(
-                    widget.subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 10,
-                      color: Color(0xFF64748B),
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),
