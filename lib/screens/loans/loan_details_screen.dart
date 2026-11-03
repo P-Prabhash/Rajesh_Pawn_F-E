@@ -83,11 +83,66 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
 
   void _printLoanReceipt() async {
     try {
+      final provider = context.read<LoanProvider>();
+      final loan = provider.selectedLoan;
+      final customer = provider.loanCustomer;
+      final collateral = provider.loanCollateral;
+
       final receipt = await ApiService.getReceipt(loanId: widget.loanId, type: 'LOAN');
+      final Map<String, dynamic> receiptMap = Map<String, dynamic>.from(receipt.rawData);
+
+      if (customer != null) {
+        final Map<String, dynamic> existingCust = receiptMap['customer'] is Map ? Map<String, dynamic>.from(receiptMap['customer']) : {};
+        receiptMap['customer'] = {
+          ...existingCust,
+          'id': customer.id,
+          'customer_code': customer.customerCode.isNotEmpty ? customer.customerCode : (existingCust['customer_code'] ?? ''),
+          'name': customer.name.isNotEmpty ? customer.name : (existingCust['name'] ?? ''),
+          'mobile': customer.mobile.isNotEmpty ? customer.mobile : (existingCust['mobile'] ?? ''),
+          'address': customer.address.isNotEmpty ? customer.address : (existingCust['address'] ?? ''),
+          'photo_url': (customer.photoUrl != null && customer.photoUrl!.isNotEmpty) ? customer.photoUrl! : (existingCust['photo_url'] ?? ''),
+        };
+      }
+
+      if (loan != null) {
+        final Map<String, dynamic> existingLoan = receiptMap['loan'] is Map ? Map<String, dynamic>.from(receiptMap['loan']) : {};
+        receiptMap['loan_no'] = loan.loanNo.isNotEmpty ? loan.loanNo : (receiptMap['loan_no'] ?? existingLoan['loan_no']);
+        receiptMap['status'] = loan.status.isNotEmpty ? loan.status : (receiptMap['status'] ?? existingLoan['status']);
+        receiptMap['loan'] = {
+          ...existingLoan,
+          'id': loan.id,
+          'loan_no': loan.loanNo,
+          'loan_type': loan.loanType,
+          'opened_date': loan.displayCreationDate,
+          'status': loan.status,
+          'principal_amount': loan.principalAmount,
+          'monthly_interest_rate': loan.monthlyInterestRate,
+          'total_interest': loan.totalInterest,
+          'total_due': loan.totalDue,
+          'total_paid': loan.totalPaid,
+          'remaining_balance': loan.remainingBalance,
+        };
+      }
+
+      if (collateral.isNotEmpty) {
+        final List existingCol = receiptMap['collateral'] is List ? receiptMap['collateral'] : [];
+        if (existingCol.isEmpty) {
+          receiptMap['collateral'] = collateral.map((g) => {
+            'id': g.goldItemId,
+            'item_name': g.itemName,
+            'weight': g.pledgedWeight > 0 ? g.pledgedWeight : g.totalWeight,
+            'purity': g.purity,
+            'quantity': 1,
+            'photo_url': g.photoUrl ?? '',
+            'status': g.collateralStatus,
+          }).toList();
+        }
+      }
+
       if (mounted) {
         showResponsiveDialog(
           context: context,
-          child: A4ReceiptViewer(receiptData: receipt.rawData),
+          child: A4ReceiptViewer(receiptData: receiptMap),
         );
       }
     } catch (e) {
@@ -473,7 +528,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
           borderRadius: BorderRadius.circular(8),
           child: Image.network(
             fullUrl,
-            fit: BoxFit.cover,
+            fit: BoxFit.contain,
             errorBuilder: (_, __, ___) => _defaultCustomerAvatar(),
           ),
         ),
@@ -785,7 +840,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
           fullUrl,
           width: size,
           height: size,
-          fit: BoxFit.cover,
+          fit: BoxFit.contain,
           errorBuilder: (_, __, ___) => _defaultGoldIcon(size: size),
         ),
       );

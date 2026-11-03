@@ -1,5 +1,7 @@
 // lib/widgets/a4_receipt_viewer.dart
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -133,7 +135,7 @@ class A4ReceiptViewer extends StatelessWidget {
   }
 
   String? _resolveImageUrl(dynamic item) {
-    final rawValue = _getImageValue(item);
+    final rawValue = (item is String) ? item : _getImageValue(item);
 
     if (rawValue == null) {
       return null;
@@ -141,15 +143,13 @@ class A4ReceiptViewer extends StatelessWidget {
 
     final raw = rawValue.trim();
 
-    if (raw.isEmpty) {
+    if (raw.isEmpty || raw.toLowerCase() == 'null' || raw.toLowerCase() == 'undefined') {
       return null;
     }
 
-    // Data image is not handled by Image.network.
-    // Receipt images should normally be served by PHP
-    // using an HTTP/HTTPS URL.
+    // Base64 data image URL
     if (raw.startsWith('data:image/')) {
-      return null;
+      return raw;
     }
 
     // Absolute URL.
@@ -240,8 +240,28 @@ class A4ReceiptViewer extends StatelessWidget {
       );
     }
 
+    final raw = imageUrl.trim();
+
+    if (raw.startsWith('data:image/')) {
+      try {
+        final commaIndex = raw.indexOf(',');
+        if (commaIndex >= 0) {
+          final bytes = base64Decode(raw.substring(commaIndex + 1));
+          return ClipRRect(
+            borderRadius: borderRadius,
+            child: Image.memory(
+              bytes,
+              width: width,
+              height: height,
+              fit: BoxFit.contain,
+            ),
+          );
+        }
+      } catch (_) {}
+    }
+
     final resolved = _resolveImageUrl({
-      'photo_url': imageUrl,
+      'photo_url': raw,
     });
 
     if (resolved == null ||
@@ -260,7 +280,7 @@ class A4ReceiptViewer extends StatelessWidget {
         resolved,
         width: width,
         height: height,
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
         filterQuality: FilterQuality.medium,
         loadingBuilder: (
           context,
@@ -636,7 +656,13 @@ class A4ReceiptViewer extends StatelessWidget {
 
         if (receiptType == 'PAWN_LOAN' ||
             receiptType == 'LOAN' ||
-            receiptType == 'ADDITIONAL_LOAN')
+            receiptType == 'NEW_LOAN' ||
+            receiptType == 'NEW LOAN' ||
+            receiptType == 'ADDITIONAL_LOAN' ||
+            receiptType == 'NEW' ||
+            receiptType.contains('LOAN') ||
+            receiptType.contains('PAWN') ||
+            receiptType.contains('NEW'))
           _buildPawnLoanBody(
             mobile: mobile,
           )
@@ -988,8 +1014,12 @@ class A4ReceiptViewer extends StatelessWidget {
     required bool mobile,
     required bool tablet,
   }) {
-    final customerPhoto =
-        _resolveImageUrl(customer);
+    final customerPhoto = _getImageValue(customer) ??
+        _getImageValue(receiptData) ??
+        receiptData['customer_photo_url']?.toString() ??
+        receiptData['customer_photo']?.toString() ??
+        customer['photo_url']?.toString() ??
+        customer['photo']?.toString();
 
     final loan =
         _asMap(receiptData['loan']);
@@ -1008,6 +1038,8 @@ class A4ReceiptViewer extends StatelessWidget {
     } else if (rawLoanType == 'ADDITIONAL_LOAN') {
       loanType = 'ADDITIONAL';
     }
+
+    final loanStatus = (receiptData['status'] ?? loan['status'] ?? 'ACTIVE').toString().toUpperCase();
 
     final customerSection = Row(
       crossAxisAlignment:
@@ -1114,6 +1146,19 @@ class A4ReceiptViewer extends StatelessWidget {
                 FontWeight.bold,
             color:
                 AppTheme.darkNavy,
+          ),
+        ),
+
+        const SizedBox(height: 2),
+
+        Text(
+          'Status: $loanStatus',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 10.5,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF065F46),
           ),
         ),
 
@@ -1231,14 +1276,17 @@ class A4ReceiptViewer extends StatelessWidget {
     required bool mobile,
   }) {
     final loan = _asMap(receiptData['loan']);
-    final financial = _asMap(receiptData['financial'] ?? receiptData['loan_financial']);
+    final financial = _asMap(receiptData['financial'] ?? receiptData['loan_financial'] ?? receiptData);
 
     List collateral = _asList(receiptData['collateral']);
     if (collateral.isEmpty) {
       collateral = _asList(receiptData['gold_items']);
     }
+    if (collateral.isEmpty) {
+      collateral = _asList(loan['collateral']);
+    }
 
-    double totalWeight = _toNum(receiptData['total_pledged_weight'] ?? financial['total_pledged_weight']).toDouble();
+    double totalWeight = _toNum(receiptData['total_pledged_weight'] ?? financial['total_pledged_weight'] ?? loan['total_pledged_weight']).toDouble();
     if (totalWeight <= 0) {
       for (final item in collateral) {
         final itemMap = _asMap(item);
@@ -1246,13 +1294,13 @@ class A4ReceiptViewer extends StatelessWidget {
       }
     }
 
-    final origPrincipal = _toNum(loan['original_principal'] ?? financial['original_principal']);
-    final addAmount = _toNum(loan['additional_amount'] ?? financial['additional_amount']);
-    final principal = _toNum(loan['principal_amount'] ?? financial['principal_amount'] ?? receiptData['principal_amount']);
-    final totalInterest = _toNum(loan['total_interest'] ?? financial['total_interest'] ?? financial['initial_interest']);
-    final totalDue = _toNum(loan['total_due'] ?? financial['total_due'] ?? (principal + totalInterest));
-    final totalPaid = _toNum(loan['total_paid'] ?? financial['total_paid']);
-    final remaining = _toNum(loan['remaining_balance'] ?? financial['remaining_balance'] ?? (totalDue - totalPaid));
+    final origPrincipal = _toNum(loan['original_principal'] ?? financial['original_principal'] ?? receiptData['original_principal']);
+    final addAmount = _toNum(loan['additional_amount'] ?? financial['additional_amount'] ?? receiptData['additional_amount']);
+    final principal = _toNum(loan['principal_amount'] ?? loan['amount'] ?? financial['principal_amount'] ?? receiptData['principal_amount'] ?? receiptData['amount'] ?? receiptData['principal']);
+    final totalInterest = _toNum(loan['total_interest'] ?? loan['interest'] ?? financial['total_interest'] ?? financial['initial_interest'] ?? receiptData['total_interest'] ?? receiptData['interest']);
+    final totalDue = _toNum(loan['total_due'] ?? financial['total_due'] ?? receiptData['total_due'] ?? (principal + totalInterest));
+    final totalPaid = _toNum(loan['total_paid'] ?? financial['total_paid'] ?? receiptData['total_paid']);
+    final remaining = _toNum(loan['remaining_balance'] ?? financial['remaining_balance'] ?? receiptData['remaining_balance'] ?? (totalDue > totalPaid ? (totalDue - totalPaid) : principal));
 
     final financialRows = <List<String>>[];
     if (addAmount > 0) {
@@ -1260,17 +1308,17 @@ class A4ReceiptViewer extends StatelessWidget {
       financialRows.add(['Additional Top-up Amount', _currency(addAmount)]);
       financialRows.add(['Combined Principal Loan Amount', _currency(principal)]);
     } else {
-      financialRows.add(['Principal Loan Amount', _currency(principal)]);
+      financialRows.add(['Loan Principal / Amount Granted', _currency(principal)]);
     }
 
     if (totalInterest > 0) {
       financialRows.add(['Interest Amount', _currency(totalInterest)]);
     }
-    financialRows.add(['Total Due Amount', _currency(totalDue)]);
+    financialRows.add(['Total Loan Amount / Due', _currency(totalDue)]);
     if (totalPaid > 0) {
-      financialRows.add(['Total Paid Amount', _currency(totalPaid)]);
+      financialRows.add(['Amount Paid', _currency(totalPaid)]);
     }
-    financialRows.add(['REMAINING BALANCE', _currency(remaining)]);
+    financialRows.add(['OUTSTANDING BALANCE', _currency(remaining)]);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1307,13 +1355,24 @@ class A4ReceiptViewer extends StatelessWidget {
     final financial = _asMap(
       receiptData['loan_financial'] ??
           receiptData['financial'] ??
-          receiptData['payment'],
+          receiptData['payment'] ??
+          receiptData,
     );
+    final loan = _asMap(receiptData['loan']);
 
     final principal = _toNum(
       financial['principal_amount'] ??
+          loan['principal_amount'] ??
           receiptData['principal_amount'] ??
-          receiptData['principal'],
+          receiptData['principal'] ??
+          receiptData['amount'],
+    );
+
+    final totalDue = _toNum(
+      financial['total_due'] ??
+          loan['total_due'] ??
+          receiptData['total_due'] ??
+          principal,
     );
 
     final principalPayment = _toNum(
@@ -1350,7 +1409,8 @@ class A4ReceiptViewer extends StatelessWidget {
       financial['outstanding_principal_after'] ??
           financial['remaining_balance'] ??
           payment['remaining_balance'] ??
-          receiptData['remaining_balance'],
+          receiptData['remaining_balance'] ??
+          (principal > 0 ? (principal - (previousPaid + principalPayment)).clamp(0, double.infinity) : 0),
     );
 
     return Column(
@@ -1361,18 +1421,24 @@ class A4ReceiptViewer extends StatelessWidget {
               'Principal Loan Amount',
               _currency(principal),
             ],
+            if (totalDue > 0 && totalDue != principal)
+              [
+                'Total Amount Due',
+                _currency(totalDue),
+              ],
             [
               'Previously Paid Principal',
               _currency(previousPaid),
             ],
             [
-              'Current Principal Payment',
+              'Current Principal Payment Received',
               _currency(principalPayment),
             ],
-            [
-              'Additional Manual Interest',
-              _currency(manualInterest),
-            ],
+            if (manualInterest > 0)
+              [
+                'Additional Manual Interest',
+                _currency(manualInterest),
+              ],
             [
               'TOTAL AMOUNT RECEIVED',
               _currency(totalReceived),
@@ -1823,9 +1889,11 @@ class A4ReceiptViewer extends StatelessWidget {
       ),
       child: Table(
         columnWidths: const {
-          0: FixedColumnWidth(62),
-          1: FlexColumnWidth(3.2),
-          2: FlexColumnWidth(1.3),
+          0: FixedColumnWidth(54),
+          1: FlexColumnWidth(2.5),
+          2: FlexColumnWidth(1.0),
+          3: FlexColumnWidth(0.8),
+          4: FlexColumnWidth(1.2),
         },
         border:
             const TableBorder.symmetric(
@@ -1869,7 +1937,33 @@ class A4ReceiptViewer extends StatelessWidget {
                 padding:
                     EdgeInsets.all(6),
                 child: Text(
-                  'Weight',
+                  'Purity',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight:
+                        FontWeight.bold,
+                  ),
+                ),
+              ),
+              Padding(
+                padding:
+                    EdgeInsets.all(6),
+                child: Text(
+                  'Qty',
+                  textAlign:
+                      TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight:
+                        FontWeight.bold,
+                  ),
+                ),
+              ),
+              Padding(
+                padding:
+                    EdgeInsets.all(6),
+                child: Text(
+                  'Weight (g)',
                   textAlign:
                       TextAlign.right,
                   style: TextStyle(
@@ -1898,6 +1992,9 @@ class A4ReceiptViewer extends StatelessWidget {
                           ?.toString() ??
                       '-';
 
+              final purity = item['purity']?.toString() ?? '22K';
+              final quantity = item['quantity']?.toString() ?? '1';
+
               final weight =
                   _weight(
                 item['weight'] ??
@@ -1910,13 +2007,13 @@ class A4ReceiptViewer extends StatelessWidget {
                   Padding(
                     padding:
                         const EdgeInsets.all(
-                      5,
+                      4,
                     ),
                     child: _receiptImage(
                       imageUrl:
                           imageUrl,
-                      width: 48,
-                      height: 48,
+                      width: 44,
+                      height: 44,
                     ),
                   ),
 
@@ -1930,6 +2027,36 @@ class A4ReceiptViewer extends StatelessWidget {
                       maxLines: 2,
                       overflow:
                           TextOverflow.ellipsis,
+                      style:
+                          const TextStyle(
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
+
+                  Padding(
+                    padding:
+                        const EdgeInsets.all(
+                      6,
+                    ),
+                    child: Text(
+                      purity,
+                      style:
+                          const TextStyle(
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
+
+                  Padding(
+                    padding:
+                        const EdgeInsets.all(
+                      6,
+                    ),
+                    child: Text(
+                      quantity,
+                      textAlign:
+                          TextAlign.center,
                       style:
                           const TextStyle(
                         fontSize: 10,

@@ -16,8 +16,15 @@ import '../../widgets/success_dialog.dart';
 
 class PaymentScreen extends StatefulWidget {
   final int? preselectedLoanId;
+  final Loan? initialLoan;
+  final Map<String, dynamic>? initialLoanData;
 
-  const PaymentScreen({super.key, this.preselectedLoanId});
+  const PaymentScreen({
+    super.key,
+    this.preselectedLoanId,
+    this.initialLoan,
+    this.initialLoanData,
+  });
 
   @override
   State<PaymentScreen> createState() => _PaymentScreenState();
@@ -52,6 +59,22 @@ class _PaymentScreenState extends State<PaymentScreen> {
   void initState() {
     super.initState();
     _selectedLoanId = widget.preselectedLoanId;
+
+    if (widget.initialLoan != null) {
+      _selectedLoan = widget.initialLoan;
+      _selectedLoanId = _selectedLoan!.id;
+      _loanSearchCtrl.text = "${_selectedLoan!.loanNo} - ${_selectedLoan!.customerName}";
+      _onLoanSelected(_selectedLoan);
+    } else if (widget.initialLoanData != null) {
+      try {
+        final l = Loan.fromJson(widget.initialLoanData!);
+        _selectedLoan = l;
+        _selectedLoanId = l.id;
+        _loanSearchCtrl.text = "${l.loanNo} - ${l.customerName}";
+        _onLoanSelected(l);
+      } catch (_) {}
+    }
+
     _fetchActiveLoans();
   }
 
@@ -66,6 +89,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         final match = _activeLoans.where((l) => l.id == _selectedLoanId).toList();
         if (match.isNotEmpty) {
           _selectedLoan = match.first;
+          _loanSearchCtrl.text = "${_selectedLoan!.loanNo} - ${_selectedLoan!.customerName}";
           _onLoanSelected(_selectedLoan);
         }
       }

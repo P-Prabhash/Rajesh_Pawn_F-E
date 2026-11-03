@@ -13,6 +13,7 @@ import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/success_dialog.dart';
+import '../payments/payment_screen.dart';
 
 class CreateNewLoanScreen extends StatefulWidget {
   final int? preselectedCustomerId;
@@ -309,6 +310,8 @@ class _CreateNewLoanScreenState
       if (res != null &&
           res['success'] == true) {
         final receipt = res['data']?['receipt'] ?? res['receipt'];
+        final loanData = res['data']?['loan'] ?? res['data'] ?? res['loan'];
+        final loanId = loanData?['id'] ?? res['data']?['loan_id'];
 
         SuccessDialog.show(
           context: context,
@@ -316,6 +319,21 @@ class _CreateNewLoanScreenState
           message: 'The pawn loan has been saved successfully.',
           onOk: () {
             Navigator.of(context).pop(true);
+          },
+          nextLabel: 'Process Payment',
+          onNext: () {
+            Navigator.of(context).pop(true);
+            showDialog(
+              context: context,
+              builder: (_) {
+                return PaymentScreen(
+                  preselectedLoanId: loanId is int ? loanId : int.tryParse(loanId?.toString() ?? ''),
+                  initialLoanData: loanData is Map<String, dynamic>
+                      ? loanData
+                      : (loanData is Map ? Map<String, dynamic>.from(loanData) : null),
+                );
+              },
+            );
           },
           printLabel: 'Print Receipt',
           onPrint: () {

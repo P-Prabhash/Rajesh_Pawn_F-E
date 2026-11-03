@@ -131,24 +131,23 @@ class SuccessDialog extends StatelessWidget {
                 );
 
                 final nextBtn = hasNext
-                    ? ElevatedButton.icon(
+                    ? ElevatedButton(
                         onPressed: () {
                           Navigator.of(context).pop();
                           if (onNext != null) onNext!();
                         },
-                        icon: const Icon(Icons.arrow_forward, size: 18),
-                        label: Text(
-                          nextLabel ?? 'Next',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.goldDark,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        child: Text(
+                          nextLabel ?? 'Next',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
                       )

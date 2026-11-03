@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../config/theme.dart';
 import '../services/api_service.dart';
 import 'app_notification.dart';
 import 'web_camera_stub.dart'
@@ -23,46 +24,39 @@ class ImagePickerWidget extends StatefulWidget {
 
   final String label;
 
+  final bool isCircular;
+
   const ImagePickerWidget({
     super.key,
     this.initialImageUrl,
     required this.uploadType,
     required this.onImageUploaded,
     this.label = 'Photo (Optional)',
+    this.isCircular = false,
   });
 
   @override
-  State<ImagePickerWidget> createState() =>
-      _ImagePickerWidgetState();
+  State<ImagePickerWidget> createState() => _ImagePickerWidgetState();
 }
 
-class _ImagePickerWidgetState
-    extends State<ImagePickerWidget> {
+class _ImagePickerWidgetState extends State<ImagePickerWidget> {
   final ImagePicker _picker = ImagePicker();
 
   Uint8List? _localBytes;
-
   String? _uploadedUrl;
-
   bool _isUploading = false;
 
   @override
   void initState() {
     super.initState();
-
     _uploadedUrl = widget.initialImageUrl;
   }
 
   @override
-  void didUpdateWidget(
-    covariant ImagePickerWidget oldWidget,
-  ) {
+  void didUpdateWidget(covariant ImagePickerWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-
-    if (oldWidget.initialImageUrl !=
-        widget.initialImageUrl) {
-      _uploadedUrl =
-          widget.initialImageUrl;
+    if (oldWidget.initialImageUrl != widget.initialImageUrl) {
+      _uploadedUrl = widget.initialImageUrl;
     }
   }
 
@@ -74,16 +68,10 @@ class _ImagePickerWidgetState
     if (_isUploading) return;
 
     try {
-      // On Flutter Web, image_picker's camera implementation can
-      // fall back to the browser file chooser. Use the dedicated
-      // getUserMedia camera dialog instead so Camera always opens
-      // the real webcam directly.
       if (kIsWeb) {
         try {
           final bytes = await captureFromWebCamera(context);
-          if (bytes == null || bytes.isEmpty) {
-            return;
-          }
+          if (bytes == null || bytes.isEmpty) return;
           await _processBytes(bytes);
           return;
         } catch (_) {
@@ -99,7 +87,6 @@ class _ImagePickerWidgetState
         }
       }
 
-      // Android/iOS: keep the native image_picker camera flow.
       final XFile? photo = await _picker.pickImage(
         source: ImageSource.camera,
         maxWidth: 1024,
@@ -124,25 +111,18 @@ class _ImagePickerWidgetState
     if (_isUploading) return;
 
     try {
-      final XFile? photo =
-          await _picker.pickImage(
+      final XFile? photo = await _picker.pickImage(
         source: ImageSource.gallery,
         maxWidth: 1024,
         maxHeight: 1024,
         imageQuality: 85,
       );
 
-      if (photo == null) {
-        return;
-      }
-
+      if (photo == null) return;
       await _processSelectedImage(photo);
     } catch (e) {
       if (!mounted) return;
-
-      _showError(
-        'Unable to open gallery: $e',
-      );
+      _showError('Unable to open gallery: $e');
     }
   }
 
@@ -169,8 +149,7 @@ class _ImagePickerWidgetState
         _isUploading = true;
       });
 
-      final base64String =
-          'data:image/jpeg;base64,${base64Encode(bytes)}';
+      final base64String = 'data:image/jpeg;base64,${base64Encode(bytes)}';
 
       final url = await ApiService.uploadImageBase64(
         base64String,
@@ -202,235 +181,223 @@ class _ImagePickerWidgetState
   // RESOLVE IMAGE URL
   // ============================================================
 
-  String? _resolveImageUrl(
-    String? value,
-  ) {
-    if (value == null) {
-      return null;
-    }
+  String? _resolveImageUrl(String? value) {
+    if (value == null) return null;
+    final raw = value.trim();
+    if (raw.isEmpty) return null;
 
-    final raw =
-        value.trim();
-
-    if (raw.isEmpty) {
-      return null;
-    }
-
-    /*
-     * Already absolute.
-     */
-    if (raw.startsWith('http://') ||
-        raw.startsWith('https://')) {
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
       return raw;
     }
 
-    /*
-     * Data URLs are represented by
-     * _localBytes for newly selected images.
-     */
     if (raw.startsWith('data:image/')) {
       return null;
     }
 
-    final base =
-        ApiService.baseUrl
-            .trim()
-            .replaceFirst(
-              RegExp(r'/$'),
-              '',
-            );
+    final base = ApiService.baseUrl.trim().replaceFirst(RegExp(r'/$'), '');
+    if (base.isEmpty) return raw;
 
-    if (base.isEmpty) {
-      return raw;
-    }
-
-    /*
-     * Root-relative:
-     *
-     * /uploads/gold/example.jpg
-     */
     if (raw.startsWith('/')) {
-      final uri =
-          Uri.tryParse(base);
-
-      if (uri != null &&
-          uri.scheme.isNotEmpty &&
-          uri.host.isNotEmpty) {
-        return
-            '${uri.scheme}://${uri.authority}$raw';
+      final uri = Uri.tryParse(base);
+      if (uri != null && uri.scheme.isNotEmpty && uri.host.isNotEmpty) {
+        return '${uri.scheme}://${uri.authority}$raw';
       }
-
       return '$base$raw';
     }
 
-    /*
-     * Relative:
-     *
-     * uploads/gold/example.jpg
-     */
     return '$base/$raw';
   }
 
   // ============================================================
-  // IMAGE PREVIEW
+  // IMAGE PREVIEW (LEFT SIDE)
   // ============================================================
 
   Widget _buildImagePreview() {
-    final theme = Theme.of(context);
+    final bool useCircular = widget.isCircular || widget.uploadType == 'customers' || widget.uploadType == 'gold';
     final isMobile = MediaQuery.of(context).size.width < 600;
-    final previewHeight = isMobile ? 100.0 : 190.0;
+
+    if (useCircular) {
+      final double circleSize = isMobile ? 110.0 : 120.0;
+      return _buildCircularImagePreview(circleSize);
+    }
+
+    final double width = isMobile ? 115.0 : 130.0;
+    final double height = isMobile ? 95.0 : 105.0;
 
     Widget childWidget;
 
-    /*
-     * Newly selected local image.
-     */
     if (_localBytes != null) {
-      childWidget = ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Image.memory(
-          _localBytes!,
-          width: double.infinity,
-          height: previewHeight,
-          fit: BoxFit.cover,
+      childWidget = Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: const Color(0xFF0C101B),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppTheme.silverBorder),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: Image.memory(
+            _localBytes!,
+            width: width,
+            height: height,
+            fit: BoxFit.contain,
+          ),
         ),
       );
     } else {
-      final imageUrl = _resolveImageUrl(
-        _uploadedUrl,
-      );
+      final imageUrl = _resolveImageUrl(_uploadedUrl);
 
       if (imageUrl == null) {
-        childWidget = _buildEmptyPreview(previewHeight);
+        childWidget = _buildEmptyRectPreview(width, height);
       } else {
-        childWidget = ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Image.network(
-            imageUrl,
-            width: double.infinity,
-            height: previewHeight,
-            fit: BoxFit.cover,
-            loadingBuilder: (
-              context,
-              child,
-              loadingProgress,
-            ) {
-              if (loadingProgress == null) {
-                return child;
-              }
-
-              return Container(
-                width: double.infinity,
-                height: previewHeight,
-                color: theme.colorScheme.surface,
-                alignment: Alignment.center,
-                child: const CircularProgressIndicator(),
-              );
-            },
-            errorBuilder: (
-              context,
-              error,
-              stackTrace,
-            ) {
-              return _buildBrokenPreview(
-                imageUrl,
-                previewHeight,
-              );
-            },
+        childWidget = Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            color: const Color(0xFF0C101B),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppTheme.silverBorder),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.network(
+              imageUrl,
+              width: width,
+              height: height,
+              fit: BoxFit.contain,
+              loadingBuilder: (context, child, loadingProgress) {
+                if (loadingProgress == null) return child;
+                return Container(
+                  width: width,
+                  height: height,
+                  color: const Color(0xFF0C101B),
+                  alignment: Alignment.center,
+                  child: const CircularProgressIndicator(color: Color(0xFFD4AF37)),
+                );
+              },
+              errorBuilder: (context, error, stackTrace) {
+                return _buildBrokenRectPreview(imageUrl, width, height);
+              },
+            ),
           ),
         );
       }
     }
 
     return Tooltip(
-      message: 'Tap to open camera',
+      message: 'Tap to capture photo',
       child: InkWell(
         onTap: _isUploading ? null : _openCamera,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         child: childWidget,
       ),
     );
   }
 
-  Widget _buildEmptyPreview(double height) {
-    final theme = Theme.of(context);
-    final isMobile = MediaQuery.of(context).size.width < 600;
+  // ============================================================
+  // CIRCULAR CUSTOMER PHOTO PREVIEW (LEFT SIDE)
+  // ============================================================
 
-    return Container(
-      width: double.infinity,
-      height: height,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: theme.colorScheme.outline,
-        ),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.add_a_photo_outlined,
-            size: isMobile ? 26 : 48,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-          SizedBox(height: isMobile ? 2 : 8),
-          Text(
-            'No photo selected (Tap to open Camera)',
-            style: TextStyle(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
-              fontSize: isMobile ? 11 : 14,
+  Widget _buildCircularImagePreview(double size) {
+    Widget imageWidget;
+
+    if (_localBytes != null) {
+      imageWidget = Image.memory(
+        _localBytes!,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        alignment: Alignment.center,
+      );
+    } else {
+      final imageUrl = _resolveImageUrl(_uploadedUrl);
+
+      if (imageUrl != null) {
+        imageWidget = Image.network(
+          imageUrl,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          alignment: Alignment.center,
+          loadingBuilder: (context, child, loadingProgress) {
+            if (loadingProgress == null) return child;
+            return Container(
+              width: size,
+              height: size,
+              color: Colors.transparent,
+              child: const Center(
+                child: CircularProgressIndicator(color: AppTheme.goldPrimary),
+              ),
+            );
+          },
+          errorBuilder: (context, error, stackTrace) {
+            return _buildCircularEmptyPlaceholder(size);
+          },
+        );
+      } else {
+        imageWidget = _buildCircularEmptyPlaceholder(size);
+      }
+    }
+
+    return Tooltip(
+      message: 'Tap to capture photo',
+      child: InkWell(
+        onTap: _isUploading ? null : _openCamera,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppTheme.goldPrimary,
+              width: 2.5,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.10),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
+              ),
+            ],
           ),
-        ],
+          child: ClipOval(
+            child: imageWidget,
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildBrokenPreview(
-    String imageUrl,
-    double height,
-  ) {
-    final theme = Theme.of(context);
-    final isMobile = MediaQuery.of(context).size.width < 600;
-
+  Widget _buildCircularEmptyPlaceholder(double size) {
     return Container(
-      width: double.infinity,
-      height: height,
+      width: size,
+      height: size,
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
+        color: Colors.white,
+        shape: BoxShape.circle,
         border: Border.all(
-          color: theme.colorScheme.outline,
+          color: AppTheme.goldPrimary,
+          width: 2.0,
         ),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            Icons.broken_image_outlined,
-            size: isMobile ? 32 : 44,
-            color: theme.colorScheme.error,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Photo could not be loaded',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: isMobile ? 11 : 13),
+            Icons.person_add_alt_1_rounded,
+            size: size * 0.38,
+            color: AppTheme.goldDark,
           ),
           const SizedBox(height: 2),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              imageUrl,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 10,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+          Text(
+            'Capture',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: size * 0.09,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.darkNavy,
             ),
           ),
         ],
@@ -438,62 +405,151 @@ class _ImagePickerWidgetState
     );
   }
 
+  Widget _buildEmptyRectPreview(double width, double height) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.silverBorder),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(
+            Icons.add_a_photo_outlined,
+            size: 26,
+            color: AppTheme.goldDark,
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'No Photo',
+            style: TextStyle(
+              color: AppTheme.silverDark,
+              fontWeight: FontWeight.w600,
+              fontSize: 10.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBrokenRectPreview(String imageUrl, double width, double height) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.statusDanger),
+      ),
+      child: const Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.broken_image_outlined, size: 24, color: AppTheme.statusDanger),
+          SizedBox(height: 2),
+          Text(
+            'Load Error',
+            style: TextStyle(fontSize: 10, color: AppTheme.statusDanger),
+          ),
+        ],
+      ),
+    );
+  }
+
   // ============================================================
-  // ACTION BUTTONS
+  // ACTION BUTTONS (RIGHT SIDE ROW)
   // ============================================================
 
-  Widget _buildActionButtons() {
-    final isMobile = MediaQuery.of(context).size.width < 600;
-    final buttonHeight = isMobile ? 38.0 : 46.0;
+  Widget _buildActionButtonsRow() {
+    final bool hasPhoto = (_uploadedUrl != null && _uploadedUrl!.trim().isNotEmpty) || _localBytes != null;
 
     return Row(
       children: [
+        // 1. CAMERA
         Expanded(
-          child: OutlinedButton.icon(
+          child: _buildActionButtonItem(
+            icon: Icons.camera_alt_outlined,
+            label: 'Camera',
+            color: AppTheme.darkNavy,
             onPressed: _isUploading ? null : _openCamera,
-            style: OutlinedButton.styleFrom(
-              minimumSize: Size(0, buttonHeight),
-              padding: EdgeInsets.symmetric(
-                horizontal: isMobile ? 6 : 10,
-                vertical: isMobile ? 8 : 12,
-              ),
-            ),
-            icon: Icon(Icons.camera_alt_outlined, size: isMobile ? 18 : 20),
-            label: Text(
-              'Camera',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: isMobile ? 12 : 14,
-              ),
-            ),
           ),
         ),
-        SizedBox(width: isMobile ? 8 : 12),
+
+        const SizedBox(width: 6),
+
+        // 2. GALLERY
         Expanded(
-          child: OutlinedButton.icon(
+          child: _buildActionButtonItem(
+            icon: Icons.photo_library_outlined,
+            label: 'Gallery',
+            color: AppTheme.darkNavy,
             onPressed: _isUploading ? null : _openGallery,
-            style: OutlinedButton.styleFrom(
-              minimumSize: Size(0, buttonHeight),
-              padding: EdgeInsets.symmetric(
-                horizontal: isMobile ? 6 : 10,
-                vertical: isMobile ? 8 : 12,
-              ),
+          ),
+        ),
+
+        // 3. REMOVE PHOTO (if photo exists)
+        if (hasPhoto) ...[
+          const SizedBox(width: 6),
+          Expanded(
+            child: _buildActionButtonItem(
+              icon: Icons.delete_outline,
+              label: 'Remove',
+              color: Colors.red.shade700,
+              isDanger: true,
+              onPressed: _isUploading ? null : _clearPhoto,
             ),
-            icon: Icon(Icons.photo_library_outlined, size: isMobile ? 18 : 20),
-            label: Text(
-              'Gallery',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildActionButtonItem({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback? onPressed,
+    bool isDanger = false,
+  }) {
+    final isMobile = MediaQuery.of(context).size.width < 600;
+
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        padding: EdgeInsets.symmetric(
+          horizontal: isMobile ? 4 : 8,
+          vertical: isMobile ? 8 : 10,
+        ),
+        side: BorderSide(
+          color: isDanger ? Colors.red.shade300 : AppTheme.silverBorder,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+        backgroundColor: Colors.white,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: isMobile ? 18 : 20, color: color),
+          const SizedBox(height: 3),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
               style: TextStyle(
+                fontSize: isMobile ? 10 : 11.5,
                 fontWeight: FontWeight.bold,
-                fontSize: isMobile ? 12 : 14,
+                color: color,
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -502,39 +558,24 @@ class _ImagePickerWidgetState
   // ============================================================
 
   Widget _buildUploadStatus() {
-    if (!_isUploading) {
-      return const SizedBox.shrink();
-    }
+    if (!_isUploading) return const SizedBox.shrink();
 
-    final theme =
-        Theme.of(context);
-
-    return Padding(
-      padding:
-          const EdgeInsets.only(
-        top: 12,
-      ),
+    return const Padding(
+      padding: EdgeInsets.only(top: 8),
       child: Row(
         children: [
-          const SizedBox(
-            width: 18,
-            height: 18,
-            child:
-                CircularProgressIndicator(
-              strokeWidth: 2,
-            ),
+          SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.goldPrimary),
           ),
-          const SizedBox(
-            width: 10,
-          ),
+          SizedBox(width: 8),
           Text(
             'Uploading photo...',
             style: TextStyle(
-              color:
-                  theme.colorScheme
-                      .onSurfaceVariant,
-              fontWeight:
-                  FontWeight.w500,
+              color: AppTheme.silverDark,
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -558,23 +599,15 @@ class _ImagePickerWidgetState
   }
 
   // ============================================================
-  // SUCCESS MESSAGE
+  // NOTIFICATION HELPERS
   // ============================================================
 
-  void _showSuccess(
-    String message,
-  ) {
+  void _showSuccess(String message) {
     if (!mounted) return;
     AppNotification.success(context, message);
   }
 
-  // ============================================================
-  // ERROR MESSAGE
-  // ============================================================
-
-  void _showError(
-    String message,
-  ) {
+  void _showError(String message) {
     if (!mounted) return;
     AppNotification.error(context, message);
   }
@@ -584,62 +617,37 @@ class _ImagePickerWidgetState
   // ============================================================
 
   @override
-  Widget build(
-    BuildContext context,
-  ) {
+  Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           widget.label,
           style: const TextStyle(
-            fontSize: 14,
-            fontWeight:
-                FontWeight.w600,
+            fontSize: 13.5,
+            fontWeight: FontWeight.bold,
+            color: AppTheme.darkNavy,
           ),
         ),
+        const SizedBox(height: 10),
 
-        const SizedBox(
-          height: 10,
+        // MAIN HORIZONTAL LAYOUT: PHOTO ON LEFT, BUTTONS ON RIGHT
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // LEFT SIDE: Image Preview
+            _buildImagePreview(),
+
+            const SizedBox(width: 12),
+
+            // RIGHT SIDE: Action Buttons in one horizontal row
+            Expanded(
+              child: _buildActionButtonsRow(),
+            ),
+          ],
         ),
-
-        _buildImagePreview(),
-
-        const SizedBox(
-          height: 12,
-        ),
-
-        _buildActionButtons(),
 
         _buildUploadStatus(),
-
-        if ((_uploadedUrl != null &&
-                _uploadedUrl!
-                    .trim()
-                    .isNotEmpty) ||
-            _localBytes != null) ...[
-          const SizedBox(
-            height: 10,
-          ),
-          Align(
-            alignment:
-                Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed:
-                  _isUploading
-                      ? null
-                      : _clearPhoto,
-              icon: const Icon(
-                Icons.delete_outline,
-              ),
-              label:
-                  const Text(
-                'Remove Photo',
-              ),
-            ),
-          ),
-        ],
       ],
     );
   }

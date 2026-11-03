@@ -8,7 +8,7 @@ class AppConstants {
   // ============================================================
 
   static const String appName =
-      'Jain Gold & Pawn Shop';
+      'Jain Jewelers';
 
   static const String appVersion = '1.0.0';
 

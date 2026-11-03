@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../config/constants.dart';
 import '../config/theme.dart';
+import 'app_logo.dart';
 import 'app_notification.dart';
 import '../providers/auth_provider.dart';
 import '../providers/customer_provider.dart';
@@ -560,23 +561,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                   ),
                   child: Row(
                     children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: AppTheme.goldPrimary,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Center(
-                          child: Text(
-                            '🕉️',
-                            style: TextStyle(
-                              fontSize: 24,
-                              height: 1.0,
-                            ),
-                          ),
-                        ),
-                      ),
+                      const AppLogo(size: 44),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -587,7 +572,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                               style: GoogleFonts.cinzel(
                                 color: AppTheme.goldPrimary,
                                 fontWeight: FontWeight.w900,
-                                fontSize: 13.0,
+                                fontSize: 13.5,
                                 letterSpacing: 0.8,
                               ),
                             ),
@@ -1261,20 +1246,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
           // SHOP BRANDING HEADER
           Row(
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: AppTheme.goldPrimary,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Center(
-                  child: Text(
-                    '🕉️',
-                    style: TextStyle(fontSize: 22, height: 1.0),
-                  ),
-                ),
-              ),
+              const AppLogo(size: 38),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

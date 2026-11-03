@@ -1,2392 +1,1172 @@
 // lib/screens/dashboard/dashboard_screen.dart
 
-
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-
 
 import '../../config/constants.dart';
 import '../../config/theme.dart';
-
-import '../../providers/dashboard_provider.dart';
-
-
 import '../../models/loan.dart';
-
 import '../../models/payment.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/dashboard_provider.dart';
+import '../../widgets/app_logo.dart';
 
 class DashboardScreen extends StatefulWidget {
-
-
   final Function(
-      int targetTab, {
-      Map<String,dynamic>? initialParams,
-      }) onNavigate;
+    int targetTab, {
+    Map<String, dynamic>? initialParams,
+  }) onNavigate;
 
   const DashboardScreen({
-
     super.key,
-
     required this.onNavigate,
-
   });
 
-
-
-
-
-
-
   @override
-  State<DashboardScreen> createState() =>
-
-      _DashboardScreenState();
-
-
-
+  State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-
-
-
-
-
-
-
-class _DashboardScreenState
-
-    extends State<DashboardScreen>{
-
-
-
-
-
+class _DashboardScreenState extends State<DashboardScreen> {
   static const double mobileBreakpoint = 600;
-
   static const double tabletBreakpoint = 1200;
 
+  String _selectedFilter = 'This Month';
 
-
-
-
-
-
-
-  bool isMobile(double width){
-
+  bool isMobile(double width) {
     return width < mobileBreakpoint;
-
   }
 
-
-
-
-
-  bool isTablet(double width){
-
-    return width >= mobileBreakpoint &&
-        width < tabletBreakpoint;
-
+  bool isTablet(double width) {
+    return width >= mobileBreakpoint && width < tabletBreakpoint;
   }
 
-
-
-
-
-  bool isDesktop(double width){
-
+  bool isDesktop(double width) {
     return width >= tabletBreakpoint;
-
   }
-
-
-
-
-
-
-
-
 
   @override
-  void initState(){
-
-
+  void initState() {
     super.initState();
 
-
-
-
-    WidgetsBinding.instance
-
-        .addPostFrameCallback((_) {
-
-
-
-      if(!mounted) return;
-
-
-
-      context
-
-          .read<DashboardProvider>()
-
-          .fetchSummary();
-
-
-
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<DashboardProvider>().fetchSummary();
     });
-
-
-
   }
 
-
-
-
-
-
-
-
-
   @override
-  Widget build(BuildContext context){
+  Widget build(BuildContext context) {
+    final dashboard = context.watch<DashboardProvider>();
+    final summary = dashboard.summary;
+    final width = MediaQuery.of(context).size.width;
 
-
-
-    final dashboard =
-
-    context.watch<DashboardProvider>();
-
-
-
-    final summary =
-
-    dashboard.summary;
-
-
-
-    final width =
-
-    MediaQuery.of(context).size.width;
-
-
-
-
-    final mobile =
-
-    isMobile(width);
-
-
-
-    final tablet =
-
-    isTablet(width);
-
-
-
-    final desktop =
-
-    isDesktop(width);
-
-
-
-
-
-
-
+    final mobile = isMobile(width);
+    final tablet = isTablet(width);
+    final desktop = isDesktop(width);
 
     return Scaffold(
-
-
-
-
-      backgroundColor:
-
-      AppTheme.backgroundLight,
-
-
-
-
-
-
-
-      body:
-
-      RefreshIndicator(
-
-
-
-        color:
-
-        AppTheme.goldPrimary,
-
-
-
-        onRefresh:
-
-            ()=> dashboard.fetchSummary(),
-
-
-
-
-
-        child:
-
-        SingleChildScrollView(
-
-
-
-          physics:
-
-          const AlwaysScrollableScrollPhysics(),
-
-
-
-
-
-          padding:
-
-          EdgeInsets.all(
-
-              mobile ? 10 :
-
-              tablet ? 14 :
-
-              20
-
-          ),
-
-
-
-
-
-          child:
-
-          Column(
-
-
-
-            crossAxisAlignment:
-
-            CrossAxisAlignment.start,
-
-
-
-
-
-            children:[
-
-
-
-
-
-              _buildPremiumHeader(
-
-                mobile,
-
-              ),
-
-
-
-
-
-
-
-              SizedBox(
-
-                height:
-
-                mobile ? 12 : 20,
-
-              ),
-
-
-
-
-
-
-
-              _buildSectionTitle(
-
-                "BUSINESS OVERVIEW",
-
-              ),
-
-
-
-
-
-
-              const SizedBox(
-
-                height:10,
-
-              ),
-
-
-
-
-
-
-
-              _buildKpiSection(
-
-                summary,
-
-                mobile,
-
-                tablet,
-
-                desktop,
-
-              ),
-
-
-
-
-
-
-
-              SizedBox(
-
-                height:
-
-                mobile ? 14 : 22,
-
-              ),
-
-
-
-
-
-
-
-              _buildSectionTitle(
-
-                "QUICK OPERATIONS",
-
-              ),
-
-
-
-
-
-
-
-              const SizedBox(
-
-                height:10,
-
-              ),
-
-
-
-
-
-
-
-
-              _buildQuickActions(
-
-                mobile,
-
-              ),
-
-
-
-
-
-
-
-              SizedBox(
-
-                height:
-
-                mobile ? 14 : 22,
-
-              ),
-
-
-
-
-
-
-
-              _buildSectionTitle(
-
-                "RECENT ACTIVITY",
-
-              ),
-
-
-
-
-
-
-
-              const SizedBox(
-
-                height:10,
-
-              ),
-
-
-
-
-
-
-
-              _buildRecentActivity(
-
-                context,
-
-                summary,
-
-                mobile,
-
-                tablet,
-
-                desktop,
-
-              ),
-
-
-
-
-
-            ],
-
-
-
-          ),
-
-
-
+      backgroundColor: AppTheme.backgroundLight,
+      body: RefreshIndicator(
+        color: AppTheme.goldPrimary,
+        onRefresh: () => dashboard.fetchSummary(),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.all(mobile ? 10 : (tablet ? 14 : 20)),
+          child: mobile
+              ? _buildMobileDashboard(context, dashboard, summary)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildPremiumHeader(mobile),
+                    const SizedBox(height: 20),
+                    _buildSectionTitle("BUSINESS OVERVIEW"),
+                    const SizedBox(height: 10),
+                    _buildKpiSection(summary, mobile, tablet, desktop),
+                    const SizedBox(height: 22),
+                    _buildSectionTitle("QUICK OPERATIONS"),
+                    const SizedBox(height: 10),
+                    _buildQuickActions(mobile),
+                    const SizedBox(height: 22),
+                    _buildSectionTitle("RECENT ACTIVITY"),
+                    const SizedBox(height: 10),
+                    _buildRecentActivity(context, summary, mobile, tablet, desktop),
+                    const SizedBox(height: 40),
+                  ],
+                ),
         ),
-
-
-
       ),
-
-
-
     );
-
-
-
   }
 
   // ============================================================
-// PREMIUM HEADER
-// ============================================================
-
-
-Widget _buildPremiumHeader(
-
-    bool mobile,
-
-){
-
-
-
-  return Container(
-
-
-
-    width:
-
-    double.infinity,
-
-
-
-    padding:
-
-    EdgeInsets.all(
-
-      mobile ? 14 : 20,
-
-    ),
-
-
-
-
-
-    decoration:
-
-    BoxDecoration(
-
-
-
-      gradient:
-
-      AppTheme.darkNavyGradient,
-
-
-
-      borderRadius:
-
-      BorderRadius.circular(18),
-
-
-
-
-
-      border:
-
-      Border.all(
-
-
-
-        color:
-
-        AppTheme.goldPrimary
-
-            .withValues(alpha: 0.5),
-
-
-
-        width:
-
-        1.2,
-
-
-
-      ),
-
-
-
-      boxShadow:[
-
-
-
-        BoxShadow(
-
-
-
-          color:
-
-          Colors.black.withValues(alpha: 0.25),
-
-
-
-          blurRadius:
-
-          12,
-
-
-
-          offset:
-
-          const Offset(0,6),
-
-
-
-        )
-
-
-
+  // MOBILE DASHBOARD REDESIGN
+  // ============================================================
+
+  Widget _buildMobileDashboard(BuildContext context, DashboardProvider dashboard, dynamic summary) {
+    if (dashboard.isLoading && summary.totalCustomers == 0 && summary.totalGivenLoan == 0) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 80),
+        child: Center(
+          child: CircularProgressIndicator(color: AppTheme.goldPrimary),
+        ),
+      );
+    }
+
+    if (dashboard.errorMessage != null && summary.totalCustomers == 0) {
+      return Container(
+        padding: const EdgeInsets.all(24),
+        margin: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppTheme.statusDanger.withValues(alpha: 0.5)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline_rounded, color: AppTheme.statusDanger, size: 48),
+            const SizedBox(height: 12),
+            const Text(
+              'Unable to Load Dashboard Data',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.darkNavy,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              dashboard.errorMessage!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: AppTheme.silverDark),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: () => dashboard.fetchSummary(),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.goldPrimary,
+                foregroundColor: AppTheme.darkNavy,
+              ),
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('RETRY', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 1. MOBILE WELCOME BANNER
+        _buildMobileWelcomeBanner(context),
+        const SizedBox(height: 14),
+
+        // 2. QUICK SHORTCUTS (4 EQUAL CARDS)
+        _buildMobileQuickShortcuts(),
+        const SizedBox(height: 16),
+
+        // 3. BUSINESS OVERVIEW WITH FILTER DROPDOWN
+        _buildMobileBusinessOverviewHeader(),
+        const SizedBox(height: 10),
+        _buildMobileKpiGrid(summary),
+        const SizedBox(height: 18),
+
+        // 4. QUICK STATS
+        _buildSectionTitle("Quick Stats"),
+        const SizedBox(height: 10),
+        _buildMobileQuickStats(summary),
+        const SizedBox(height: 18),
+
+        // 5. RECENT ACTIVITY
+        _buildSectionTitle("Recent Activity"),
+        const SizedBox(height: 10),
+        _buildRecentActivity(context, summary, true, false, false),
+
+        // CLEARANCE FOR FIXED BOTTOM NAV BAR
+        const SizedBox(height: 80),
       ],
+    );
+  }
 
+  // ============================================================
+  // MOBILE WELCOME BANNER
+  // ============================================================
 
+  Widget _buildMobileWelcomeBanner(BuildContext context) {
+    final authUser = context.watch<AuthProvider>().currentUser;
+    final String userName = ((authUser?['full_name']?.toString().trim().isNotEmpty == true)
+        ? authUser!['full_name'].toString().trim()
+        : ((authUser?['username']?.toString().trim().isNotEmpty == true)
+            ? authUser!['username'].toString().trim()
+            : 'ADMIN')).toUpperCase();
 
-    ),
+    final istNow = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+    final String currentDate = DateFormat('dd MMM yyyy, EEEE').format(istNow);
 
-
-
-
-
-    child:
-
-    Row(
-
-
-
-      children:[
-
-
-
-
-
-        Container(
-          width: 52,
-          height: 52,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppTheme.goldPrimary.withValues(alpha: 0.18),
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: AppTheme.goldPrimary,
-              width: 1.5,
-            ),
-          ),
-          child: const Text(
-            'ॐ',
-            style: TextStyle(
-              color: AppTheme.goldPrimary,
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              height: 1.0,
-            ),
-          ),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            Color(0xFF1E0A2A),
+            Color(0xFF0C101B),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
-
-
-
-
-
-
-        const SizedBox(
-
-          width:14,
-
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: AppTheme.goldPrimary.withValues(alpha: 0.5),
+          width: 1.2,
         ),
-
-
-
-
-
-
-
-        Expanded(
-
-
-
-          child:
-
-          Column(
-
-
-
-            crossAxisAlignment:
-
-            CrossAxisAlignment.start,
-
-
-
-            children:[
-
-
-
-
-
-              Text(
-
-                "JAIN GOLD & PAWN SHOP",
-
-                style:
-
-                GoogleFonts.cinzel(
-
-                  color:
-
-                  AppTheme.goldPrimary,
-
-                  fontSize:
-
-                  mobile ? 18 : 22,
-
-                  fontWeight:
-
-                  FontWeight.w900,
-
-                  letterSpacing: 0.8,
-
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.25),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Text(
+                      'Welcome, ',
+                      style: GoogleFonts.plusJakartaSans(
+                        color: Colors.white70,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Flexible(
+                      child: Text(
+                        userName,
+                        style: GoogleFonts.plusJakartaSans(
+                          color: AppTheme.goldPrimary,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.5,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
-
               ),
-
-
-
-
-
-
-              const SizedBox(
-
-                height:4,
-
-              ),
-
-
-
-
-
-              Text(
-
-
-
-                "Gold & Silver Pawn Loan Management System",
-
-
-
-                style:
-
-                TextStyle(
-
-
-
-                  color:
-
-                  Colors.white70,
-
-
-
-                  fontSize:
-
-                  mobile ? 11 : 13,
-
-
-
-                ),
-
-
-
-              ),
-
-
-
-
-
-
-              const SizedBox(
-
-                height:8,
-
-              ),
-
-
-
-
-
-
-
               Container(
-
-
-
-                padding:
-
-                const EdgeInsets.symmetric(
-
-
-
-                  horizontal:10,
-
-                  vertical:5,
-
-
-
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF10B981),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-
-
-
-
-
-                decoration:
-
-                BoxDecoration(
-
-
-
-                  color:
-
-                  Colors.green.shade700,
-
-
-
-                  borderRadius:
-
-                  BorderRadius.circular(20),
-
-
-
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircleAvatar(radius: 3, backgroundColor: Colors.white),
+                    SizedBox(width: 4),
+                    Text(
+                      'Database Connected',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
                 ),
-
-
-
-
-
-                child:
-
-                const Text(
-
-
-
-                  "● Database Connected",
-
-
-
-                  style:
-
-                  TextStyle(
-
-
-
-                    color:
-
-                    Colors.white,
-
-
-
-                    fontSize:
-
-                    10,
-
-
-
-                    fontWeight:
-
-                    FontWeight.bold,
-
-
-
-                  ),
-
-
-
-                ),
-
-
-
               ),
-
-
-
-
-
             ],
-
-
-
           ),
-
-
-
-        ),
-
-
-
-
-
-      ],
-
-
-
-    ),
-
-
-
-  );
-
-
-
-}
-
-
-
-
-
-
-
-
-
-
-// ============================================================
-// SECTION TITLE
-// ============================================================
-
-
-Widget _buildSectionTitle(
-
-    String title
-
-){
-
-
-
-  return Row(
-
-
-
-    children:[
-
-
-
-
-
-      Container(
-
-
-
-        width:
-
-        5,
-
-
-
-        height:
-
-        22,
-
-
-
-        decoration:
-
-        BoxDecoration(
-
-
-
-          color:
-
-          AppTheme.goldPrimary,
-
-
-
-          borderRadius:
-
-          BorderRadius.circular(10),
-
-
-
-        ),
-
-
-
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Icon(
+                Icons.calendar_today_outlined,
+                size: 13,
+                color: Color(0xFF94A3B8),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                currentDate,
+                style: const TextStyle(
+                  color: Color(0xFFCBD5E1),
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
-
-
-
-
-
-      const SizedBox(
-
-        width:8,
-
-      ),
-
-
-
-
-
-      Text(
-
-
-
-        title,
-
-
-
-        style:
-
-        GoogleFonts.plusJakartaSans(
-
-
-
-          color:
-
-          AppTheme.darkNavy,
-
-
-
-          fontSize:
-
-          14,
-
-
-
-          fontWeight:
-
-          FontWeight.w800,
-
-
-
-        ),
-
-
-
-      ),
-
-
-
-
-
-    ],
-
-
-
-  );
-
-
-
-}
-
-// ============================================================
-// KPI SECTION
-// ============================================================
-
-
-Widget _buildKpiSection(
-
-    dynamic summary,
-
-    bool mobile,
-
-    bool tablet,
-
-    bool desktop,
-
-){
-
-
-
-  int columns;
-
-
-
-  if(mobile){
-
-    columns = 2;
-
+    );
   }
 
-  else if(tablet){
+  // ============================================================
+  // MOBILE QUICK SHORTCUTS (4 EQUAL CARDS)
+  // ============================================================
 
-    columns = 3;
-
-  }
-
-  else{
-
-    columns = 5;
-
-  }
-
-
-
-
-
-
-
-  return GridView.count(
-
-
-
-    shrinkWrap:true,
-
-
-
-    physics:
-
-    const NeverScrollableScrollPhysics(),
-
-
-
-    crossAxisCount:
-
-    columns,
-
-
-
-    crossAxisSpacing:
-
-    mobile ? 8 : 12,
-
-
-
-    mainAxisSpacing:
-
-    mobile ? 8 : 12,
-
-
-
-    childAspectRatio:
-
-    mobile ? 1.15 : 1.35,
-
-
-
-
-
-
-
-    children:[
-
-      _DashboardCard(
-        title:"CUSTOMERS",
-        value: summary.totalCustomers.toString(),
-        subtitle:"Registered",
-        icon: Icons.people,
-        onTap: () => widget.onNavigate(1),
+  Widget _buildMobileQuickShortcuts() {
+    final shortcuts = [
+      _MobileShortcut(
+        label: 'New\nCustomer',
+        icon: Icons.person_add_alt_1_rounded,
+        color: const Color(0xFF7C3AED),
+        onTap: () => widget.onNavigate(1, initialParams: {'action': 'new_customer'}),
       ),
-
-      _DashboardCard(
-        title:"GOLD ITEMS",
-        value: summary.totalGoldItems.toString(),
-        subtitle: AppConstants.formatWeight(summary.totalGoldWeight),
-        icon: Icons.diamond,
-        onTap: () => widget.onNavigate(4),
+      _MobileShortcut(
+        label: 'New\nLoan',
+        icon: Icons.view_agenda_rounded,
+        color: AppTheme.goldDark,
+        onTap: () => widget.onNavigate(2, initialParams: {'action': 'new_loan'}),
       ),
-
-      _DashboardCard(
-        title:"TOTAL LOAN",
-        value: AppConstants.formatCurrency(summary.totalGivenLoan),
-        subtitle:"Principal",
-        icon: Icons.account_balance_wallet,
-        onTap: () => widget.onNavigate(2),
+      _MobileShortcut(
+        label: 'Receive\nPayment',
+        icon: Icons.payments_rounded,
+        color: const Color(0xFF059669),
+        onTap: () => widget.onNavigate(3, initialParams: {'action': 'new_payment'}),
       ),
-
-      _DashboardCard(
-        title:"OUTSTANDING",
-        value: AppConstants.formatCurrency(summary.totalOutstanding),
-        subtitle:"Active Balance",
-        icon: Icons.warning,
-        onTap: () => widget.onNavigate(2),
+      _MobileShortcut(
+        label: 'Print\nReceipt',
+        icon: Icons.print_rounded,
+        color: const Color(0xFF0284C7),
+        onTap: () => widget.onNavigate(6),
       ),
-
-      _DashboardCard(
-        title:"COLLECTION",
-        value: AppConstants.formatCurrency(summary.totalCollection),
-        subtitle:"Received",
-        icon: Icons.payments,
-        onTap: () => widget.onNavigate(3),
-      ),
-
-      _DashboardCard(
-        title:"PARTIAL",
-        value: AppConstants.formatCurrency(summary.totalPartial),
-        subtitle: "${summary.totalPartialCount} Payments",
-        icon: Icons.pie_chart,
-        onTap: () => widget.onNavigate(3),
-      ),
-
-      _DashboardCard(
-        title:"TODAY LOANS",
-        value: summary.todayGivenLoanCount.toString(),
-        subtitle:"Created Today",
-        icon: Icons.today,
-        onTap: () => widget.onNavigate(2),
-      ),
-
-      _DashboardCard(
-        title:"CLOSED",
-        value: summary.totalClosedLoans.toString(),
-        subtitle:"Settled",
-        icon: Icons.check_circle,
-        onTap: () => widget.onNavigate(2),
-      ),
-
-      _DashboardCard(
-        title:"RELEASE",
-        value: summary.totalReleases.toString(),
-        subtitle:"Gold Released",
-        icon: Icons.lock_open,
-        onTap: () => widget.onNavigate(5),
-      ),
-
-    ],
-
-  );
-
-
-
-}
-
-
-
-
-
-
-
-
-
-
-
-
-// ============================================================
-// QUICK ACTIONS
-// ============================================================
-
-
-Widget _buildQuickActions(
-
-    bool mobile,
-
-){
-
-
-
-  final actions = [
-
-
-
-    _QuickAction(
-
-      "New Customer",
-
-      Icons.person_add,
-
-      true,
-
-      () => widget.onNavigate(
-
-        1,
-
-        initialParams:{
-
-          "action":"new_customer"
-
-        },
-
-      ),
-
-    ),
-
-
-
-
-    _QuickAction(
-
-      "Existing Customer",
-
-      Icons.person_search,
-
-      false,
-
-      () => widget.onNavigate(1),
-
-    ),
-
-
-
-
-
-
-    _QuickAction(
-
-      "New Pawn Loan",
-
-      Icons.add_circle,
-
-      true,
-
-      () => widget.onNavigate(
-
-        2,
-
-        initialParams:{
-
-          "action":"new_loan"
-
-        },
-
-      ),
-
-    ),
-
-
-
-
-
-
-
-    _QuickAction(
-
-      "Additional Loan",
-
-      Icons.add_card,
-
-      false,
-
-      () => widget.onNavigate(
-
-        2,
-
-        initialParams:{
-
-          "action":"additional_loan"
-
-        },
-
-      ),
-
-    ),
-
-
-
-
-
-
-
-    _QuickAction(
-
-      "Payment",
-
-      Icons.payments,
-
-      true,
-
-      () => widget.onNavigate(
-
-        3,
-
-        initialParams:{
-
-          "action":"new_payment"
-
-        },
-
-      ),
-
-    ),
-
-
-
-
-
-
-
-    _QuickAction(
-
-      "Partial Payment",
-
-      Icons.pie_chart,
-
-      false,
-
-      () => widget.onNavigate(
-
-        3,
-
-        initialParams:{
-
-          "action":"new_payment"
-
-        },
-
-      ),
-
-    ),
-
-
-
-
-
-
-
-    _QuickAction(
-
-      "Close Loan",
-
-      Icons.lock,
-
-      false,
-
-      () => widget.onNavigate(
-
-        2,
-
-        initialParams:{
-
-          "action":"close_loan"
-
-        },
-
-      ),
-
-    ),
-
-
-
-
-
-
-
-    _QuickAction(
-
-      "Receipts",
-
-      Icons.receipt_long,
-
-      false,
-
-      () => widget.onNavigate(6),
-
-    ),
-
-
-
-
-
-  ];
-
-
-
-
-
-
-
-
-
-  return Container(
-
-
-
-    padding:
-
-    const EdgeInsets.all(14),
-
-
-
-
-
-    decoration:
-
-    BoxDecoration(
-
-
-
-      color:
-
-      Colors.white,
-
-
-
-      borderRadius:
-
-      BorderRadius.circular(18),
-
-
-
-
-
-      border:
-
-      Border.all(
-
-        color:
-
-        AppTheme.silverBorder,
-
-      ),
-
-
-
-    ),
-
-
-
-
-
-
-
-    child:
-
-    LayoutBuilder(
-
-
-
-      builder:
-
-          (context,constraints){
-
-
-
-
-
-        int columns;
-
-
-
-
-
-        if(constraints.maxWidth < 450){
-
-          columns=2;
-
-        }
-
-        else if(constraints.maxWidth < 800){
-
-          columns=3;
-
-        }
-
-        else{
-
-          columns=5;
-
-        }
-
-
-
-
-
-
-
-        return Wrap(
-
-
-
-          spacing:
-
-          10,
-
-
-
-          runSpacing:
-
-          10,
-
-
-
-          children:
-
-          actions.map((action){
-
-
-
-
-
-            final width = math.max(
-              80.0,
-              (constraints.maxWidth - ((columns - 1) * 10)) / columns,
-            );
-
-
-
-
-
-
-
-            return SizedBox(
-
-
-
-              width:
-
-              width,
-
-
-
-              child:
-
-              _QuickActionButton(action: action),
-
-
-
-            );
-
-
-
-
-
-          }).toList(),
-
-
-
-        );
-
-
-
-
-
-      },
-
-
-
-    ),
-
-
-
-  );
-
-
-
-}
-
-// ============================================================
-// RECENT ACTIVITY
-// ============================================================
-
-
-Widget _buildRecentActivity(
-
-    BuildContext context,
-
-    dynamic summary,
-
-    bool mobile,
-
-    bool tablet,
-
-    bool desktop,
-
-){
-
-
-
-  if(desktop){
-
+    ];
 
     return Row(
-
-
-      children:[
-
-
-
-        Expanded(
-
-          child:
-
-          _activityCard(
-
-            "RECENT LOANS",
-
-            Icons.account_balance,
-
-            _loanActivity(summary.recentLoans),
-
+      children: shortcuts.map((sc) {
+        return Expanded(
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            child: Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              elevation: 1,
+              shadowColor: Colors.black12,
+              child: InkWell(
+                onTap: sc.onTap,
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppTheme.silverBorder),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: sc.color.withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(sc.icon, color: sc.color, size: 20),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        sc.label,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.darkNavy,
+                          height: 1.15,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-
-        ),
-
-
-
-
-        const SizedBox(width:15),
-
-
-
-
-
-
-        Expanded(
-
-          child:
-
-          _activityCard(
-
-            "RECENT PAYMENTS",
-
-            Icons.payments,
-
-            _paymentActivity(summary.recentPayments),
-
-          ),
-
-        ),
-
-
-
-
-
-
-      ],
-
-
-
+        );
+      }).toList(),
     );
-
-
-
   }
 
-
-
-
-
-
-  return Column(
-
-
-
-    children:[
-
-
-
-      _activityCard(
-
-        "RECENT LOANS",
-
-        Icons.account_balance,
-
-        _loanActivity(summary.recentLoans),
-
-      ),
-
-
-
-      const SizedBox(height:15),
-
-
-
-
-      _activityCard(
-
-        "RECENT PAYMENTS",
-
-        Icons.payments,
-
-        _paymentActivity(summary.recentPayments),
-
-      ),
-
-
-
-    ],
-
-
-
-  );
-
-
-
-}
-
-
-
-
-
-
-
-
-
-
-
-// ============================================================
-// ACTIVITY CARD
-// ============================================================
-
-
-Widget _activityCard(
-
-    String title,
-
-    IconData icon,
-
-    Widget child,
-
-){
-
-
-
-  return Container(
-
-
-
-    padding:
-
-    const EdgeInsets.all(15),
-
-
-
-
-
-    decoration:
-
-    BoxDecoration(
-
-
-
-      color:
-
-      Colors.white,
-
-
-
-      borderRadius:
-
-      BorderRadius.circular(18),
-
-
-
-
-
-      border:
-
-      Border.all(
-
-        color:
-
-        AppTheme.silverBorder,
-
-      ),
-
-
-
-    ),
-
-
-
-
-
-    child:
-
-    Column(
-
-
-
-      crossAxisAlignment:
-
-      CrossAxisAlignment.start,
-
-
-
-      children:[
-
-
-
-
-
+  // ============================================================
+  // BUSINESS OVERVIEW HEADER WITH FILTER DROPDOWN
+  // ============================================================
+
+  Widget _buildMobileBusinessOverviewHeader() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
         Row(
-
-
-
-          children:[
-
-
-
-            Icon(
-
-              icon,
-
-              color:
-
-              AppTheme.goldDark,
-
+          children: [
+            Container(
+              width: 5,
+              height: 20,
+              decoration: BoxDecoration(
+                color: AppTheme.goldPrimary,
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
-
-
-
-
-            const SizedBox(width:8),
-
-
-
-
-
+            const SizedBox(width: 8),
             Text(
-
-
-
-              title,
-
-
-
-              style:
-
-              const TextStyle(
-
-
-
-                fontWeight:
-
-                FontWeight.bold,
-
-
-
-                fontSize:
-
-                14,
-
-
-
+              'Business Overview',
+              style: GoogleFonts.plusJakartaSans(
+                color: AppTheme.darkNavy,
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
               ),
-
-
-
             ),
-
-
-
           ],
-
-
-
         ),
-
-
-
-
-
-        const Divider(),
-
-
-
-
-
-        child,
-
-
-
-
-
-      ],
-
-
-
-    ),
-
-
-
-  );
-
-
-
-}
-
-
-
-
-
-
-
-
-
-
-
-
-// ============================================================
-// LOAN ACTIVITY
-// ============================================================
-
-
-Widget _loanActivity(
-
-    List<Loan> loans
-
-){
-
-
-
-  if(loans.isEmpty){
-
-
-
-    return const Text(
-
-      "No recent loans",
-
-    );
-
-
-
-  }
-
-
-
-
-
-
-  return Column(
-
-
-
-    children:
-
-    loans.map((loan){
-
-
-
-      return _activityRow(
-
-
-
-        loan.loanNo,
-
-
-
-        AppConstants.formatCurrency(
-
-          loan.principalAmount,
-
-        ),
-
-
-
-        loan.status,
-
-
-
-      );
-
-
-
-    }).toList(),
-
-
-
-  );
-
-
-
-}
-
-
-
-
-
-
-
-
-
-
-
-// ============================================================
-// PAYMENT ACTIVITY
-// ============================================================
-
-
-Widget _paymentActivity(
-
-    List<Payment> payments
-
-){
-
-
-
-  if(payments.isEmpty){
-
-
-
-    return const Text(
-
-      "No recent payments",
-
-    );
-
-
-
-  }
-
-
-
-
-
-
-  return Column(
-
-
-
-    children:
-
-    payments.map((payment){
-
-
-
-      return _activityRow(
-
-
-
-        payment.receiptNo,
-
-
-
-        AppConstants.formatCurrency(
-
-          payment.amount,
-
-        ),
-
-
-
-        "Paid",
-
-
-
-      );
-
-
-
-    }).toList(),
-
-
-
-  );
-
-
-
-}
-
-
-
-
-
-
-
-
-
-
-
-// ============================================================
-// ACTIVITY ROW
-// ============================================================
-
-
-Widget _activityRow(
-
-
-
-    String title,
-
-    String amount,
-
-    String status,
-
-
-
-){
-
-
-
-  return Container(
-
-
-
-    margin:
-
-    const EdgeInsets.only(
-
-      bottom:10,
-
-    ),
-
-
-
-
-
-    padding:
-
-    const EdgeInsets.all(10),
-
-
-
-
-
-
-    decoration:
-
-    BoxDecoration(
-
-
-
-      color:
-
-      const Color(0xffF8F8F8),
-
-
-
-      borderRadius:
-
-      BorderRadius.circular(12),
-
-
-
-    ),
-
-
-
-
-
-    child:
-
-    Row(
-
-
-
-      children:[
-
-
-
-        Expanded(
-
-
-
-          child:
-
-          Column(
-
-
-
-            crossAxisAlignment:
-
-            CrossAxisAlignment.start,
-
-
-
-            children:[
-
-
-
-              Text(
-
-
-
-                title,
-
-
-
-                style:
-
-                const TextStyle(
-
-
-
-                  fontWeight:
-
-                  FontWeight.bold,
-
-
-
-                ),
-
-
-
-              ),
-
-
-
-
-
-              Text(
-
-
-
-                status,
-
-
-
-                style:
-
-                const TextStyle(
-
-
-
-                  fontSize:
-
-                  11,
-
-
-
-                  color:
-
-                  Colors.black54,
-
-
-
-                ),
-
-
-
-              ),
-
-
-
-            ],
-
-
-
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppTheme.silverBorder),
           ),
-
-
-
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: _selectedFilter,
+              isDense: true,
+              icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: AppTheme.darkNavy),
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.darkNavy,
+              ),
+              items: const [
+                DropdownMenuItem(value: 'This Month', child: Text('This Month')),
+                DropdownMenuItem(value: 'Today', child: Text('Today')),
+                DropdownMenuItem(value: 'All Time', child: Text('All Time')),
+              ],
+              onChanged: (val) {
+                if (val != null) {
+                  setState(() => _selectedFilter = val);
+                }
+              },
+            ),
+          ),
         ),
+      ],
+    );
+  }
 
+  // ============================================================
+  // MOBILE KPI GRID (2-COLUMN RESPONSIVE GRID)
+  // ============================================================
 
+  Widget _buildMobileKpiGrid(dynamic summary) {
+    return GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisCount: 2,
+      crossAxisSpacing: 10,
+      mainAxisSpacing: 10,
+      childAspectRatio: 1.25,
+      children: [
+        _DashboardCard(
+          title: "Customers",
+          value: summary.totalCustomers.toString(),
+          subtitle: "Registered",
+          icon: Icons.people_alt_rounded,
+          iconColor: const Color(0xFF2563EB),
+          borderColor: const Color(0xFF3B82F6),
+          onTap: () => widget.onNavigate(1),
+        ),
+        _DashboardCard(
+          title: "Gold Items",
+          value: summary.totalGoldItems.toString(),
+          subtitle: AppConstants.formatWeight(summary.totalGoldWeight),
+          icon: Icons.diamond_outlined,
+          iconColor: AppTheme.goldDark,
+          borderColor: AppTheme.goldPrimary,
+          onTap: () => widget.onNavigate(4),
+        ),
+        _DashboardCard(
+          title: "Total Loan",
+          value: AppConstants.formatCurrency(summary.totalGivenLoan),
+          subtitle: "Principal",
+          icon: Icons.account_balance_wallet_outlined,
+          iconColor: const Color(0xFF059669),
+          borderColor: const Color(0xFF10B981),
+          onTap: () => widget.onNavigate(2),
+        ),
+        _DashboardCard(
+          title: "Outstanding",
+          value: AppConstants.formatCurrency(summary.totalOutstanding),
+          subtitle: "Active Balance",
+          icon: Icons.warning_amber_rounded,
+          iconColor: const Color(0xFFDC2626),
+          borderColor: const Color(0xFFEF4444),
+          onTap: () => widget.onNavigate(2),
+        ),
+        _DashboardCard(
+          title: "Collection",
+          value: AppConstants.formatCurrency(summary.totalCollection),
+          subtitle: "Received",
+          icon: Icons.payments_outlined,
+          iconColor: const Color(0xFF4F46E5),
+          borderColor: const Color(0xFF6366F1),
+          onTap: () => widget.onNavigate(3),
+        ),
+        _DashboardCard(
+          title: "Partial",
+          value: AppConstants.formatCurrency(summary.totalPartial),
+          subtitle: "${summary.totalPartialCount} Payments",
+          icon: Icons.pie_chart_outline_rounded,
+          iconColor: const Color(0xFF0891B2),
+          borderColor: const Color(0xFF06B6D4),
+          onTap: () => widget.onNavigate(3),
+        ),
+      ],
+    );
+  }
 
+  // ============================================================
+  // MOBILE QUICK STATISTICS
+  // ============================================================
 
+  Widget _buildMobileQuickStats(dynamic summary) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.silverBorder),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _quickStatItem(
+            label: 'Today Loans',
+            value: summary.todayGivenLoanCount.toString().padLeft(2, '0'),
+            icon: Icons.trending_up_rounded,
+            iconColor: const Color(0xFF10B981),
+          ),
+          Container(width: 1, height: 38, color: AppTheme.silverBorder),
+          _quickStatItem(
+            label: 'Today Collection',
+            value: AppConstants.formatCurrency(summary.totalCollection),
+            icon: Icons.arrow_downward_rounded,
+            iconColor: const Color(0xFF2563EB),
+          ),
+          Container(width: 1, height: 38, color: AppTheme.silverBorder),
+          _quickStatItem(
+            label: 'Releases',
+            value: summary.totalReleases.toString().padLeft(2, '0'),
+            icon: Icons.layers_outlined,
+            iconColor: const Color(0xFF7C3AED),
+          ),
+          Container(width: 1, height: 38, color: AppTheme.silverBorder),
+          _quickStatItem(
+            label: 'Closed',
+            value: summary.totalClosedLoans.toString().padLeft(2, '0'),
+            icon: Icons.check_circle_rounded,
+            iconColor: const Color(0xFFEF4444),
+          ),
+        ],
+      ),
+    );
+  }
 
+  Widget _quickStatItem({
+    required String label,
+    required String value,
+    required IconData icon,
+    required Color iconColor,
+  }) {
+    return Expanded(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: iconColor),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.darkNavy,
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 9.5,
+              color: AppTheme.silverDark,
+              fontWeight: FontWeight.w600,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================
+  // PREMIUM HEADER (DESKTOP & TABLET)
+  // ============================================================
+
+  Widget _buildPremiumHeader(bool mobile) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(mobile ? 14 : 20),
+      decoration: BoxDecoration(
+        gradient: AppTheme.darkNavyGradient,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: AppTheme.goldPrimary.withValues(alpha: 0.5),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.25),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          )
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            alignment: Alignment.center,
+            child: const AppLogo(size: 52),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "JAIN JEWELERS",
+                  style: GoogleFonts.cinzel(
+                    color: AppTheme.goldPrimary,
+                    fontSize: mobile ? 18 : 22,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  "Gold & Silver Pawn Loan Management System",
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: mobile ? 11 : 13,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.green.shade700,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Text(
+                    "● Database Connected",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================
+  // SECTION TITLE
+  // ============================================================
+
+  Widget _buildSectionTitle(String title) {
+    return Row(
+      children: [
+        Container(
+          width: 5,
+          height: 20,
+          decoration: BoxDecoration(
+            color: AppTheme.goldPrimary,
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+        const SizedBox(width: 8),
         Text(
-
-
-
-          amount,
-
-
-
-          style:
-
-          const TextStyle(
-
-
-
-            fontWeight:
-
-            FontWeight.bold,
-
-
-
-            color:
-
-            Color(0xffB8860B),
-
-
-
+          title,
+          style: GoogleFonts.plusJakartaSans(
+            color: AppTheme.darkNavy,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.5,
           ),
-
-
-
         ),
-
-
-
-
-
       ],
+    );
+  }
 
+  // ============================================================
+  // KPI SECTION (DESKTOP & TABLET)
+  // ============================================================
 
+  Widget _buildKpiSection(
+    dynamic summary,
+    bool mobile,
+    bool tablet,
+    bool desktop,
+  ) {
+    int columns;
+    if (mobile) {
+      columns = 2;
+    } else if (tablet) {
+      columns = 3;
+    } else {
+      columns = 5;
+    }
 
-    ),
+    return GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisCount: columns,
+      crossAxisSpacing: mobile ? 8 : 12,
+      mainAxisSpacing: mobile ? 8 : 12,
+      childAspectRatio: mobile ? 1.15 : 1.40,
+      children: [
+        _DashboardCard(
+          title: "CUSTOMERS",
+          value: summary.totalCustomers.toString(),
+          subtitle: "Registered",
+          icon: Icons.people,
+          iconColor: const Color(0xFF2563EB),
+          borderColor: const Color(0xFF3B82F6),
+          onTap: () => widget.onNavigate(1),
+        ),
+        _DashboardCard(
+          title: "GOLD ITEMS",
+          value: summary.totalGoldItems.toString(),
+          subtitle: AppConstants.formatWeight(summary.totalGoldWeight),
+          icon: Icons.diamond,
+          iconColor: AppTheme.goldDark,
+          borderColor: AppTheme.goldPrimary,
+          onTap: () => widget.onNavigate(4),
+        ),
+        _DashboardCard(
+          title: "TOTAL LOAN",
+          value: AppConstants.formatCurrency(summary.totalGivenLoan),
+          subtitle: "Principal",
+          icon: Icons.account_balance_wallet,
+          iconColor: const Color(0xFF059669),
+          borderColor: const Color(0xFF10B981),
+          onTap: () => widget.onNavigate(2),
+        ),
+        _DashboardCard(
+          title: "OUTSTANDING",
+          value: AppConstants.formatCurrency(summary.totalOutstanding),
+          subtitle: "Active Balance",
+          icon: Icons.warning,
+          iconColor: const Color(0xFFDC2626),
+          borderColor: const Color(0xFFEF4444),
+          onTap: () => widget.onNavigate(2),
+        ),
+        _DashboardCard(
+          title: "COLLECTION",
+          value: AppConstants.formatCurrency(summary.totalCollection),
+          subtitle: "Received",
+          icon: Icons.payments,
+          iconColor: const Color(0xFF4F46E5),
+          borderColor: const Color(0xFF6366F1),
+          onTap: () => widget.onNavigate(3),
+        ),
+        _DashboardCard(
+          title: "PARTIAL",
+          value: AppConstants.formatCurrency(summary.totalPartial),
+          subtitle: "${summary.totalPartialCount} Payments",
+          icon: Icons.pie_chart,
+          iconColor: const Color(0xFF0891B2),
+          borderColor: const Color(0xFF06B6D4),
+          onTap: () => widget.onNavigate(3),
+        ),
+        _DashboardCard(
+          title: "TODAY LOANS",
+          value: summary.todayGivenLoanCount.toString(),
+          subtitle: "Created Today",
+          icon: Icons.today,
+          iconColor: const Color(0xFF10B981),
+          borderColor: const Color(0xFF10B981),
+          onTap: () => widget.onNavigate(2),
+        ),
+        _DashboardCard(
+          title: "CLOSED",
+          value: summary.totalClosedLoans.toString(),
+          subtitle: "Settled",
+          icon: Icons.check_circle,
+          iconColor: const Color(0xFFEF4444),
+          borderColor: const Color(0xFFEF4444),
+          onTap: () => widget.onNavigate(2),
+        ),
+        _DashboardCard(
+          title: "RELEASE",
+          value: summary.totalReleases.toString(),
+          subtitle: "Gold Released",
+          icon: Icons.lock_open,
+          iconColor: const Color(0xFF7C3AED),
+          borderColor: const Color(0xFF7C3AED),
+          onTap: () => widget.onNavigate(5),
+        ),
+      ],
+    );
+  }
 
+  // ============================================================
+  // QUICK ACTIONS (DESKTOP & TABLET)
+  // ============================================================
 
+  Widget _buildQuickActions(bool mobile) {
+    final actions = [
+      _QuickAction(
+        "New Customer",
+        Icons.person_add,
+        true,
+        () => widget.onNavigate(1, initialParams: {"action": "new_customer"}),
+      ),
+      _QuickAction(
+        "Existing Customer",
+        Icons.person_search,
+        false,
+        () => widget.onNavigate(1),
+      ),
+      _QuickAction(
+        "New Pawn Loan",
+        Icons.add_circle,
+        true,
+        () => widget.onNavigate(2, initialParams: {"action": "new_loan"}),
+      ),
+      _QuickAction(
+        "Additional Loan",
+        Icons.add_card,
+        false,
+        () => widget.onNavigate(2, initialParams: {"action": "additional_loan"}),
+      ),
+      _QuickAction(
+        "Payment",
+        Icons.payments,
+        true,
+        () => widget.onNavigate(3, initialParams: {"action": "new_payment"}),
+      ),
+      _QuickAction(
+        "Partial Payment",
+        Icons.pie_chart,
+        false,
+        () => widget.onNavigate(3, initialParams: {"action": "new_payment"}),
+      ),
+      _QuickAction(
+        "Close Loan",
+        Icons.lock,
+        false,
+        () => widget.onNavigate(2, initialParams: {"action": "close_loan"}),
+      ),
+      _QuickAction(
+        "Receipts",
+        Icons.receipt_long,
+        false,
+        () => widget.onNavigate(6),
+      ),
+    ];
 
-  );
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.silverBorder),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          int columns;
+          if (constraints.maxWidth < 450) {
+            columns = 2;
+          } else if (constraints.maxWidth < 800) {
+            columns = 3;
+          } else {
+            columns = 5;
+          }
 
+          return Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: actions.map((action) {
+              final width = math.max(
+                80.0,
+                (constraints.maxWidth - ((columns - 1) * 10)) / columns,
+              );
 
+              return SizedBox(
+                width: width,
+                child: _QuickActionButton(action: action),
+              );
+            }).toList(),
+          );
+        },
+      ),
+    );
+  }
 
+  // ============================================================
+  // RECENT ACTIVITY
+  // ============================================================
+
+  Widget _buildRecentActivity(
+    BuildContext context,
+    dynamic summary,
+    bool mobile,
+    bool tablet,
+    bool desktop,
+  ) {
+    if (desktop) {
+      return Row(
+        children: [
+          Expanded(
+            child: _activityCard(
+              "RECENT LOANS",
+              Icons.account_balance,
+              _loanActivity(summary.recentLoans),
+            ),
+          ),
+          const SizedBox(width: 15),
+          Expanded(
+            child: _activityCard(
+              "RECENT PAYMENTS",
+              Icons.payments,
+              _paymentActivity(summary.recentPayments),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        _activityCard(
+          "RECENT LOANS",
+          Icons.account_balance,
+          _loanActivity(summary.recentLoans),
+        ),
+        const SizedBox(height: 12),
+        _activityCard(
+          "RECENT PAYMENTS",
+          Icons.payments,
+          _paymentActivity(summary.recentPayments),
+        ),
+      ],
+    );
+  }
+
+  // ============================================================
+  // ACTIVITY CARD
+  // ============================================================
+
+  Widget _activityCard(
+    String title,
+    IconData icon,
+    Widget child,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.silverBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: AppTheme.goldDark, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13.5,
+                  color: AppTheme.darkNavy,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Divider(height: 1),
+          const SizedBox(height: 8),
+          child,
+        ],
+      ),
+    );
+  }
+
+  // ============================================================
+  // LOAN ACTIVITY
+  // ============================================================
+
+  Widget _loanActivity(List<Loan> loans) {
+    if (loans.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 8),
+        child: Text("No recent loans", style: TextStyle(color: Colors.black54, fontSize: 12)),
+      );
+    }
+
+    return Column(
+      children: loans.map((loan) {
+        return _activityRow(
+          loan.loanNo,
+          AppConstants.formatCurrency(loan.principalAmount),
+          loan.status,
+        );
+      }).toList(),
+    );
+  }
+
+  // ============================================================
+  // PAYMENT ACTIVITY
+  // ============================================================
+
+  Widget _paymentActivity(List<Payment> payments) {
+    if (payments.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 8),
+        child: Text("No recent payments", style: TextStyle(color: Colors.black54, fontSize: 12)),
+      );
+    }
+
+    return Column(
+      children: payments.map((payment) {
+        return _activityRow(
+          payment.receiptNo,
+          AppConstants.formatCurrency(payment.amount),
+          "Paid",
+        );
+      }).toList(),
+    );
+  }
+
+  // ============================================================
+  // ACTIVITY ROW
+  // ============================================================
+
+  Widget _activityRow(
+    String title,
+    String amount,
+    String status,
+  ) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.silverBorder.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12.5,
+                    color: AppTheme.darkNavy,
+                  ),
+                ),
+                Text(
+                  status,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: Colors.black54,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            amount,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 12.5,
+              color: Color(0xFFB8860B),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
-}
 
+// ============================================================
+// MOBILE SHORTCUT MODEL
+// ============================================================
+
+class _MobileShortcut {
+  final String label;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _MobileShortcut({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+}
 
 // ============================================================
 // QUICK ACTION MODEL
 // ============================================================
 
-
 class _QuickAction {
-
-
   final String label;
-
-
   final IconData icon;
-
-
   final bool primary;
-
-
   final VoidCallback onTap;
 
-
-
-
-
   const _QuickAction(
-
-      this.label,
-
-      this.icon,
-
-      this.primary,
-
-      this.onTap,
-
-      );
-
-
-
+    this.label,
+    this.icon,
+    this.primary,
+    this.onTap,
+  );
 }
 
 class _QuickActionButton extends StatefulWidget {
@@ -2471,6 +1251,8 @@ class _DashboardCard extends StatefulWidget {
   final String value;
   final String subtitle;
   final IconData icon;
+  final Color? iconColor;
+  final Color? borderColor;
   final VoidCallback? onTap;
 
   const _DashboardCard({
@@ -2478,6 +1260,8 @@ class _DashboardCard extends StatefulWidget {
     required this.value,
     required this.subtitle,
     required this.icon,
+    this.iconColor,
+    this.borderColor,
     this.onTap,
   });
 
@@ -2490,27 +1274,30 @@ class _DashboardCardState extends State<_DashboardCard> {
 
   @override
   Widget build(BuildContext context) {
+    final effectiveIconColor = widget.iconColor ?? (_isHovered ? AppTheme.goldDark : AppTheme.darkNavy);
+    final accentBorderColor = widget.borderColor ?? AppTheme.goldPrimary;
+
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOutCubic,
-        transform: Matrix4.translationValues(0, _isHovered ? -2 : 0, 0),
+      child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: _isHovered ? AppTheme.goldPrimary : AppTheme.silverBorder,
-            width: _isHovered ? 1.5 : 1.0,
+          border: Border(
+            left: BorderSide(
+              color: accentBorderColor,
+              width: 4,
+            ),
+            top: const BorderSide(color: AppTheme.silverBorder, width: 1),
+            right: const BorderSide(color: AppTheme.silverBorder, width: 1),
+            bottom: const BorderSide(color: AppTheme.silverBorder, width: 1),
           ),
           boxShadow: [
             BoxShadow(
-              color: _isHovered
-                  ? AppTheme.goldPrimary.withValues(alpha: 0.18)
-                  : Colors.black.withValues(alpha: 0.03),
-              blurRadius: _isHovered ? 12 : 6,
-              offset: Offset(0, _isHovered ? 4 : 2),
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
             ),
           ],
         ),
@@ -2520,19 +1307,27 @@ class _DashboardCardState extends State<_DashboardCard> {
             onTap: widget.onTap,
             borderRadius: BorderRadius.circular(16),
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
+                  // Top Row: Icon Badge + VIEW Tag
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Icon(
-                        widget.icon,
-                        size: 22,
-                        color: _isHovered ? AppTheme.goldDark : AppTheme.darkNavy,
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: effectiveIconColor.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(
+                          widget.icon,
+                          size: 20,
+                          color: effectiveIconColor,
+                        ),
                       ),
-                      const Spacer(),
                       if (widget.onTap != null)
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -2540,15 +1335,13 @@ class _DashboardCardState extends State<_DashboardCard> {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: _isHovered
-                                ? AppTheme.goldPrimary.withValues(alpha: 0.25)
-                                : AppTheme.darkNavy.withValues(alpha: 0.07),
-                            borderRadius: BorderRadius.circular(8),
+                            color: AppTheme.darkNavy.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(6),
                           ),
                           child: const Text(
                             'VIEW',
                             style: TextStyle(
-                              fontSize: 8,
+                              fontSize: 8.5,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.5,
                               color: AppTheme.darkNavy,
@@ -2557,33 +1350,44 @@ class _DashboardCardState extends State<_DashboardCard> {
                         ),
                     ],
                   ),
+
                   const SizedBox(height: 10),
+
+                  // Middle Value
                   Text(
-                    widget.value,
+                    widget.value.isNotEmpty ? widget.value : '0',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.black,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      color: AppTheme.darkNavy,
+                      letterSpacing: 0.2,
                     ),
                   ),
+
                   const SizedBox(height: 4),
+
+                  // Bottom Title & Subtitle
                   Text(
                     widget.title,
-                    style: TextStyle(
-                      fontSize: 10,
+                    style: const TextStyle(
+                      fontSize: 11.5,
                       fontWeight: FontWeight.bold,
-                      color: _isHovered ? AppTheme.goldDark : AppTheme.darkNavy,
+                      color: AppTheme.darkNavy,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
+                  const SizedBox(height: 1),
                   Text(
                     widget.subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 9,
-                      color: Colors.black54,
+                      fontSize: 10,
+                      color: Color(0xFF64748B),
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
@@ -2595,4 +1399,3 @@ class _DashboardCardState extends State<_DashboardCard> {
     );
   }
 }
-    

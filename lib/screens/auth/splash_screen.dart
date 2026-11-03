@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../../config/theme.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/app_logo.dart';
 
 class SplashScreen extends StatefulWidget {
   final String targetRoute;
@@ -184,13 +185,7 @@ class _SplashScreenState extends State<SplashScreen>
                                 ],
                               ),
                               child: const Center(
-                                child: Text(
-                                  '🕉️',
-                                  style: TextStyle(
-                                    fontSize: 64,
-                                    height: 1.0,
-                                  ),
-                                ),
+                                child: AppLogo(size: 110),
                               ),
                             ),
                           ),
@@ -207,7 +202,7 @@ class _SplashScreenState extends State<SplashScreen>
                               children: [
                                 // SHOP NAME
                                 Text(
-                                  'Jain Jewellers',
+                                  'Jain Jewelers',
                                   textAlign: TextAlign.center,
                                   style: GoogleFonts.cinzel(
                                     fontSize: 42,

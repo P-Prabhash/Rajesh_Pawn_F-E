@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../config/theme.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/app_notification.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -163,17 +164,12 @@ class _LoginScreenState extends State<LoginScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          // GLOWING OM LOGO BADGE WITH PURE WHITE FILL INSIDE
+          // OFFICIAL APP LOGO BADGE
           Container(
             width: 120,
             height: 120,
             decoration: BoxDecoration(
-              color: Colors.white, // Pure white fill inside
               shape: BoxShape.circle,
-              border: Border.all(
-                color: AppTheme.goldPrimary,
-                width: 3.5,
-              ),
               boxShadow: [
                 BoxShadow(
                   color: AppTheme.goldPrimary.withValues(alpha: 0.40),
@@ -182,15 +178,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ],
             ),
-            child: const Center(
-              child: Text(
-                '🕉️',
-                style: TextStyle(
-                  fontSize: 58,
-                  height: 1.0,
-                ),
-              ),
-            ),
+            child: const AppLogo(size: 120),
           ),
 
           const SizedBox(height: 32),
@@ -212,10 +200,10 @@ class _LoginScreenState extends State<LoginScreen> {
             'JAIN GOLD & PAWN SHOP',
             textAlign: TextAlign.center,
             style: GoogleFonts.cinzel(
-              fontSize: 18,
+              fontSize: 22,
               fontWeight: FontWeight.w900,
               color: AppTheme.goldPrimary,
-              letterSpacing: 1.4,
+              letterSpacing: 1.6,
             ),
           ),
 
@@ -290,18 +278,13 @@ class _LoginScreenState extends State<LoginScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // HEADER OM LOGO BADGE WITH PURE WHITE FILL INSIDE
+            // OFFICIAL APP LOGO BADGE
             Center(
               child: Container(
                 width: 84,
                 height: 84,
                 decoration: BoxDecoration(
-                  color: Colors.white, // Pure white fill inside
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AppTheme.goldPrimary,
-                    width: 3,
-                  ),
                   boxShadow: [
                     BoxShadow(
                       color: AppTheme.goldPrimary.withValues(alpha: 0.28),
@@ -310,15 +293,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ],
                 ),
-                child: const Center(
-                  child: Text(
-                    '🕉️',
-                    style: TextStyle(
-                      fontSize: 42,
-                      height: 1.0,
-                    ),
-                  ),
-                ),
+                child: const AppLogo(size: 84),
               ),
             ),
 

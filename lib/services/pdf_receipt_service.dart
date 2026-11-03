@@ -118,7 +118,12 @@ class PdfReceiptService {
           if (receiptType == 'PAWN_LOAN' ||
               receiptType == 'LOAN' ||
               receiptType == 'NEW_LOAN' ||
-              receiptType == 'ADDITIONAL_LOAN')
+              receiptType == 'NEW LOAN' ||
+              receiptType == 'ADDITIONAL_LOAN' ||
+              receiptType == 'NEW' ||
+              receiptType.contains('LOAN') ||
+              receiptType.contains('PAWN') ||
+              receiptType.contains('NEW'))
             _buildLoanReceiptBody(
               data,
               imageCache,
@@ -485,7 +490,7 @@ class PdfReceiptService {
                       customerImage,
                       width: 55,
                       height: 62,
-                      fit: pw.BoxFit.cover,
+                      fit: pw.BoxFit.contain,
                     ),
                   )
                 : pw.Center(
@@ -620,24 +625,57 @@ class PdfReceiptService {
       );
     }
 
+    final origPrincipal = _number(
+      loan['original_principal'] ??
+          data['financial']?['original_principal'] ??
+          data['original_principal'],
+    );
+
+    final addAmount = _number(
+      loan['additional_amount'] ??
+          data['financial']?['additional_amount'] ??
+          data['additional_amount'],
+    );
+
     final principal = _number(
       loan['principal_amount'] ??
-          data['principal_amount'],
+          loan['amount'] ??
+          data['financial']?['principal_amount'] ??
+          data['principal_amount'] ??
+          data['amount'] ??
+          data['principal'],
+    );
+
+    final totalInterest = _number(
+      loan['total_interest'] ??
+          loan['interest'] ??
+          data['financial']?['total_interest'] ??
+          data['financial']?['initial_interest'] ??
+          data['total_interest'] ??
+          data['interest'],
     );
 
     final totalDue = _number(
       loan['total_due'] ??
+          data['financial']?['total_due'] ??
           data['total_due'] ??
-          principal,
+          (principal + totalInterest),
+    );
+
+    final totalPaid = _number(
+      loan['total_paid'] ??
+          data['financial']?['total_paid'] ??
+          data['total_paid'],
     );
 
     final remaining = _number(
       loan['remaining_balance'] ??
+          data['financial']?['remaining_balance'] ??
           data['remaining_balance'] ??
-          principal,
+          (totalDue > totalPaid ? (totalDue - totalPaid) : principal),
     );
 
-    double totalWeight = _number(data['total_pledged_weight'] ?? data['financial']?['total_pledged_weight']);
+    double totalWeight = _number(data['total_pledged_weight'] ?? data['financial']?['total_pledged_weight'] ?? loan['total_pledged_weight']);
     if (totalWeight <= 0) {
       totalWeight = _calculateWeight(collateral);
     }
@@ -690,14 +728,14 @@ class PdfReceiptService {
 
         _buildFinancialSummaryBox(
           [
-            if (_number(loan['additional_amount'] ?? data['financial']?['additional_amount']) > 0) ...[
+            if (addAmount > 0) ...[
               [
                 'Original Principal Amount',
-                AppConstants.formatCurrency(_number(loan['original_principal'] ?? data['financial']?['original_principal'])),
+                AppConstants.formatCurrency(origPrincipal),
               ],
               [
                 'Additional Top-up Amount',
-                AppConstants.formatCurrency(_number(loan['additional_amount'] ?? data['financial']?['additional_amount'])),
+                AppConstants.formatCurrency(addAmount),
               ],
               [
                 'Combined Principal Amount',
@@ -705,21 +743,26 @@ class PdfReceiptService {
               ],
             ] else ...[
               [
-                'Principal Loan Amount',
+                'Loan Principal / Amount Granted',
                 AppConstants.formatCurrency(principal),
               ],
             ],
-            if (_number(loan['total_interest'] ?? data['financial']?['total_interest'] ?? data['financial']?['initial_interest']) > 0)
+            if (totalInterest > 0)
               [
-                'Total Interest Amount',
-                AppConstants.formatCurrency(_number(loan['total_interest'] ?? data['financial']?['total_interest'] ?? data['financial']?['initial_interest'])),
+                'Interest Amount',
+                AppConstants.formatCurrency(totalInterest),
               ],
             [
-              'Total Due Amount',
+              'Total Loan Amount / Due',
               AppConstants.formatCurrency(totalDue),
             ],
+            if (totalPaid > 0)
+              [
+                'Amount Paid',
+                AppConstants.formatCurrency(totalPaid),
+              ],
             [
-              'REMAINING BALANCE',
+              'OUTSTANDING BALANCE',
               AppConstants.formatCurrency(remaining),
             ],
           ],
@@ -748,18 +791,27 @@ class PdfReceiptService {
           data,
     );
 
+    final loan = _mapValue(
+      data['loan'],
+    );
+
     final principal = _number(
       financial['principal_amount'] ??
-          data['principal_amount'],
+          loan['principal_amount'] ??
+          data['principal_amount'] ??
+          data['amount'],
     );
 
     final totalDue = _number(
       financial['total_due'] ??
-          data['total_due'],
+          loan['total_due'] ??
+          data['total_due'] ??
+          principal,
     );
 
     final previousPaid = _number(
-      financial['previous_paid'] ??
+      financial['previous_paid_principal'] ??
+          financial['previous_paid'] ??
           payment['previous_paid'] ??
           data['previous_paid'],
     );
@@ -771,17 +823,25 @@ class PdfReceiptService {
           data['amount'],
     );
 
+    final manualInterest = _number(
+      financial['manual_interest'] ??
+          payment['manual_interest'] ??
+          data['manual_interest'],
+    );
+
     final totalPaid = _number(
       financial['total_paid'] ??
           payment['new_total_paid'] ??
           payment['total_paid'] ??
-          data['total_paid'],
+          data['total_paid'] ??
+          (previousPaid + currentPayment),
     );
 
     final remaining = _number(
       financial['remaining_balance'] ??
           payment['remaining_balance'] ??
-          data['remaining_balance'],
+          data['remaining_balance'] ??
+          (principal > 0 ? (principal - totalPaid).clamp(0, double.infinity) : 0),
     );
 
     var collateral = _listValue(
@@ -803,19 +863,20 @@ class PdfReceiptService {
         _buildFinancialSummaryBox(
           [
             [
-              'Original Principal Amount',
+              'Principal Loan Amount',
               AppConstants.formatCurrency(
                 principal,
               ),
             ],
+            if (totalDue > 0 && totalDue != principal)
+              [
+                'Total Amount Due',
+                AppConstants.formatCurrency(
+                  totalDue,
+                ),
+              ],
             [
-              'Total Amount Due',
-              AppConstants.formatCurrency(
-                totalDue,
-              ),
-            ],
-            [
-              'Previously Paid Amount',
+              'Previously Paid Principal',
               AppConstants.formatCurrency(
                 previousPaid,
               ),
@@ -826,6 +887,13 @@ class PdfReceiptService {
                 currentPayment,
               ),
             ],
+            if (manualInterest > 0)
+              [
+                'Additional Manual Interest',
+                AppConstants.formatCurrency(
+                  manualInterest,
+                ),
+              ],
             [
               'Cumulative Total Paid',
               AppConstants.formatCurrency(
@@ -833,7 +901,7 @@ class PdfReceiptService {
               ),
             ],
             [
-              'REMAINING BALANCE',
+              'OUTSTANDING REMAINING BALANCE',
               AppConstants.formatCurrency(
                 remaining,
               ),
@@ -1222,9 +1290,11 @@ class PdfReceiptService {
         width: 0.5,
       ),
       columnWidths: const {
-        0: pw.FixedColumnWidth(48),
-        1: pw.FlexColumnWidth(1),
-        2: pw.FixedColumnWidth(75),
+        0: pw.FixedColumnWidth(44),
+        1: pw.FlexColumnWidth(2.2),
+        2: pw.FlexColumnWidth(1.0),
+        3: pw.FlexColumnWidth(0.8),
+        4: pw.FlexColumnWidth(1.2),
       },
       children: [
         // --------------------------------------------------------
@@ -1245,6 +1315,15 @@ class PdfReceiptService {
             _tableCell(
               'Item Name',
               isHeader: true,
+            ),
+            _tableCell(
+              'Purity',
+              isHeader: true,
+            ),
+            _tableCell(
+              'Qty',
+              isHeader: true,
+              alignCenter: true,
             ),
             _tableCell(
               'Weight (g)',
@@ -1270,6 +1349,14 @@ class PdfReceiptService {
                   item['name'],
             );
 
+            final purity = _stringValue(
+              item['purity'],
+            );
+
+            final quantity = _stringValue(
+              item['quantity'],
+            );
+
             final weight = _number(
               item['weight'] ??
                   item['pledged_weight'] ??
@@ -1284,69 +1371,58 @@ class PdfReceiptService {
 
             return pw.TableRow(
               children: [
-                // ------------------------------------------------
                 // GOLD ITEM PHOTO
-                // ------------------------------------------------
-
                 pw.Container(
-                  height: 40,
-                  alignment:
-                      pw.Alignment.center,
-                  padding:
-                      const pw.EdgeInsets.all(2),
+                  height: 38,
+                  alignment: pw.Alignment.center,
+                  padding: const pw.EdgeInsets.all(2),
                   child: image != null
                       ? pw.ClipRRect(
                           horizontalRadius: 3,
                           verticalRadius: 3,
                           child: pw.Image(
                             image,
-                            width: 36,
-                            height: 36,
-                            fit: pw.BoxFit.cover,
+                            width: 34,
+                            height: 34,
+                            fit: pw.BoxFit.contain,
                           ),
                         )
                       : pw.Container(
-                          width: 36,
-                          height: 36,
-                          alignment:
-                              pw.Alignment.center,
-                          decoration:
-                              pw.BoxDecoration(
-                            color:
-                                pdfLightGray,
-                            border:
-                                pw.Border.all(
-                              color:
-                                  pdfBorderColor,
-                            ),
-                            borderRadius:
-                                pw.BorderRadius
-                                    .circular(3),
+                          width: 34,
+                          height: 34,
+                          alignment: pw.Alignment.center,
+                          decoration: pw.BoxDecoration(
+                            color: pdfLightGray,
+                            border: pw.Border.all(color: pdfBorderColor),
+                            borderRadius: pw.BorderRadius.circular(3),
                           ),
                           child: pw.Text(
                             '—',
-                            style:
-                                const pw.TextStyle(
+                            style: const pw.TextStyle(
                               fontSize: 9,
-                              color: PdfColors
-                                  .grey600,
+                              color: PdfColors.grey600,
                             ),
                           ),
                         ),
                 ),
 
-                // ------------------------------------------------
                 // ITEM NAME
-                // ------------------------------------------------
-
                 _tableCell(
                   name.isEmpty ? '-' : name,
                 ),
 
-                // ------------------------------------------------
-                // WEIGHT
-                // ------------------------------------------------
+                // PURITY
+                _tableCell(
+                  purity.isEmpty ? '22K' : purity,
+                ),
 
+                // QUANTITY
+                _tableCell(
+                  quantity.isEmpty ? '1' : quantity,
+                  alignCenter: true,
+                ),
+
+                // WEIGHT
                 _tableCell(
                   AppConstants.formatWeight(
                     weight,
