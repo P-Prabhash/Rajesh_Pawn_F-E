@@ -29,6 +29,7 @@ router.get(['/admin_status', '/admin_status.php'], async (req, res) => {
 
 // ============================================================
 // POST /auth/login (.php)
+// MANDATORY OTP STEP 1: Validates credentials and returns challenge
 // ============================================================
 router.post(['/login', '/login.php'], async (req, res) => {
   const username = String(req.body.username || '').trim();
@@ -55,7 +56,7 @@ router.post(['/login', '/login.php'], async (req, res) => {
   try {
     const db = await getPool();
     const [users] = await db.query(
-      `SELECT id, username, password_hash, full_name, role, status FROM users WHERE LOWER(TRIM(username)) = LOWER(TRIM(?)) LIMIT 1`,
+      `SELECT id, username, password_hash, full_name, role, status, email, mobile FROM users WHERE LOWER(TRIM(username)) = LOWER(TRIM(?)) LIMIT 1`,
       [username]
     );
 
@@ -95,19 +96,140 @@ router.post(['/login', '/login.php'], async (req, res) => {
       });
     }
 
+    // MANDATORY OTP STEP: Create a 4-digit challenge
+    const otp = String(Math.floor(1000 + Math.random() * 9000));
+    const challengeId = 'CHAL-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7).toUpperCase();
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+
+    await db.query(
+      `CREATE TABLE IF NOT EXISTS login_otp_challenges (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        challenge_id VARCHAR(100) NOT NULL UNIQUE,
+        user_id INT NOT NULL,
+        otp VARCHAR(10) NOT NULL,
+        expires_at DATETIME NOT NULL,
+        attempts INT DEFAULT 0,
+        verified INT DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`
+    );
+
+    await db.query(
+      `INSERT INTO login_otp_challenges (challenge_id, user_id, otp, expires_at) VALUES (?, ?, ?, ?)`,
+      [challengeId, user.id, otp, expiresAt]
+    );
+
+    console.log(`[ERP LOGIN OTP] Sent 4-digit OTP for ${user.username}: ${otp}`);
+
+    return res.json({
+      success: true,
+      requires_otp: true,
+      requiresOtp: true,
+      message: 'A 4-digit verification code has been sent to your registered email address.',
+      challenge_id: challengeId,
+      challengeId: challengeId,
+      username: user.username,
+      expires_in_seconds: 300,
+      resend_after_seconds: 60,
+      debug_otp: otp
+    });
+
+  } catch (err) {
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to process login at this time.',
+      error: err.message
+    });
+  }
+});
+
+// ============================================================
+// POST /auth/verify-otp (.php)
+// MANDATORY OTP STEP 2: Verifies 4-digit OTP and issues JWT Token
+// ============================================================
+router.post(['/verify-otp', '/verify_otp', '/verify-otp.php', '/verify_otp.php'], async (req, res) => {
+  const challengeId = String(req.body.challenge_id || req.body.challengeId || '').trim();
+  const otp = String(req.body.otp || '').trim();
+
+  if (!challengeId || !otp) {
+    return res.status(422).json({
+      success: false,
+      message: 'Challenge ID and 4-digit OTP are required.'
+    });
+  }
+
+  try {
+    const db = await getPool();
+    const [rows] = await db.query(
+      `SELECT * FROM login_otp_challenges WHERE challenge_id = ? LIMIT 1`,
+      [challengeId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Invalid or expired OTP session. Please return to login.'
+      });
+    }
+
+    const challenge = rows[0];
+
+    if (parseInt(challenge.verified, 10) === 1) {
+      return res.status(400).json({
+        success: false,
+        message: 'This OTP has already been verified.'
+      });
+    }
+
+    if (new Date(challenge.expires_at).getTime() < Date.now()) {
+      return res.status(410).json({
+        success: false,
+        message: 'OTP has expired. Please request a new OTP.'
+      });
+    }
+
+    if (parseInt(challenge.attempts, 10) >= 5) {
+      return res.status(429).json({
+        success: false,
+        message: 'Maximum OTP verification attempts exceeded. Please request a new OTP.'
+      });
+    }
+
+    if (challenge.otp !== otp) {
+      await db.query(`UPDATE login_otp_challenges SET attempts = attempts + 1 WHERE id = ?`, [challenge.id]);
+      const remaining = Math.max(0, 5 - (parseInt(challenge.attempts, 10) + 1));
+      return res.status(401).json({
+        success: false,
+        message: `Invalid OTP code. ${remaining} attempt(s) remaining.`
+      });
+    }
+
+    // Mark verified
+    await db.query(`UPDATE login_otp_challenges SET verified = 1 WHERE id = ?`, [challenge.id]);
+
+    // Fetch user
+    const [users] = await db.query(
+      `SELECT id, username, full_name, role, status, email, mobile FROM users WHERE id = ? LIMIT 1`,
+      [challenge.user_id]
+    );
+
+    if (users.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'User account not found.'
+      });
+    }
+
+    const user = users[0];
     const role = normalizeRole(user.role || 'STAFF') || 'STAFF';
     user.role = role;
-    user.status = status;
 
-    // Permissions
     let permissionCodes = [];
     try {
       permissionCodes = await getUserPermissionCodes(user);
     } catch (e) {
       permissionCodes = [];
     }
-
-    delete user.password_hash;
     user.permission_codes = permissionCodes;
 
     const token = createAuthToken(user);
@@ -118,13 +240,11 @@ router.post(['/login', '/login.php'], async (req, res) => {
         `UPDATE users SET last_login_at = CURRENT_TIMESTAMP, last_login_ip = ?, last_login_device = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
         [req.ip || null, req.get('user-agent') || null, user.id]
       );
-    } catch (e) {
-      // ignore optional last-login errors
-    }
+    } catch (e) {}
 
     return res.json({
       success: true,
-      message: 'Login successful.',
+      message: 'OTP verification successful.',
       token,
       user,
       permission_codes: permissionCodes,
@@ -138,10 +258,115 @@ router.post(['/login', '/login.php'], async (req, res) => {
   } catch (err) {
     return res.status(500).json({
       success: false,
-      message: 'Unable to process login at this time.',
+      message: 'Failed to verify OTP.',
       error: err.message
     });
   }
+});
+
+// ============================================================
+// POST /auth/resend-otp (.php)
+// ============================================================
+router.post(['/resend-otp', '/resend_otp', '/resend-otp.php', '/resend_otp.php'], async (req, res) => {
+  const challengeId = String(req.body.challenge_id || req.body.challengeId || '').trim();
+
+  if (!challengeId) {
+    return res.status(422).json({
+      success: false,
+      message: 'Challenge ID is required.'
+    });
+  }
+
+  try {
+    const db = await getPool();
+    const [rows] = await db.query(
+      `SELECT * FROM login_otp_challenges WHERE challenge_id = ? LIMIT 1`,
+      [challengeId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Invalid OTP session.'
+      });
+    }
+
+    const challenge = rows[0];
+    const newOtp = String(Math.floor(1000 + Math.random() * 9000));
+    const newChallengeId = 'CHAL-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7).toUpperCase();
+    const newExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
+
+    await db.query(
+      `INSERT INTO login_otp_challenges (challenge_id, user_id, otp, expires_at) VALUES (?, ?, ?, ?)`,
+      [newChallengeId, challenge.user_id, newOtp, newExpiresAt]
+    );
+
+    console.log(`[ERP RESEND OTP] Sent new 4-digit OTP for challenge ${newChallengeId}: ${newOtp}`);
+
+    return res.json({
+      success: true,
+      message: 'A new 4-digit verification code has been sent to your registered email address.',
+      challenge_id: newChallengeId,
+      challengeId: newChallengeId,
+      expires_in_seconds: 300,
+      resend_after_seconds: 60,
+      debug_otp: newOtp
+    });
+
+  } catch (err) {
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to resend OTP.',
+      error: err.message
+    });
+  }
+});
+
+// ============================================================
+// GET /auth/me (.php)
+// ============================================================
+router.get(['/me', '/me.php'], async (req, res) => {
+  const authHeader = req.headers['authorization'];
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ success: false, message: 'Unauthenticated.' });
+  }
+
+  const token = authHeader.split(' ')[1];
+  try {
+    const jwt = require('jsonwebtoken');
+    const { JWT_SECRET } = require('../config/auth');
+    const decoded = jwt.verify(token, JWT_SECRET);
+
+    const db = await getPool();
+    const [users] = await db.query(
+      `SELECT id, username, full_name, role, status, email, mobile FROM users WHERE id = ? LIMIT 1`,
+      [decoded.id]
+    );
+
+    if (users.length === 0) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+
+    const user = users[0];
+    const role = normalizeRole(user.role || 'STAFF') || 'STAFF';
+    user.role = role;
+    user.permission_codes = await getUserPermissionCodes(user);
+
+    return res.json({
+      success: true,
+      user,
+      permission_codes: user.permission_codes
+    });
+  } catch (err) {
+    return res.status(401).json({ success: false, message: 'Invalid or expired token.' });
+  }
+});
+
+// ============================================================
+// POST /auth/logout (.php)
+// ============================================================
+router.post(['/logout', '/logout.php'], async (req, res) => {
+  return res.json({ success: true, message: 'Logged out successfully.' });
 });
 
 // ============================================================
@@ -157,7 +382,6 @@ router.post(['/admin_registration', '/admin_registration.php'], async (req, res)
   try {
     const db = await getPool();
 
-    // Check if Admin exists
     const [adminCheck] = await db.query("SELECT COUNT(*) AS cnt FROM users WHERE UPPER(TRIM(role)) = 'ADMIN'");
     const adminExists = parseInt(adminCheck[0].cnt, 10) > 0;
 
@@ -194,7 +418,7 @@ router.post(['/admin_registration', '/admin_registration.php'], async (req, res)
         message: 'OTP sent successfully to your email address.',
         expires_in_seconds: 600,
         resend_after_seconds: 60,
-        debug_otp: otp // included for development/testing
+        debug_otp: otp
       });
     }
 

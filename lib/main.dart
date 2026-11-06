@@ -464,6 +464,21 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    if (!auth.isAuthenticated) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+        }
+      });
+      return const Scaffold(
+        backgroundColor: AppTheme.darkNavy,
+        body: Center(
+          child: CircularProgressIndicator(color: AppTheme.goldPrimary),
+        ),
+      );
+    }
+
     return ResponsiveLayout(
       selectedIndex:
           _currentTabIndex,
