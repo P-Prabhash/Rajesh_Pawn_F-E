@@ -7,7 +7,7 @@ const { createAuthToken, normalizeRole, getUserPermissionCodes } = require('../c
 // ============================================================
 // GET /auth/admin_status (.php)
 // ============================================================
-router.get(['/admin_status', '/admin_status.php'], async (req, res) => {
+router.get(['/admin_status', '/admin_status.php', '/auth/admin_status', '/auth/admin_status.php', '/api/auth/admin_status', '/api/auth/admin_status.php'], async (req, res) => {
   try {
     const db = await getPool();
     const [rows] = await db.query("SELECT id FROM users WHERE role IN ('ADMIN', 'SUPER_ADMIN') LIMIT 1");
@@ -31,7 +31,7 @@ router.get(['/admin_status', '/admin_status.php'], async (req, res) => {
 // POST /auth/login (.php)
 // MANDATORY OTP STEP 1: Validates credentials and returns challenge
 // ============================================================
-router.post(['/login', '/login.php'], async (req, res) => {
+router.post(['/login', '/login.php', '/auth/login', '/auth/login.php', '/api/auth/login', '/api/auth/login.php'], async (req, res) => {
   const username = String(req.body.username || '').trim();
   const password = String(req.body.password || '');
 
@@ -147,7 +147,7 @@ router.post(['/login', '/login.php'], async (req, res) => {
 // POST /auth/verify-otp (.php)
 // MANDATORY OTP STEP 2: Verifies 4-digit OTP and issues JWT Token
 // ============================================================
-router.post(['/verify-otp', '/verify_otp', '/verify-otp.php', '/verify_otp.php'], async (req, res) => {
+router.post(['/verify-otp', '/verify_otp', '/verify-otp.php', '/verify_otp.php', '/auth/verify-otp', '/auth/verify_otp', '/auth/verify-otp.php', '/auth/verify_otp.php', '/api/auth/verify-otp', '/api/auth/verify_otp', '/api/auth/verify-otp.php', '/api/auth/verify_otp.php'], async (req, res) => {
   const challengeId = String(req.body.challenge_id || req.body.challengeId || '').trim();
   const otp = String(req.body.otp || '').trim();
 
@@ -267,7 +267,7 @@ router.post(['/verify-otp', '/verify_otp', '/verify-otp.php', '/verify_otp.php']
 // ============================================================
 // POST /auth/resend-otp (.php)
 // ============================================================
-router.post(['/resend-otp', '/resend_otp', '/resend-otp.php', '/resend_otp.php'], async (req, res) => {
+router.post(['/resend-otp', '/resend_otp', '/resend-otp.php', '/resend_otp.php', '/auth/resend-otp', '/auth/resend_otp', '/auth/resend-otp.php', '/auth/resend_otp.php', '/api/auth/resend-otp', '/api/auth/resend_otp', '/api/auth/resend-otp.php', '/api/auth/resend_otp.php'], async (req, res) => {
   const challengeId = String(req.body.challenge_id || req.body.challengeId || '').trim();
 
   if (!challengeId) {
@@ -325,7 +325,7 @@ router.post(['/resend-otp', '/resend_otp', '/resend-otp.php', '/resend_otp.php']
 // ============================================================
 // GET /auth/me (.php)
 // ============================================================
-router.get(['/me', '/me.php'], async (req, res) => {
+router.get(['/me', '/me.php', '/auth/me', '/auth/me.php', '/api/auth/me', '/api/auth/me.php'], async (req, res) => {
   const authHeader = req.headers['authorization'];
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ success: false, message: 'Unauthenticated.' });
@@ -365,14 +365,14 @@ router.get(['/me', '/me.php'], async (req, res) => {
 // ============================================================
 // POST /auth/logout (.php)
 // ============================================================
-router.post(['/logout', '/logout.php'], async (req, res) => {
+router.post(['/logout', '/logout.php', '/auth/logout', '/auth/logout.php', '/api/auth/logout', '/api/auth/logout.php'], async (req, res) => {
   return res.json({ success: true, message: 'Logged out successfully.' });
 });
 
 // ============================================================
 // POST /auth/admin_registration (.php)
 // ============================================================
-router.post(['/admin_registration', '/admin_registration.php'], async (req, res) => {
+router.post(['/admin_registration', '/admin_registration.php', '/auth/admin_registration', '/auth/admin_registration.php', '/api/auth/admin_registration', '/api/auth/admin_registration.php'], async (req, res) => {
   const action = String(req.body.action || '').trim().toUpperCase();
 
   if (!action) {
@@ -522,7 +522,7 @@ router.post(['/admin_registration', '/admin_registration.php'], async (req, res)
 // ============================================================
 // POST /auth/create_admin (.php)
 // ============================================================
-router.post(['/create_admin', '/create_admin.php'], async (req, res) => {
+router.post(['/create_admin', '/create_admin.php', '/auth/create_admin', '/auth/create_admin.php', '/api/auth/create_admin', '/api/auth/create_admin.php'], async (req, res) => {
   req.body.action = 'CREATE_ADMIN';
   return router.handle(req, res);
 });

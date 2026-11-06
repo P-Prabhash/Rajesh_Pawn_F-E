@@ -374,14 +374,30 @@ class ApiService {
     String challengeId,
     String otp,
   ) async {
-    final res = await _post(
-      'auth/verify-otp.php',
-      {
-        'challengeId': challengeId,
-        'challenge_id': challengeId,
-        'otp': otp,
-      },
-    );
+    dynamic res;
+    try {
+      res = await _post(
+        'auth/verify-otp.php',
+        {
+          'challengeId': challengeId,
+          'challenge_id': challengeId,
+          'otp': otp,
+        },
+      );
+    } catch (e) {
+      if (e.toString().contains('404') || e.toString().contains('Route not found')) {
+        res = await _post(
+          'auth/verify-otp',
+          {
+            'challengeId': challengeId,
+            'challenge_id': challengeId,
+            'otp': otp,
+          },
+        );
+      } else {
+        rethrow;
+      }
+    }
 
     if (res is Map<String, dynamic>) {
       final token = res['token'] ?? res['accessToken'] ?? res['data']?['token'];
@@ -408,13 +424,28 @@ class ApiService {
   static Future<Map<String, dynamic>> resendOtp(
     String challengeId,
   ) async {
-    final res = await _post(
-      'auth/resend-otp.php',
-      {
-        'challengeId': challengeId,
-        'challenge_id': challengeId,
-      },
-    );
+    dynamic res;
+    try {
+      res = await _post(
+        'auth/resend-otp.php',
+        {
+          'challengeId': challengeId,
+          'challenge_id': challengeId,
+        },
+      );
+    } catch (e) {
+      if (e.toString().contains('404') || e.toString().contains('Route not found')) {
+        res = await _post(
+          'auth/resend-otp',
+          {
+            'challengeId': challengeId,
+            'challenge_id': challengeId,
+          },
+        );
+      } else {
+        rethrow;
+      }
+    }
     return Map<String, dynamic>.from(res);
   }
 

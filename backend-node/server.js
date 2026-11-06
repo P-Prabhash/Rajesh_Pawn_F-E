@@ -79,7 +79,11 @@ const testWorkflowRoutes = require('./routes/test_workflow');
 // ============================================================
 // MOUNT ROUTERS
 // ============================================================
-app.use(['/auth', '/auth.php'], authRoutes);
+app.use(['/auth', '/auth.php', '/api/auth', '/api/auth.php'], authRoutes);
+app.use('/auth', authRoutes);
+app.use('/auth.php', authRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/auth.php', authRoutes);
 app.use('/customers', customerRoutes);
 app.use('/dashboard', dashboardRoutes);
 app.use(['/gold', '/gold.php'], goldRoutes);
