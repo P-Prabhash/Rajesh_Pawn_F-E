@@ -9,6 +9,7 @@ import '../../config/theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/app_notification.dart';
+import '../../widgets/success_dialog.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -136,7 +137,11 @@ class _SettingsScreenState
 
       if (!mounted) return;
 
-      AppNotification.success(context, 'Shop Settings saved successfully!');
+      SuccessDialog.show(
+        context: context,
+        title: 'Settings Saved Successfully',
+        message: 'Shop settings have been updated successfully.',
+      );
     } catch (e) {
       if (!mounted) return;
       AppNotification.error(context, 'Failed to save settings: $e');

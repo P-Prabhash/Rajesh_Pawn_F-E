@@ -1,10 +1,11 @@
 // lib/widgets/success_dialog.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter_confetti/flutter_confetti.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../config/theme.dart';
 
-class SuccessDialog extends StatelessWidget {
+class SuccessDialog extends StatefulWidget {
   final String title;
   final String message;
   final String okLabel;
@@ -54,9 +55,30 @@ class SuccessDialog extends StatelessWidget {
   }
 
   @override
+  State<SuccessDialog> createState() => _SuccessDialogState();
+}
+
+class _SuccessDialogState extends State<SuccessDialog> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Confetti.launch(
+        context,
+        options: const ConfettiOptions(
+          particleCount: 110,
+          spread: 80,
+          y: 0.5,
+        ),
+      );
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final hasNext = onNext != null;
-    final hasPrint = onPrint != null;
+    final hasNext = widget.onNext != null;
+    final hasPrint = widget.onPrint != null;
     final isMobile = MediaQuery.of(context).size.width < 600;
 
     return Dialog(
@@ -86,7 +108,7 @@ class SuccessDialog extends StatelessWidget {
             ),
             SizedBox(height: isMobile ? 12 : 16),
             Text(
-              title,
+              widget.title,
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
                 fontSize: isMobile ? 16 : 18,
@@ -96,7 +118,7 @@ class SuccessDialog extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              message,
+              widget.message,
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
                 fontSize: isMobile ? 12.5 : 14,
@@ -112,7 +134,7 @@ class SuccessDialog extends StatelessWidget {
                 final okBtn = OutlinedButton(
                   onPressed: () {
                     Navigator.of(context).pop();
-                    if (onOk != null) onOk!();
+                    if (widget.onOk != null) widget.onOk!();
                   },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppTheme.darkNavy,
@@ -123,7 +145,7 @@ class SuccessDialog extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    okLabel,
+                    widget.okLabel,
                     style: GoogleFonts.plusJakartaSans(
                       fontWeight: FontWeight.w600,
                     ),
@@ -134,7 +156,7 @@ class SuccessDialog extends StatelessWidget {
                     ? ElevatedButton(
                         onPressed: () {
                           Navigator.of(context).pop();
-                          if (onNext != null) onNext!();
+                          if (widget.onNext != null) widget.onNext!();
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.goldDark,
@@ -145,7 +167,7 @@ class SuccessDialog extends StatelessWidget {
                           ),
                         ),
                         child: Text(
-                          nextLabel ?? 'Next',
+                          widget.nextLabel ?? 'Next',
                           style: GoogleFonts.plusJakartaSans(
                             fontWeight: FontWeight.bold,
                           ),
@@ -157,11 +179,11 @@ class SuccessDialog extends StatelessWidget {
                     ? ElevatedButton.icon(
                         onPressed: () {
                           Navigator.of(context).pop();
-                          if (onPrint != null) onPrint!();
+                          if (widget.onPrint != null) widget.onPrint!();
                         },
                         icon: const Icon(Icons.print, size: 18),
                         label: Text(
-                          printLabel ?? 'Print Receipt',
+                          widget.printLabel ?? 'Print Receipt',
                           style: GoogleFonts.plusJakartaSans(
                             fontWeight: FontWeight.bold,
                           ),

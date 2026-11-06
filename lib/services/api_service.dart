@@ -348,12 +348,54 @@ class ApiService {
     );
 
     if (res is Map<String, dynamic>) {
-      if (res['token'] != null) {
-        authToken = res['token'].toString();
+      // If direct login without OTP (e.g. legacy or staff fallback), save tokens
+      if (res['requires_otp'] != true && res['requiresOtp'] != true) {
+        if (res['token'] != null) {
+          authToken = res['token'].toString();
+          StorageService.saveToken(authToken!);
+        }
+
+        final user = res['user'];
+        if (user is Map) {
+          currentUser = Map<String, dynamic>.from(user);
+          StorageService.saveUser(jsonEncode(currentUser));
+        }
+      }
+    }
+
+    return Map<String, dynamic>.from(res);
+  }
+
+  // ============================================================
+  // OTP VERIFICATION
+  // ============================================================
+
+  static Future<Map<String, dynamic>> verifyOtp(
+    String challengeId,
+    String otp,
+  ) async {
+    final res = await _post(
+      'auth/verify-otp.php',
+      {
+        'challengeId': challengeId,
+        'challenge_id': challengeId,
+        'otp': otp,
+      },
+    );
+
+    if (res is Map<String, dynamic>) {
+      final token = res['token'] ?? res['accessToken'] ?? res['data']?['token'];
+      if (token != null && token.toString().trim().isNotEmpty) {
+        authToken = token.toString();
         StorageService.saveToken(authToken!);
       }
 
-      final user = res['user'];
+      final refreshToken = res['refreshToken'] ?? res['data']?['refreshToken'];
+      if (refreshToken != null && refreshToken.toString().trim().isNotEmpty) {
+        StorageService.saveRefreshToken(refreshToken.toString());
+      }
+
+      final user = res['user'] ?? res['data']?['user'];
       if (user is Map) {
         currentUser = Map<String, dynamic>.from(user);
         StorageService.saveUser(jsonEncode(currentUser));
@@ -361,6 +403,50 @@ class ApiService {
     }
 
     return Map<String, dynamic>.from(res);
+  }
+
+  static Future<Map<String, dynamic>> resendOtp(
+    String challengeId,
+  ) async {
+    final res = await _post(
+      'auth/resend-otp.php',
+      {
+        'challengeId': challengeId,
+        'challenge_id': challengeId,
+      },
+    );
+    return Map<String, dynamic>.from(res);
+  }
+
+  static Future<Map<String, dynamic>> getMe() async {
+    final res = await _get('auth/me.php');
+    return Map<String, dynamic>.from(res);
+  }
+
+  static Future<Map<String, dynamic>> refreshToken(
+    String refreshToken,
+  ) async {
+    final res = await _post(
+      'auth/refresh-token.php',
+      {
+        'refreshToken': refreshToken,
+        'refresh_token': refreshToken,
+      },
+    );
+    if (res is Map<String, dynamic> && res['token'] != null) {
+      authToken = res['token'].toString();
+      StorageService.saveToken(authToken!);
+    }
+    return Map<String, dynamic>.from(res);
+  }
+
+  static Future<Map<String, dynamic>> logoutApi() async {
+    try {
+      final res = await _post('auth/logout.php', {});
+      return Map<String, dynamic>.from(res);
+    } catch (_) {
+      return {'success': true};
+    }
   }
 
   // ============================================================

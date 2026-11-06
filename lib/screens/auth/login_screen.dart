@@ -9,6 +9,7 @@ import '../../config/theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/app_notification.dart';
+import 'otp_verification_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final void Function(BuildContext context)? onLoginSuccess;
@@ -52,41 +53,70 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final authProvider = context.read<AuthProvider>();
 
-      final success = await authProvider.login(
+      final res = await authProvider.loginRequest(
         _usernameController.text.trim(),
         _passwordController.text,
       );
 
       if (!mounted) return;
 
-      if (success) {
-        final user = authProvider.currentUser;
-        final String fullName = user?['full_name']?.toString() ?? _usernameController.text.trim();
+      if (res['success'] == true) {
+        final bool requiresOtp = res['requires_otp'] == true || res['requiresOtp'] == true || res['challengeId'] != null || res['challenge_id'] != null;
 
-        // Launch celebratory confetti explosion on successful login
-        Confetti.launch(
-          context,
-          options: const ConfettiOptions(
-            particleCount: 120,
-            spread: 80,
-            y: 0.5,
-          ),
+        if (requiresOtp) {
+          final String challengeId = (res['challengeId'] ?? res['challenge_id'] ?? '').toString();
+          final String targetEmail = (res['email'] ?? 'pandetiprabhash@gmail.com').toString();
+          final String? debugOtp = res['debug_otp']?.toString();
+
+          AppNotification.info(context, 'Verification code sent to $targetEmail');
+
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => OtpVerificationScreen(
+                challengeId: challengeId,
+                email: targetEmail,
+                username: _usernameController.text.trim(),
+                debugOtp: debugOtp,
+              ),
+            ),
+          );
+          return;
+        }
+
+        // Direct Login (Legacy/Fallback)
+        final success = await authProvider.login(
+          _usernameController.text.trim(),
+          _passwordController.text,
         );
 
-        AppNotification.success(context, 'Welcome, $fullName');
+        if (success && mounted) {
+          final user = authProvider.currentUser;
+          final String fullName = user?['full_name']?.toString() ?? _usernameController.text.trim();
 
-        await Future.delayed(const Duration(milliseconds: 1200));
-        if (!mounted) return;
+          Confetti.launch(
+            context,
+            options: const ConfettiOptions(
+              particleCount: 120,
+              spread: 80,
+              y: 0.5,
+            ),
+          );
 
-        if (widget.onLoginSuccess != null) {
-          widget.onLoginSuccess!(context);
-        } else {
-          Navigator.of(context).pushReplacementNamed('/main');
+          AppNotification.success(context, 'Welcome, $fullName');
+
+          await Future.delayed(const Duration(milliseconds: 1000));
+          if (!mounted) return;
+
+          if (widget.onLoginSuccess != null) {
+            widget.onLoginSuccess!(context);
+          } else {
+            Navigator.of(context).pushReplacementNamed('/main');
+          }
+          return;
         }
-        return;
       }
 
-      final msg = authProvider.errorMessage ?? 'Invalid username or password';
+      final msg = res['message']?.toString() ?? authProvider.errorMessage ?? 'Invalid username or password';
       if (mounted) {
         AppNotification.error(context, msg);
       }

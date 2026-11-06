@@ -20,10 +20,39 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Map<String, dynamic>? _lastLoginResponse;
+
   bool get isAuthenticated => _isAuthenticated;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   Map<String, dynamic>? get currentUser => _currentUser;
+  Map<String, dynamic>? get lastLoginResponse => _lastLoginResponse;
+
+  // ============================================================
+  // LOGIN STEP 1
+  // ============================================================
+
+  Future<Map<String, dynamic>> loginRequest(
+    String username,
+    String password,
+  ) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final res = await ApiService.login(username, password);
+      _lastLoginResponse = res;
+      _isLoading = false;
+      notifyListeners();
+      return res;
+    } catch (e) {
+      _isLoading = false;
+      _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return {'success': false, 'message': _errorMessage};
+    }
+  }
 
   // ============================================================
   // LOGIN
@@ -390,6 +419,99 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
 
       return false;
+    }
+  }
+
+  // ============================================================
+  // VERIFY OTP (STEP 2)
+  // ============================================================
+
+  Future<bool> verifyOtp(
+    String challengeId,
+    String otp,
+  ) async {
+    _isLoading = true;
+    _errorMessage = null;
+
+    notifyListeners();
+
+    try {
+      final res = await ApiService.verifyOtp(challengeId, otp);
+
+      Map<String, dynamic>? loggedInUser;
+      final rawUser = res['user'] ?? res['data']?['user'];
+
+      if (rawUser is Map) {
+        loggedInUser = Map<String, dynamic>.from(rawUser);
+      }
+
+      if (loggedInUser == null || loggedInUser.isEmpty) {
+        _currentUser = null;
+        _isAuthenticated = false;
+        ApiService.currentUser = null;
+        ApiService.authToken = null;
+        _errorMessage = 'OTP verified but user information was not returned.';
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
+
+      _currentUser = Map<String, dynamic>.from(loggedInUser);
+      ApiService.currentUser = Map<String, dynamic>.from(loggedInUser);
+      _isAuthenticated = true;
+      _errorMessage = null;
+
+      final role = _extractRole(_currentUser);
+
+      if (role == 'ADMIN' || role == 'SUPER_ADMIN') {
+        _currentUser!['permission_codes'] = <String>[];
+        _currentUser!['permissions'] = <Map<String, dynamic>>[];
+        ApiService.currentUser = Map<String, dynamic>.from(_currentUser!);
+      } else {
+        final userId = _extractUserId(_currentUser);
+        if (userId != null && userId > 0) {
+          try {
+            final permissionResult = await ApiService.getUserPermissions(userId);
+            final assignedCodes = <String>{};
+            final rawCodes = permissionResult['permission_codes'];
+            if (rawCodes is List) {
+              for (final item in rawCodes) {
+                final code = _normalizePermissionCode(item.toString());
+                if (code.isNotEmpty) assignedCodes.add(code);
+              }
+            }
+            _currentUser!['permission_codes'] = assignedCodes.toList();
+            ApiService.currentUser = Map<String, dynamic>.from(_currentUser!);
+          } catch (_) {}
+        }
+      }
+
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _isAuthenticated = false;
+      _currentUser = null;
+      ApiService.currentUser = null;
+      ApiService.authToken = null;
+      _isLoading = false;
+      _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  // ============================================================
+  // RESEND OTP
+  // ============================================================
+
+  Future<Map<String, dynamic>> resendOtp(String challengeId) async {
+    try {
+      final res = await ApiService.resendOtp(challengeId);
+      return res;
+    } catch (e) {
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      return {'success': false, 'message': msg};
     }
   }
 

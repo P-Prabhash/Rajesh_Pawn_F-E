@@ -2,6 +2,7 @@
 
 class StorageService {
   static String? _token;
+  static String? _refreshToken;
   static String? _user;
 
   static void saveToken(String token) {
@@ -10,6 +11,14 @@ class StorageService {
 
   static String? getToken() {
     return _token;
+  }
+
+  static void saveRefreshToken(String refreshToken) {
+    _refreshToken = refreshToken;
+  }
+
+  static String? getRefreshToken() {
+    return _refreshToken;
   }
 
   static void saveUser(String userJson) {
@@ -22,6 +31,7 @@ class StorageService {
 
   static void clear() {
     _token = null;
+    _refreshToken = null;
     _user = null;
   }
 }
