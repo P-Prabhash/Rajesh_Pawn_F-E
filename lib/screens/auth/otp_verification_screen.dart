@@ -531,7 +531,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
           ),
           const SizedBox(height: 20),
           Text(
-            'Email Verification',
+            'Verify Staff Login',
             textAlign: TextAlign.center,
             style: GoogleFonts.plusJakartaSans(
               fontSize: 24,
@@ -541,7 +541,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'A 4-digit verification code has been sent to your registered email address.',
+            'A verification OTP has been sent to the Admin\'s registered email address. Please ask the Admin to enter the OTP to authorize this login.',
             textAlign: TextAlign.center,
             style: GoogleFonts.plusJakartaSans(
               fontSize: 13,
@@ -582,7 +582,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
           ),
           const SizedBox(height: 28),
 
-          // SUBMIT & VERIFY BUTTON (#101729 background, gold shield icon, rounded corners)
+          // VERIFY OTP BUTTON
           SizedBox(
             height: 50,
             child: ElevatedButton.icon(
@@ -604,7 +604,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                       ),
                     )
                   : Text(
-                      'SUBMIT & VERIFY',
+                      'VERIFY OTP',
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w800,

@@ -348,14 +348,19 @@ class ApiService {
     );
 
     if (res is Map<String, dynamic>) {
-      // If direct login without OTP (e.g. legacy or staff fallback), save tokens
-      if (res['requires_otp'] != true && res['requiresOtp'] != true) {
-        if (res['token'] != null) {
-          authToken = res['token'].toString();
+      final bool requiresOtp = res['otp_required'] == true ||
+          res['requires_otp'] == true ||
+          res['requiresOtp'] == true;
+
+      // If Admin login without OTP (requires_otp == false), save tokens & user
+      if (!requiresOtp) {
+        final token = res['token'] ?? res['accessToken'] ?? res['data']?['token'];
+        if (token != null && token.toString().trim().isNotEmpty) {
+          authToken = token.toString();
           StorageService.saveToken(authToken!);
         }
 
-        final user = res['user'];
+        final user = res['user'] ?? res['data']?['user'];
         if (user is Map) {
           currentUser = Map<String, dynamic>.from(user);
           StorageService.saveUser(jsonEncode(currentUser));
@@ -370,33 +375,31 @@ class ApiService {
   // OTP VERIFICATION
   // ============================================================
 
-  static Future<Map<String, dynamic>> verifyOtp(
-    String challengeId,
+  static Future<Map<String, dynamic>> verifyAdminOtp(
+    String loginSessionId,
     String otp,
   ) async {
     dynamic res;
     try {
       res = await _post(
-        'auth/verify-otp.php',
+        'auth/verify-admin-otp.php',
         {
-          'challengeId': challengeId,
-          'challenge_id': challengeId,
+          'login_session_id': loginSessionId,
+          'challenge_id': loginSessionId,
+          'challengeId': loginSessionId,
           'otp': otp,
         },
       );
     } catch (e) {
-      if (e.toString().contains('404') || e.toString().contains('Route not found')) {
-        res = await _post(
-          'auth/verify-otp',
-          {
-            'challengeId': challengeId,
-            'challenge_id': challengeId,
-            'otp': otp,
-          },
-        );
-      } else {
-        rethrow;
-      }
+      res = await _post(
+        'auth/verify-otp.php',
+        {
+          'login_session_id': loginSessionId,
+          'challenge_id': loginSessionId,
+          'challengeId': loginSessionId,
+          'otp': otp,
+        },
+      );
     }
 
     if (res is Map<String, dynamic>) {
@@ -421,32 +424,43 @@ class ApiService {
     return Map<String, dynamic>.from(res);
   }
 
-  static Future<Map<String, dynamic>> resendOtp(
+  static Future<Map<String, dynamic>> verifyOtp(
     String challengeId,
+    String otp,
+  ) {
+    return verifyAdminOtp(challengeId, otp);
+  }
+
+  static Future<Map<String, dynamic>> resendAdminOtp(
+    String loginSessionId,
   ) async {
     dynamic res;
     try {
       res = await _post(
-        'auth/resend-otp.php',
+        'auth/resend-admin-otp.php',
         {
-          'challengeId': challengeId,
-          'challenge_id': challengeId,
+          'login_session_id': loginSessionId,
+          'challenge_id': loginSessionId,
+          'challengeId': loginSessionId,
         },
       );
     } catch (e) {
-      if (e.toString().contains('404') || e.toString().contains('Route not found')) {
-        res = await _post(
-          'auth/resend-otp',
-          {
-            'challengeId': challengeId,
-            'challenge_id': challengeId,
-          },
-        );
-      } else {
-        rethrow;
-      }
+      res = await _post(
+        'auth/resend-otp.php',
+        {
+          'login_session_id': loginSessionId,
+          'challenge_id': loginSessionId,
+          'challengeId': loginSessionId,
+        },
+      );
     }
     return Map<String, dynamic>.from(res);
+  }
+
+  static Future<Map<String, dynamic>> resendOtp(
+    String challengeId,
+  ) {
+    return resendAdminOtp(challengeId);
   }
 
   static Future<Map<String, dynamic>> getMe() async {
