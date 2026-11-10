@@ -17,7 +17,7 @@ class AppConstants {
   // ============================================================
 
   static const String defaultApiBaseUrl =
-      'https://desktop-gold-shop-backend.onrender.com';
+      'http://localhost:5000';
 
   static const String baseUrl =
       defaultApiBaseUrl;
