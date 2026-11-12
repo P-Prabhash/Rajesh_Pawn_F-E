@@ -17,7 +17,7 @@ class AppConstants {
   // ============================================================
 
   static const String defaultApiBaseUrl =
-      'http://api.jainjawellery.com';
+      'https://api.jainjawellery.com';
 
   static const String baseUrl =
       defaultApiBaseUrl;
