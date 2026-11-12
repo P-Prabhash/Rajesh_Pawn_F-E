@@ -96,18 +96,6 @@ class ApiService {
   }
 
   // ============================================================
-  // ENDPOINT CLEANER (NODE.JS REST ROUTE NORMALIZATION)
-  // ============================================================
-
-  static String _cleanEndpoint(String endpoint) {
-    var e = endpoint.trim();
-    if (e.endsWith('.php')) {
-      e = e.substring(0, e.length - 4);
-    }
-    return e;
-  }
-
-  // ============================================================
   // GET REQUEST
   // ============================================================
 
@@ -115,11 +103,10 @@ class ApiService {
     String endpoint, [
     Map<String, String>? queryParams,
   ]) async {
-    final clean = _cleanEndpoint(endpoint);
     Uri uri;
 
     try {
-      uri = Uri.parse('$baseUrl/$clean');
+      uri = Uri.parse('$baseUrl/$endpoint');
 
       if (queryParams != null &&
           queryParams.isNotEmpty) {
@@ -141,6 +128,9 @@ class ApiService {
     }
 
     try {
+      // Do not send Content-Type for GET requests.
+      // This avoids unnecessary CORS preflight
+      // requests in Flutter Web.
       final headers = <String, String>{
         'Accept': 'application/json',
         if (authToken != null &&
@@ -174,11 +164,10 @@ class ApiService {
     String endpoint,
     Map<String, dynamic> data,
   ) async {
-    final clean = _cleanEndpoint(endpoint);
     Uri uri;
 
     try {
-      uri = Uri.parse('$baseUrl/$clean');
+      uri = Uri.parse('$baseUrl/$endpoint');
     } catch (e) {
       throw Exception(
         'Invalid API URL: $e',
@@ -215,7 +204,7 @@ class ApiService {
     if (response.body.trim().isEmpty) {
       throw Exception(
         'Empty server response '
-        '(HTTP ${response.statusCode})',
+        '(HTTP $response.statusCode)',
       );
     }
 
@@ -226,7 +215,7 @@ class ApiService {
     } catch (e) {
       throw Exception(
         'Invalid JSON response from server '
-        '(HTTP ${response.statusCode}): '
+        '(HTTP $response.statusCode): '
         '${response.body}',
       );
     }
@@ -245,7 +234,7 @@ class ApiService {
     }
 
     String message =
-        'Server error (${response.statusCode})';
+        'Server error ($response.statusCode)';
 
     if (decoded is Map<String, dynamic>) {
       final serverMessage =
@@ -351,7 +340,7 @@ class ApiService {
     String password,
   ) async {
     final res = await _post(
-      'api/auth/login',
+      'auth/login.php',
       {
         'username': username,
         'password': password,
@@ -390,15 +379,28 @@ class ApiService {
     String loginSessionId,
     String otp,
   ) async {
-    final res = await _post(
-      'api/auth/verify-otp',
-      {
-        'login_session_id': loginSessionId,
-        'challenge_id': loginSessionId,
-        'challengeId': loginSessionId,
-        'otp': otp,
-      },
-    );
+    dynamic res;
+    try {
+      res = await _post(
+        'auth/verify-admin-otp.php',
+        {
+          'login_session_id': loginSessionId,
+          'challenge_id': loginSessionId,
+          'challengeId': loginSessionId,
+          'otp': otp,
+        },
+      );
+    } catch (e) {
+      res = await _post(
+        'auth/verify-otp.php',
+        {
+          'login_session_id': loginSessionId,
+          'challenge_id': loginSessionId,
+          'challengeId': loginSessionId,
+          'otp': otp,
+        },
+      );
+    }
 
     if (res is Map<String, dynamic>) {
       final token = res['token'] ?? res['accessToken'] ?? res['data']?['token'];
@@ -432,14 +434,26 @@ class ApiService {
   static Future<Map<String, dynamic>> resendAdminOtp(
     String loginSessionId,
   ) async {
-    final res = await _post(
-      'api/auth/resend-otp',
-      {
-        'login_session_id': loginSessionId,
-        'challenge_id': loginSessionId,
-        'challengeId': loginSessionId,
-      },
-    );
+    dynamic res;
+    try {
+      res = await _post(
+        'auth/resend-admin-otp.php',
+        {
+          'login_session_id': loginSessionId,
+          'challenge_id': loginSessionId,
+          'challengeId': loginSessionId,
+        },
+      );
+    } catch (e) {
+      res = await _post(
+        'auth/resend-otp.php',
+        {
+          'login_session_id': loginSessionId,
+          'challenge_id': loginSessionId,
+          'challengeId': loginSessionId,
+        },
+      );
+    }
     return Map<String, dynamic>.from(res);
   }
 
@@ -450,7 +464,7 @@ class ApiService {
   }
 
   static Future<Map<String, dynamic>> getMe() async {
-    final res = await _get('api/auth/me');
+    final res = await _get('auth/me.php');
     return Map<String, dynamic>.from(res);
   }
 
@@ -458,7 +472,7 @@ class ApiService {
     String refreshToken,
   ) async {
     final res = await _post(
-      'api/auth/refresh-token',
+      'auth/refresh-token.php',
       {
         'refreshToken': refreshToken,
         'refresh_token': refreshToken,
@@ -473,7 +487,7 @@ class ApiService {
 
   static Future<Map<String, dynamic>> logoutApi() async {
     try {
-      final res = await _post('api/auth/logout', {});
+      final res = await _post('auth/logout.php', {});
       return Map<String, dynamic>.from(res);
     } catch (_) {
       return {'success': true};
@@ -504,7 +518,7 @@ class ApiService {
     }
 
     final res = await _post(
-      'users/update_admin_credentials',
+      'users/update_admin_credentials.php',
       data,
     );
 
@@ -533,7 +547,7 @@ class ApiService {
   static Future<Map<String, dynamic>>
       adminExists() async {
     final res = await _get(
-      'auth/admin_status',
+      'auth/admin_status.php',
     );
 
     return Map<String, dynamic>.from(
@@ -546,7 +560,7 @@ class ApiService {
     String email,
   ) async {
     final res = await _post(
-      'auth/admin_registration',
+      'auth/admin_registration.php',
       {
         'action': 'send_otp',
         'email': email.trim(),
@@ -564,7 +578,7 @@ class ApiService {
     String otp,
   ) async {
     final res = await _post(
-      'auth/admin_registration',
+      'auth/admin_registration.php',
       {
         'action': 'verify_otp',
         'email': email.trim(),
@@ -588,7 +602,7 @@ class ApiService {
         'create_admin';
 
     final res = await _post(
-      'auth/admin_registration',
+      'auth/admin_registration.php',
       requestData,
     );
 
@@ -601,29 +615,10 @@ class ApiService {
   // DASHBOARD
   // ============================================================
 
-  static Future<DashboardSummary> getDashboard({
-    String? fromDate,
-    String? toDate,
-    String? period,
-  }) async {
-    final params = <String, String>{};
-    if (fromDate != null && fromDate.trim().isNotEmpty) {
-      params['from_date'] = fromDate.trim();
-      params['fromDate'] = fromDate.trim();
-      params['start_date'] = fromDate.trim();
-    }
-    if (toDate != null && toDate.trim().isNotEmpty) {
-      params['to_date'] = toDate.trim();
-      params['toDate'] = toDate.trim();
-      params['end_date'] = toDate.trim();
-    }
-    if (period != null && period.trim().isNotEmpty) {
-      params['period'] = period.trim();
-    }
-
+  static Future<DashboardSummary>
+      getDashboard() async {
     final res = await _get(
-      'dashboard/summary',
-      params.isNotEmpty ? params : null,
+      'dashboard/summary.php',
     );
 
     return DashboardSummary.fromJson(
@@ -649,7 +644,7 @@ class ApiService {
     }
 
     final res = await _get(
-      'customers/list',
+      'customers/list.php',
       params,
     );
 
@@ -667,7 +662,7 @@ class ApiService {
     Map<String, dynamic> data,
   ) async {
     final res = await _post(
-      'customers/create',
+      'customers/create.php',
       data,
     );
 
@@ -681,7 +676,7 @@ class ApiService {
     Map<String, dynamic> data,
   ) async {
     final res = await _post(
-      'customers/update',
+      'customers/update.php',
       data,
     );
 
@@ -695,7 +690,7 @@ class ApiService {
     int customerId,
   ) async {
     final res = await _get(
-      'customers/get',
+      'customers/get.php',
       {
         'id': customerId.toString(),
       },
@@ -738,7 +733,7 @@ class ApiService {
     }
 
     final res = await _get(
-      'gold/list',
+      'gold/list.php',
       params,
     );
 
@@ -756,7 +751,7 @@ class ApiService {
     Map<String, dynamic> data,
   ) async {
     final res = await _post(
-      'gold/create',
+      'gold/create.php',
       data,
     );
 
@@ -770,7 +765,7 @@ class ApiService {
     Map<String, dynamic> data,
   ) async {
     final res = await _post(
-      'gold/update',
+      'gold/update.php',
       data,
     );
 
@@ -817,7 +812,7 @@ class ApiService {
     }
 
     final res = await _get(
-      'loans/list',
+      'loans/list.php',
       params,
     );
 
@@ -840,7 +835,7 @@ class ApiService {
     Map<String, dynamic> data,
   ) async {
     return await _post(
-      'loans/create_new',
+      'loans/create_new.php',
       data,
     );
   }
@@ -910,7 +905,7 @@ class ApiService {
     }
 
     final res = await _post(
-      'loans/create_existing',
+      'loans/create_existing.php',
       payload,
     );
 
@@ -958,7 +953,7 @@ class ApiService {
     }
 
     return await _post(
-      'loans/create_additional',
+      'loans/create_additional.php',
       payload,
     );
   }
@@ -972,7 +967,7 @@ class ApiService {
     int loanId,
   ) async {
     final res = await _get(
-      'loans/get',
+      'loans/get.php',
       {
         'id': loanId.toString(),
       },
@@ -992,7 +987,7 @@ class ApiService {
     Map<String, dynamic> data,
   ) async {
     return await _post(
-      'loans/close',
+      'loans/close.php',
       data,
     );
   }
@@ -1029,7 +1024,7 @@ class ApiService {
     }
 
     final res = await _get(
-      'payments/list',
+      'payments/list.php',
       params,
     );
 
@@ -1048,7 +1043,7 @@ class ApiService {
     Map<String, dynamic> data,
   ) async {
     return await _post(
-      'payments/create',
+      'payments/create.php',
       data,
     );
   }
@@ -1076,7 +1071,7 @@ class ApiService {
       params['search'] = search.trim();
     }
 
-    final res = await _get('releases/list', params);
+    final res = await _get('releases/list.php', params);
     final list = res['data'] as List? ?? [];
     return list.map((r) => PartialRelease.fromJson(r)).toList();
   }
@@ -1086,7 +1081,7 @@ class ApiService {
     Map<String, dynamic> data,
   ) async {
     return await _post(
-      'releases/create_partial',
+      'releases/create_partial.php',
       data,
     );
   }
@@ -1133,7 +1128,7 @@ class ApiService {
     }
 
     final res = await _get(
-      'interest/calculate',
+      'interest/calculate.php',
       params,
     );
 
@@ -1199,7 +1194,7 @@ class ApiService {
     }
 
     final res = await _get(
-      'transactions/ledger',
+      'transactions/ledger.php',
       params,
     );
 
@@ -1245,7 +1240,7 @@ class ApiService {
     }
 
     final res = await _get(
-      'receipts/get',
+      'receipts/get.php',
       params,
     );
 
@@ -1275,7 +1270,7 @@ class ApiService {
   }
 
   final res = await _post(
-    'users/update_permissions',
+    'users/update_permissions.php',
     {
       'user_id': userId,
       'permission_codes': permissionCodes,
@@ -1317,7 +1312,7 @@ class ApiService {
     }
 
     final res = await _get(
-      'reports/summary',
+      'reports/summary.php',
       params,
     );
 
@@ -1336,7 +1331,7 @@ class ApiService {
     String type,
   ) async {
     final res = await _post(
-      'upload',
+      'upload.php',
       {
         'image_base64': base64Image,
         'image': base64Image,
@@ -1369,7 +1364,7 @@ class ApiService {
     }
 
     final res = await _get(
-      'loans/search_additional_customers',
+      'loans/search_additional_customers.php',
       {
         'search': query,
       },
@@ -1402,7 +1397,7 @@ class ApiService {
     int customerId,
   ) async {
     final res = await _get(
-      'gold/available_for_additional',
+      'gold/available_for_additional.php',
       {
         'customer_id':
             customerId.toString(),
@@ -1443,7 +1438,7 @@ class ApiService {
     }
 
     final res = await _get(
-      'customers/search_additional',
+      'customers/search_additional.php',
       {
         'search': search,
         'limit': '30',
@@ -1506,8 +1501,8 @@ class ApiService {
     ).query;
 
     final endpoint = query.isEmpty
-        ? 'users/list'
-        : 'users/list?$query';
+        ? 'users/list.php'
+        : 'users/list.php?$query';
 
     final res =
         await _get(endpoint);
@@ -1571,7 +1566,7 @@ class ApiService {
     ).query;
 
     final res = await _get(
-      'users/search?$query',
+      'users/search.php?$query',
     );
 
     return Map<String, dynamic>.from(
@@ -1585,7 +1580,7 @@ class ApiService {
     int userId,
   ) async {
     final res = await _get(
-      'users/get?user_id=$userId',
+      'users/get.php?user_id=$userId',
     );
 
     return Map<String, dynamic>.from(
@@ -1599,7 +1594,7 @@ class ApiService {
     Map<String, dynamic> data,
   ) async {
     final res = await _post(
-      'users/create',
+      'users/create.php',
       data,
     );
 
@@ -1614,7 +1609,7 @@ class ApiService {
     Map<String, dynamic> data,
   ) async {
     final res = await _post(
-      'users/update',
+      'users/update.php',
       data,
     );
 
@@ -1645,7 +1640,7 @@ class ApiService {
     }
 
     final res = await _post(
-      'users/toggle_status',
+      'users/toggle_status.php',
       data,
     );
 
@@ -1673,7 +1668,7 @@ class ApiService {
     }
 
     final res = await _post(
-      'users/delete',
+      'users/delete.php',
       data,
     );
 
@@ -1686,7 +1681,7 @@ class ApiService {
       Map<String, dynamic>>
       getUserRoles() async {
     final res = await _get(
-      'users/roles',
+      'users/roles.php',
     );
 
     return Map<String, dynamic>.from(
@@ -1716,7 +1711,7 @@ class ApiService {
     }
 
     final res = await _post(
-      'users/assign_role',
+      'users/assign_role.php',
       data,
     );
 
@@ -1731,7 +1726,7 @@ class ApiService {
     int userId,
   ) async {
     final res = await _get(
-      'users/permissions?user_id=$userId',
+      'users/permissions.php?user_id=$userId',
     );
 
     return Map<String, dynamic>.from(
@@ -1761,7 +1756,7 @@ class ApiService {
     }
 
     final res = await _post(
-      'users/reset_password',
+      'users/reset_password.php',
       data,
     );
 
@@ -1774,70 +1769,72 @@ class ApiService {
   // DATABASE BACKUP & RESTORE
   // ============================================================
 
-  static Future<Map<String, dynamic>> createDatabaseBackup() async {
-    final res = await _post(
-      'backup/manual_backup',
-      <String, dynamic>{},
-    );
+  // ==================== DATABASE BACKUP ====================
 
-    return Map<String, dynamic>.from(
-      res['data'] ?? {},
-    );
-  }
+static Future<Map<String, dynamic>> createDatabaseBackup() async {
+  final res = await _post(
+    'backup/manual_backup.php',
+    <String, dynamic>{},
+  );
 
-  static Future<List<Map<String, dynamic>>> getDatabaseBackups() async {
-    final res = await _get(
-      'backup/list_backups',
-    );
+  return Map<String, dynamic>.from(
+    res['data'] ?? {},
+  );
+}
 
-    final data = res['data'];
-    final list = data is Map
-        ? (data['backups'] as List? ?? [])
-        : (data as List? ?? []);
+static Future<List<Map<String, dynamic>>> getDatabaseBackups() async {
+  final res = await _get(
+    'backup/list_backups.php',
+  );
 
-    return list
-        .whereType<Map>()
-        .map(
-          (item) => Map<String, dynamic>.from(item),
-        )
-        .toList();
-  }
+  final data = res['data'];
+  final list = data is Map
+      ? (data['backups'] as List? ?? [])
+      : (data as List? ?? []);
 
-  static Future<Map<String, dynamic>> restoreDatabaseBackup(
-    String fileName,
-  ) async {
-    final res = await _post(
-      'backup/restore_backup',
-      <String, dynamic>{
-        'file_name': fileName,
-        'confirmation': 'restore',
-      },
-    );
+  return list
+      .whereType<Map>()
+      .map(
+        (item) => Map<String, dynamic>.from(item),
+      )
+      .toList();
+}
 
-    return Map<String, dynamic>.from(
-      res['data'] ?? {},
-    );
-  }
+static Future<Map<String, dynamic>> restoreDatabaseBackup(
+  String fileName,
+) async {
+  final res = await _post(
+    'backup/restore_backup.php',
+    <String, dynamic>{
+      'file_name': fileName,
+      'confirmation': 'restore',
+    },
+  );
 
-  static String getDatabaseBackupDownloadUrl(
-    String fileName,
-  ) {
-    return '$baseUrl/backup/download_backup?file_name=${Uri.encodeComponent(fileName)}';
-  }
+  return Map<String, dynamic>.from(
+    res['data'] ?? {},
+  );
+}
+
+static String getDatabaseBackupDownloadUrl(
+  String fileName,
+) {
+  return '$baseUrl/backup/download_backup.php?file_name=${Uri.encodeComponent(fileName)}';
+}
 
   // ============================================================
   // SETTINGS
   // ============================================================
 
   static Future<Map<String, dynamic>> getSettings() async {
-    final res = await _get('settings/get');
+    final res = await _get('settings/get.php');
     return Map<String, dynamic>.from(res['data'] ?? res);
   }
 
   static Future<Map<String, dynamic>> saveSettings(
     Map<String, dynamic> data,
   ) async {
-    final res = await _post('settings/save', data);
+    final res = await _post('settings/save.php', data);
     return Map<String, dynamic>.from(res['data'] ?? res);
   }
 

@@ -50,14 +50,12 @@ class IstClockWidget extends StatefulWidget {
   final Color? timeColor;
   final Color? dateColor;
   final CrossAxisAlignment crossAxisAlignment;
-  final bool isCompact;
 
   const IstClockWidget({
     super.key,
     this.timeColor,
     this.dateColor,
     this.crossAxisAlignment = CrossAxisAlignment.end,
-    this.isCompact = false,
   });
 
   @override
@@ -95,65 +93,31 @@ class _IstClockWidgetState extends State<IstClockWidget> {
     final effectiveTimeColor = widget.timeColor ?? AppTheme.darkNavy;
     final effectiveDateColor = widget.dateColor ?? AppTheme.silverDark;
 
-    if (widget.isCompact) {
-      return FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: widget.crossAxisAlignment,
-          children: [
-            Text(
-              timeStr,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                color: effectiveTimeColor,
-                height: 1.0,
-              ),
-            ),
-            Text(
-              dateStr,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 8.5,
-                fontWeight: FontWeight.w600,
-                color: effectiveDateColor,
-                height: 1.0,
-              ),
-            ),
-          ],
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: widget.crossAxisAlignment,
+      children: [
+        Text(
+          timeStr,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+            color: effectiveTimeColor,
+            height: 1.1,
+          ),
         ),
-      );
-    }
-
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: widget.crossAxisAlignment,
-        children: [
-          Text(
-            timeStr,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: effectiveTimeColor,
-              height: 1.1,
-            ),
+        const SizedBox(height: 1),
+        Text(
+          dateStr,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            color: effectiveDateColor,
+            height: 1.1,
           ),
-          const SizedBox(height: 1),
-          Text(
-            dateStr,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 9.5,
-              fontWeight: FontWeight.w600,
-              color: effectiveDateColor,
-              height: 1.1,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -984,24 +948,17 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
   Widget _buildTabletLayout(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          widget.title,
-          overflow: TextOverflow.ellipsis,
-        ),
+        title: Text(widget.title),
         actions: [
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4),
+            padding: EdgeInsets.symmetric(horizontal: 8),
             child: IstClockWidget(
               timeColor: AppTheme.goldPrimary,
               dateColor: Colors.white70,
               crossAxisAlignment: CrossAxisAlignment.end,
-              isCompact: true,
             ),
           ),
-          const SizedBox(width: 4),
-          _buildCompactProfileBadge(context),
-          if (widget.actions != null && widget.actions!.isNotEmpty) ...[
-            const SizedBox(width: 4),
+          if (widget.actions != null && widget.actions!.isNotEmpty)
             Flexible(
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -1012,8 +969,9 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                 ),
               ),
             ),
-          ],
           const SizedBox(width: 8),
+          _buildCompactProfileBadge(context),
+          const SizedBox(width: 12),
         ],
       ),
       body: Row(
@@ -1101,26 +1059,31 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
 
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 8,
+        titleSpacing: 0,
         title: Text(
           widget.title,
           style: GoogleFonts.plusJakartaSans(
-            fontSize: 15,
+            fontSize: 16,
             fontWeight: FontWeight.w700,
             color: Colors.white,
           ),
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 6),
+            child: IstClockWidget(
+              timeColor: AppTheme.goldPrimary,
+              dateColor: Colors.white70,
+              crossAxisAlignment: CrossAxisAlignment.end,
+            ),
+          ),
           _buildCompactProfileBadge(context),
           if (widget.actions != null && widget.actions!.isNotEmpty) ...[
             const SizedBox(width: 4),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: widget.actions!,
-            ),
+            ...widget.actions!,
           ],
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
         ],
       ),
 

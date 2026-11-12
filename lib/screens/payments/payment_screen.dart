@@ -12,21 +12,18 @@ import '../../providers/payment_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
-import '../../widgets/module_header.dart';
 import '../../widgets/success_dialog.dart';
 
 class PaymentScreen extends StatefulWidget {
   final int? preselectedLoanId;
   final Loan? initialLoan;
   final Map<String, dynamic>? initialLoanData;
-  final VoidCallback? onBack;
 
   const PaymentScreen({
     super.key,
     this.preselectedLoanId,
     this.initialLoan,
     this.initialLoanData,
-    this.onBack,
   });
 
   @override
@@ -262,81 +259,106 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
+    final mediaQuery = MediaQuery.of(context);
+    final width = mediaQuery.size.width;
+    final screenHeight = mediaQuery.size.height;
+
     final bool isMobile = width < 600;
     final bool isTablet = width >= 600 && width < 1200;
 
+    final double maxWidth = isMobile
+        ? double.infinity
+        : isTablet
+            ? 760
+            : 980;
+
     return Material(
-      color: Colors.transparent,
-      child: Center(
-        child: SingleChildScrollView(
+      color: Colors.white,
+      child: SafeArea(
+        top: isMobile,
+        bottom: isMobile,
+        child: Center(
           child: Container(
-            constraints: const BoxConstraints(maxWidth: 980),
+            width: double.infinity,
+            height: isMobile ? double.infinity : null,
+            constraints: isMobile
+                ? const BoxConstraints.expand()
+                : BoxConstraints(
+                    maxWidth: maxWidth,
+                    maxHeight: screenHeight * 0.94,
+                  ),
+            margin: EdgeInsets.symmetric(
+              horizontal: isMobile ? 0 : 12,
+              vertical: isMobile ? 0 : 12,
+            ),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppTheme.silverBorder),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              borderRadius: BorderRadius.circular(
+                isMobile ? 0 : 16,
+              ),
+              boxShadow: isMobile
+                  ? null
+                  : const [
+                      BoxShadow(
+                        color: Colors.black26,
+                        blurRadius: 20,
+                        offset: Offset(0, 10),
+                      ),
+                    ],
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ModuleHeader(
-                    title: 'Create Payment / Collection',
-                    subtitle: 'Receive principal or interest payment and issue receipt',
-                    icon: Icons.payments_outlined,
-                    onBack: _isSubmitting ? null : (widget.onBack ?? () => Navigator.of(context).pop()),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.all(isMobile ? 14 : 24),
+            child: Column(
+              mainAxisSize: isMobile ? MainAxisSize.max : MainAxisSize.min,
+              children: [
+                _buildPaymentHeader(isMobile),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(
+                      isMobile
+                          ? 12
+                          : isTablet
+                              ? 20
+                              : 24,
+                    ),
                     child: Form(
                       key: _formKey,
                       child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _buildLoanSearchSection(isMobile),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildLoanSearchSection(isMobile),
 
-                        if (_selectedLoan != null) ...[
+                          if (_selectedLoan != null) ...[
+                            SizedBox(height: isMobile ? 8 : 14),
+                            _buildLoanSummary(
+                              isMobile,
+                              isTablet,
+                            ),
+                          ],
+
                           SizedBox(height: isMobile ? 8 : 14),
-                          _buildLoanSummary(
+
+                          _buildPaymentAmountSection(
+                            isMobile,
+                          ),
+
+                          SizedBox(height: isMobile ? 8 : 14),
+
+                          _buildPaymentDetailsSection(
+                            isMobile,
+                          ),
+
+                          if (_selectedLoan != null) ...[
+                            SizedBox(height: isMobile ? 8 : 14),
+                            _buildLivePreview(),
+                          ],
+
+                          SizedBox(height: isMobile ? 12 : 18),
+
+                          _buildActionButtons(
                             isMobile,
                             isTablet,
                           ),
                         ],
-
-                        SizedBox(height: isMobile ? 8 : 14),
-
-                        _buildPaymentAmountSection(
-                          isMobile,
-                        ),
-
-                        SizedBox(height: isMobile ? 8 : 14),
-
-                        _buildPaymentDetailsSection(
-                          isMobile,
-                        ),
-
-                        if (_selectedLoan != null) ...[
-                          SizedBox(height: isMobile ? 8 : 14),
-                          _buildLivePreview(),
-                        ],
-
-                        SizedBox(height: isMobile ? 12 : 18),
-
-                        _buildActionButtons(
-                          isMobile,
-                          isTablet,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -345,11 +367,74 @@ class _PaymentScreenState extends State<PaymentScreen> {
           ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
+  // ============================================================
+  // PAYMENT HEADER
+  // ============================================================
 
+  Widget _buildPaymentHeader(bool mobile) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: mobile ? 12 : 24,
+        vertical: mobile ? 12 : 16,
+      ),
+      decoration: BoxDecoration(
+        color: AppTheme.darkNavy,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(
+            mobile ? 0 : 16,
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: mobile ? 34 : 42,
+            height: mobile ? 34 : 42,
+            decoration: BoxDecoration(
+              color: AppTheme.goldPrimary,
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(
+              Icons.payments,
+              color: AppTheme.darkNavy,
+              size: mobile ? 19 : 22,
+            ),
+          ),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Text(
+              'Record Loan Payment / Partial Payment',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Close',
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(
+              minWidth: 40,
+              minHeight: 40,
+            ),
+            icon: const Icon(
+              Icons.close,
+              color: Colors.white70,
+            ),
+            onPressed: () =>
+                Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+    );
+  }
 
   // ============================================================
   // LOAN SEARCH

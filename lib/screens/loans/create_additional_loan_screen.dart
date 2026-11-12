@@ -13,18 +13,15 @@ import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/gold_badge.dart';
-import '../../widgets/module_header.dart';
 import '../../widgets/success_dialog.dart';
 import '../payments/payment_screen.dart';
 
 class CreateAdditionalLoanScreen extends StatefulWidget {
   final int? preselectedCustomerId;
-  final VoidCallback? onBack;
 
   const CreateAdditionalLoanScreen({
     super.key,
     this.preselectedCustomerId,
-    this.onBack,
   });
 
   @override
@@ -942,44 +939,126 @@ class _CreateAdditionalLoanScreenState
   // ============================================================
 
   @override
-  Widget build(BuildContext context) {
-    final isMobile = MediaQuery.of(context).size.width < 600;
+  Widget build(
+    BuildContext context,
+  ) {
+    return LayoutBuilder(
+      builder:
+          (context, constraints) {
+        final screenWidth =
+            MediaQuery.of(context)
+                .size
+                .width;
 
-    return Material(
-      color: Colors.transparent,
-      child: Center(
-        child: SingleChildScrollView(
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 1050),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppTheme.silverBorder),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+        final isMobile =
+            screenWidth < 600;
+
+        final maxWidth =
+            screenWidth >= 1200
+                ? 850.0
+                : screenWidth >= 600
+                    ? 760.0
+                    : screenWidth - 20;
+
+        return Container(
+          width: isMobile ? double.infinity : maxWidth,
+          constraints: BoxConstraints(
+            maxHeight: isMobile
+                ? double.infinity
+                : MediaQuery.of(context).size.height * 0.94,
+          ),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(
+              isMobile ? 0 : 16,
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ModuleHeader(
-                    title: 'Create Additional Loan',
-                    subtitle: 'Issue additional loan against existing pledged collateral',
-                    icon: Icons.add_card,
-                    onBack: _isSubmitting ? null : (widget.onBack ?? () => Navigator.of(context).pop()),
+            boxShadow: isMobile
+                ? null
+                : const [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 20,
+                      offset: Offset(0, 10),
+                    ),
+                  ],
+          ),
+          child: Column(
+            mainAxisSize:
+                MainAxisSize.min,
+            children: [
+              // HEADER
+              Container(
+                padding:
+                    EdgeInsets.symmetric(
+                  horizontal:
+                      isMobile ? 16 : 24,
+                  vertical:
+                      isMobile ? 13 : 16,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.darkNavy,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(isMobile ? 0 : 16),
                   ),
-                  Padding(
-                    padding: EdgeInsets.all(isMobile ? 14 : 24),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.add_card,
+                      color:
+                          AppTheme.goldPrimary,
+                      size: 22,
+                    ),
+                    const SizedBox(
+                      width: 10,
+                    ),
+                    Expanded(
+                      child: Text(
+                        'Additional Loan',
+                        style:
+                            GoogleFonts
+                                .plusJakartaSans(
+                          color:
+                              Colors.white,
+                          fontWeight:
+                              FontWeight.bold,
+                          fontSize:
+                              isMobile
+                                  ? 14
+                                  : 16,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon:
+                          const Icon(
+                        Icons.close,
+                        color:
+                            Colors.white70,
+                      ),
+                      onPressed:
+                          _isSubmitting
+                              ? null
+                              : () =>
+                                  Navigator.of(
+                                    context,
+                                  ).pop(),
+                    ),
+                  ],
+                ),
+              ),
+
+              // BODY
+              Flexible(
+                child:
+                    SingleChildScrollView(
+                  padding:
+                      EdgeInsets.all(
+                    isMobile ? 14 : 24,
+                  ),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
                       crossAxisAlignment:
                           CrossAxisAlignment
                               .stretch,
@@ -2055,7 +2134,8 @@ class _CreateAdditionalLoanScreenState
                                           14,
                                     ),
                                   ),
-                                  child: _submitButton(),
+                                  child:
+                                      _submitButton(),
                                 ),
                               ],
                             );
@@ -2065,12 +2145,11 @@ class _CreateAdditionalLoanScreenState
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ),
-      ),
-    ),
-  );
-}
+        );
+      },
+    );
+  }
 }

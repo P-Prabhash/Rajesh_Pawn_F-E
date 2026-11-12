@@ -618,49 +618,37 @@ class _ImagePickerWidgetState extends State<ImagePickerWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            widget.label,
-            style: const TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.darkNavy,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.label,
+          style: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.bold,
+            color: AppTheme.darkNavy,
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // MAIN HORIZONTAL LAYOUT: PHOTO ON LEFT, BUTTONS ON RIGHT
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // LEFT SIDE: Image Preview
+            _buildImagePreview(),
+
+            const SizedBox(width: 12),
+
+            // RIGHT SIDE: Action Buttons in one horizontal row
+            Expanded(
+              child: _buildActionButtonsRow(),
             ),
-          ),
-          const SizedBox(height: 10),
+          ],
+        ),
 
-          // MAIN HORIZONTAL LAYOUT: PHOTO ON LEFT, BUTTONS ON RIGHT
-          LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth < 450) {
-                return Column(
-                  children: [
-                    _buildImagePreview(),
-                    const SizedBox(height: 12),
-                    _buildActionButtonsRow(),
-                  ],
-                );
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  _buildImagePreview(),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildActionButtonsRow(),
-                  ),
-                ],
-              );
-            },
-          ),
-
-          _buildUploadStatus(),
-        ],
-      ),
+        _buildUploadStatus(),
+      ],
     );
   }
 }

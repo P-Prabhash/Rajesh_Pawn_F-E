@@ -13,21 +13,13 @@ class DashboardProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  Future<void> fetchSummary({
-    String? fromDate,
-    String? toDate,
-    String? period,
-  }) async {
+  Future<void> fetchSummary() async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      _summary = await ApiService.getDashboard(
-        fromDate: fromDate,
-        toDate: toDate,
-        period: period,
-      );
+      _summary = await ApiService.getDashboard();
       _isLoading = false;
       notifyListeners();
     } catch (e) {

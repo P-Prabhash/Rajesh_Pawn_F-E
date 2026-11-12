@@ -10,40 +10,38 @@ import '../../models/customer.dart';
 import '../../providers/customer_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/gold_badge.dart';
+import '../../widgets/responsive_layout.dart';
 import 'new_customer_screen.dart';
 import 'customer_profile_screen.dart';
 
 class CustomerListScreen extends StatefulWidget {
-  final Function(int tab, {Map<String, dynamic>? initialParams})? onNavigate;
-  final Map<String, dynamic>? initialParams;
+  final Function(int tab, {Map<String, dynamic>? initialParams})?
+      onNavigate;
 
   const CustomerListScreen({
     super.key,
     this.onNavigate,
-    this.initialParams,
   });
 
   @override
-  State<CustomerListScreen> createState() => _CustomerListScreenState();
+  State<CustomerListScreen> createState() =>
+      _CustomerListScreenState();
 }
 
-class _CustomerListScreenState extends State<CustomerListScreen> {
-  final TextEditingController _searchCtrl = TextEditingController();
-  bool _showNewCustomerForm = false;
-  int? _selectedCustomerIdForProfile;
-  bool _autoOpenAddGoldForProfile = false;
+class _CustomerListScreenState
+    extends State<CustomerListScreen> {
+  final TextEditingController _searchCtrl =
+      TextEditingController();
 
   @override
   void initState() {
     super.initState();
 
-    if (widget.initialParams?['action'] == 'new_customer') {
-      _showNewCustomerForm = true;
-    }
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        context.read<CustomerProvider>().fetchCustomers();
+        context
+            .read<CustomerProvider>()
+            .fetchCustomers();
       }
     });
   }
@@ -110,10 +108,17 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   // NEW CUSTOMER
   // ============================================================
 
-  void _openNewCustomerModal() {
-    setState(() {
-      _showNewCustomerForm = true;
-    });
+  void _openNewCustomerModal() async {
+    final result = await showResponsiveDialog<bool>(
+      context: context,
+      child: const NewCustomerScreen(),
+    );
+
+    if (result == true && mounted) {
+      context
+          .read<CustomerProvider>()
+          .fetchCustomers();
+    }
   }
 
   // ============================================================
@@ -122,46 +127,8 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_showNewCustomerForm) {
-      return Padding(
-        padding: const EdgeInsets.all(20),
-        child: NewCustomerScreen(
-          onBack: () {
-            setState(() {
-              _showNewCustomerForm = false;
-            });
-            context.read<CustomerProvider>().fetchCustomers();
-          },
-          onCustomerCreated: (customerId, autoOpenAddGold) {
-            setState(() {
-              _showNewCustomerForm = false;
-              _selectedCustomerIdForProfile = customerId;
-              _autoOpenAddGoldForProfile = autoOpenAddGold;
-            });
-          },
-        ),
-      );
-    }
-
-    if (_selectedCustomerIdForProfile != null) {
-      return Padding(
-        padding: const EdgeInsets.all(20),
-        child: CustomerProfileScreen(
-          customerId: _selectedCustomerIdForProfile!,
-          autoOpenAddGold: _autoOpenAddGoldForProfile,
-          onNavigate: widget.onNavigate,
-          onBack: () {
-            setState(() {
-              _selectedCustomerIdForProfile = null;
-              _autoOpenAddGoldForProfile = false;
-            });
-            context.read<CustomerProvider>().fetchCustomers();
-          },
-        ),
-      );
-    }
-
-    final provider = context.watch<CustomerProvider>();
+    final provider =
+        context.watch<CustomerProvider>();
 
     final customers = provider.customers;
 
@@ -759,10 +726,20 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                               DataCell(
                                 OutlinedButton(
                                   onPressed: () {
-                                    setState(() {
-                                      _selectedCustomerIdForProfile = c.id;
-                                      _autoOpenAddGoldForProfile = false;
-                                    });
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder:
+                                            (_) =>
+                                                CustomerProfileScreen(
+                                          customerId:
+                                              c.id,
+                                          onNavigate:
+                                              widget
+                                                  .onNavigate,
+                                        ),
+                                      ),
+                                    );
                                   },
                                   style:
                                       OutlinedButton
@@ -828,12 +805,22 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
             ),
             child: InkWell(
               onTap: () {
-                setState(() {
-                  _selectedCustomerIdForProfile = c.id;
-                  _autoOpenAddGoldForProfile = false;
-                });
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        CustomerProfileScreen(
+                      customerId: c.id,
+                      onNavigate:
+                          widget.onNavigate,
+                    ),
+                  ),
+                );
               },
-              borderRadius: BorderRadius.circular(12),
+              borderRadius:
+                  BorderRadius.circular(
+                12,
+              ),
               child: Padding(
                 padding:
                     const EdgeInsets.all(

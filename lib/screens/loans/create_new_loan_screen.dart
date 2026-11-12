@@ -12,20 +12,17 @@ import '../../providers/loan_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
-import '../../widgets/module_header.dart';
 import '../../widgets/success_dialog.dart';
 import '../payments/payment_screen.dart';
 
 class CreateNewLoanScreen extends StatefulWidget {
   final int? preselectedCustomerId;
   final List<int>? preselectedGoldItemIds;
-  final VoidCallback? onBackNavigation;
 
   const CreateNewLoanScreen({
     super.key,
     this.preselectedCustomerId,
     this.preselectedGoldItemIds,
-    this.onBackNavigation,
   });
 
   @override
@@ -379,15 +376,11 @@ class _CreateNewLoanScreenState
   void _handleBackNavigation() {
     if (_isSubmitting) return;
 
-    if (widget.onBackNavigation != null) {
-      widget.onBackNavigation!();
-    } else {
-      Navigator.of(context).pop({
-        'action': 'back',
-        'customerId': _selectedCustomerId,
-        'goldItemIds': _selectedGoldItemIds.toList(),
-      });
-    }
+    Navigator.of(context).pop({
+      'action': 'back',
+      'customerId': _selectedCustomerId,
+      'goldItemIds': _selectedGoldItemIds.toList(),
+    });
   }
 
   // ============================================================
@@ -396,66 +389,199 @@ class _CreateNewLoanScreenState
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
+    final width =
+        MediaQuery.of(context).size.width;
+
     final isMobile = width < 600;
-    final isTablet = width >= 600 && width < 1200;
-    final isDesktop = width >= 1200;
 
-    final customers = context.watch<CustomerProvider>().customers;
+    final isTablet =
+        width >= 600 && width < 1200;
 
-    return Material(
-      color: Colors.transparent,
-      child: Center(
-        child: SingleChildScrollView(
+    final isDesktop =
+        width >= 1200;
+
+    final customers =
+        context
+            .watch<CustomerProvider>()
+            .customers;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _handleBackNavigation();
+      },
+      child: Material(
+        color: Colors.transparent,
+        child: Center(
           child: Container(
-            constraints: const BoxConstraints(maxWidth: 1100),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppTheme.silverBorder),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+          width: isDesktop
+              ? 1050
+              : isTablet
+                  ? 850
+                  : double.infinity,
+          constraints: BoxConstraints(
+            maxHeight: isMobile
+                ? double.infinity
+                : MediaQuery.of(context).size.height * 0.94,
+          ),
+          margin: EdgeInsets.symmetric(
+            horizontal: isMobile ? 0 : 20,
+            vertical: isMobile ? 0 : 20,
+          ),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(
+              isMobile ? 0 : 18,
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ModuleHeader(
-                    title: 'Create New Pawn Loan',
-                    subtitle: 'Pledge gold collateral and generate official pawn agreement',
-                    icon: Icons.add_circle_outline,
-                    onBack: _handleBackNavigation,
-                  ),
-                  Padding(
-                    padding: EdgeInsets.all(isMobile ? 14 : 24),
-                    child: Form(
-                      key: _formKey,
-                      child: isDesktop
-                          ? _buildDesktopForm(customers)
-                          : isTablet
-                              ? _buildTabletForm(customers)
-                              : _buildMobileForm(customers),
+            boxShadow: isMobile
+                ? null
+                : const [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 25,
+                      offset: Offset(0, 12),
                     ),
-                  ),
-                ],
+                  ],
+          ),
+          child: Column(
+            children: [
+              _buildHeader(
+                isMobile,
               ),
-            ),
+
+              Expanded(
+                child: SingleChildScrollView(
+                  padding:
+                      EdgeInsets.all(
+                    isMobile
+                        ? 14
+                        : isTablet
+                            ? 20
+                            : 26,
+                  ),
+                  child: Form(
+                    key: _formKey,
+                    child: isDesktop
+                        ? _buildDesktopForm(
+                            customers,
+                          )
+                        : isTablet
+                            ? _buildTabletForm(
+                                customers,
+                              )
+                            : _buildMobileForm(
+                                customers,
+                              ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   // ============================================================
   // HEADER
+  // ============================================================
 
+  Widget _buildHeader(
+    bool isMobile,
+  ) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 12 : 20,
+        vertical: isMobile ? 12 : 16,
+      ),
+      decoration: BoxDecoration(
+        color: AppTheme.darkNavy,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(isMobile ? 0 : 18),
+        ),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Back',
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(
+              minWidth: 36,
+              minHeight: 36,
+            ),
+            icon: const Icon(
+              Icons.arrow_back,
+              color: Colors.white70,
+            ),
+            onPressed: _handleBackNavigation,
+          ),
+          const SizedBox(width: 4),
+          Container(
+            width: isMobile ? 34 : 38,
+            height: isMobile ? 34 : 38,
+            decoration: BoxDecoration(
+              color: AppTheme.goldPrimary.withValues(
+                alpha: 0.14,
+              ),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.add_circle_outline,
+              color: AppTheme.goldPrimary,
+              size: 21,
+            ),
+          ),
+
+          const SizedBox(width: 10),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Create New Pawn Loan',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: isMobile ? 14 : 17,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'New Pawn Loan Creation',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                    color: Colors.white70,
+                    fontSize: isMobile ? 9 : 10,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          IconButton(
+            tooltip: 'Close',
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(
+              minWidth: 36,
+              minHeight: 36,
+            ),
+            icon: const Icon(
+              Icons.close,
+              color: Colors.white70,
+            ),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+    );
+  }
 
   // ============================================================
   // MOBILE FORM

@@ -22,6 +22,7 @@ class AppConstants {
   static const String baseUrl =
       defaultApiBaseUrl;
 
+
   // ============================================================
   // RESPONSIVE BREAKPOINTS
   // ============================================================

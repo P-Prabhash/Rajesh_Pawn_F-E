@@ -10,33 +10,31 @@ import '../../providers/payment_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/pdf_receipt_service.dart';
 import '../../widgets/gold_badge.dart';
+import '../../widgets/responsive_layout.dart';
 import 'payment_screen.dart';
 
 class PaymentHistoryScreen extends StatefulWidget {
-  final Function(int tab, {Map<String, dynamic>? initialParams})? onNavigate;
-  final Map<String, dynamic>? initialParams;
+  final Function(int tab, {Map<String, dynamic>? initialParams})?
+      onNavigate;
 
   const PaymentHistoryScreen({
     super.key,
     this.onNavigate,
-    this.initialParams,
   });
 
   @override
-  State<PaymentHistoryScreen> createState() => _PaymentHistoryScreenState();
+  State<PaymentHistoryScreen> createState() =>
+      _PaymentHistoryScreenState();
 }
 
-class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
-  final TextEditingController _searchCtrl = TextEditingController();
-  bool _showPaymentForm = false;
+class _PaymentHistoryScreenState
+    extends State<PaymentHistoryScreen> {
+  final TextEditingController _searchCtrl =
+      TextEditingController();
 
   @override
   void initState() {
     super.initState();
-
-    if (widget.initialParams?['action'] == 'new_payment') {
-      _showPaymentForm = true;
-    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -55,10 +53,15 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
   // NEW PAYMENT
   // ============================================================
 
-  void _openNewPaymentModal() {
-    setState(() {
-      _showPaymentForm = true;
-    });
+  void _openNewPaymentModal() async {
+    final result = await showResponsiveDialog<bool>(
+      context: context,
+      child: const PaymentScreen(),
+    );
+
+    if (result == true && mounted) {
+      context.read<PaymentProvider>().fetchPayments();
+    }
   }
 
   // ============================================================
@@ -94,19 +97,6 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_showPaymentForm) {
-      return Padding(
-        padding: const EdgeInsets.all(20),
-        child: PaymentScreen(
-          preselectedLoanId: widget.initialParams?['loan_id'],
-          onBack: () {
-            setState(() => _showPaymentForm = false);
-            context.read<PaymentProvider>().fetchPayments();
-          },
-        ),
-      );
-    }
-
     final provider = context.watch<PaymentProvider>();
     final payments = provider.payments;
 

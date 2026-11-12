@@ -14,7 +14,6 @@ import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/gold_badge.dart';
-import '../../widgets/module_header.dart';
 import '../../widgets/responsive_layout.dart';
 import '../payments/payment_screen.dart';
 import '../releases/partial_release_screen.dart';
@@ -24,22 +23,14 @@ import 'create_additional_loan_screen.dart';
 class LoanDetailsScreen extends StatefulWidget {
   final int loanId;
   final Function(int tab, {Map<String, dynamic>? initialParams})? onNavigate;
-  final VoidCallback? onBack;
 
-  const LoanDetailsScreen({
-    super.key,
-    required this.loanId,
-    this.onNavigate,
-    this.onBack,
-  });
+  const LoanDetailsScreen({super.key, required this.loanId, this.onNavigate});
 
   @override
   State<LoanDetailsScreen> createState() => _LoanDetailsScreenState();
 }
 
 class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
-  String? _activeSubView;
-
   @override
   void initState() {
     super.initState();
@@ -48,28 +39,46 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
     });
   }
 
-  void _openPaymentModal() {
-    setState(() {
-      _activeSubView = 'payment';
-    });
+  void _openPaymentModal() async {
+    final result = await showResponsiveDialog<bool>(
+      context: context,
+      child: PaymentScreen(preselectedLoanId: widget.loanId),
+    );
+    if (result == true && mounted) {
+      context.read<LoanProvider>().fetchLoanDetails(widget.loanId);
+    }
   }
 
-  void _openPartialReleaseModal() {
-    setState(() {
-      _activeSubView = 'release';
-    });
+  void _openPartialReleaseModal() async {
+    final result = await showResponsiveDialog<bool>(
+      context: context,
+      child: PartialReleaseScreen(preselectedLoanId: widget.loanId),
+    );
+    if (result == true && mounted) {
+      context.read<LoanProvider>().fetchLoanDetails(widget.loanId);
+    }
   }
 
-  void _openCloseLoanModal() {
-    setState(() {
-      _activeSubView = 'close_loan';
-    });
+  void _openCloseLoanModal() async {
+    final result = await showResponsiveDialog<bool>(
+      context: context,
+      child: CloseLoanScreen(loanId: widget.loanId),
+    );
+    if (result == true && mounted) {
+      context.read<LoanProvider>().fetchLoanDetails(widget.loanId);
+    }
   }
 
-  void _openAdditionalLoanModal() {
-    setState(() {
-      _activeSubView = 'additional_loan';
-    });
+  void _openAdditionalLoanModal() async {
+    final loan = context.read<LoanProvider>().selectedLoan;
+    if (loan == null) return;
+    final result = await showResponsiveDialog<bool>(
+      context: context,
+      child: CreateAdditionalLoanScreen(preselectedCustomerId: loan.customerId),
+    );
+    if (result == true && mounted) {
+      context.read<LoanProvider>().fetchLoanDetails(widget.loanId);
+    }
   }
 
   void _printLoanReceipt() async {
@@ -194,112 +203,81 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
       );
     }
 
-    if (_activeSubView == 'payment') {
-      return Padding(
-        padding: const EdgeInsets.all(20),
-        child: PaymentScreen(
-          preselectedLoanId: widget.loanId,
-          onBack: () {
-            setState(() => _activeSubView = null);
-            context.read<LoanProvider>().fetchLoanDetails(widget.loanId);
-          },
-        ),
-      );
-    }
-    if (_activeSubView == 'release') {
-      return Padding(
-        padding: const EdgeInsets.all(20),
-        child: PartialReleaseScreen(
-          preselectedLoanId: widget.loanId,
-          onBack: () {
-            setState(() => _activeSubView = null);
-            context.read<LoanProvider>().fetchLoanDetails(widget.loanId);
-          },
-        ),
-      );
-    }
-    if (_activeSubView == 'close_loan') {
-      return Padding(
-        padding: const EdgeInsets.all(20),
-        child: CloseLoanScreen(
-          loanId: widget.loanId,
-          onBack: () {
-            setState(() => _activeSubView = null);
-            context.read<LoanProvider>().fetchLoanDetails(widget.loanId);
-          },
-        ),
-      );
-    }
-    if (_activeSubView == 'additional_loan') {
-      final loanObj = context.read<LoanProvider>().selectedLoan;
-      return Padding(
-        padding: const EdgeInsets.all(20),
-        child: CreateAdditionalLoanScreen(
-          preselectedCustomerId: loanObj?.customerId,
-          onBack: () {
-            setState(() => _activeSubView = null);
-            context.read<LoanProvider>().fetchLoanDetails(widget.loanId);
-          },
-        ),
-      );
-    }
-
     final double totalPledgedWeight = double.tryParse(weights['total_pledged_weight']?.toString() ?? '0') ?? 0.0;
     final double remainingPledgedWeight = double.tryParse(weights['remaining_pledged_weight']?.toString() ?? '0') ?? 0.0;
     final double progress = loan.totalDue > 0 ? (loan.totalPaid / loan.totalDue).clamp(0.0, 1.0) : 0.0;
 
-    return Material(
-      color: AppTheme.backgroundLight,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ModuleHeader(
-            title: '${loan.loanNo} • ${loan.loanType.replaceAll('_', ' ')}',
-            subtitle: 'Opened: ${loan.displayCreationDate}',
-            icon: Icons.description_outlined,
-            onBack: widget.onBack ?? () => Navigator.of(context).pop(),
+    return Scaffold(
+      backgroundColor: AppTheme.backgroundLight,
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('${loan.loanNo} • ${loan.loanType.replaceAll('_', ' ')}'),
+            Text(
+              'Opened: ${loan.displayCreationDate}',
+              style: const TextStyle(
+                fontSize: 11,
+                color: AppTheme.goldLight,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Print A4 Loan Receipt',
+            icon: const Icon(Icons.print, color: AppTheme.goldPrimary),
+            onPressed: _printLoanReceipt,
           ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: () => provider.fetchLoanDetails(widget.loanId),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Top Action Bar
+            _buildTopActionBar(loan, isMobile),
+            const SizedBox(height: 18),
+
+            // 3-PANEL RESPONSIVE CARDS (Customer | Financial | Collateral)
+            if (isDesktop) ...[
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Top Action Bar
-                  _buildTopActionBar(loan, isMobile),
-                  const SizedBox(height: 18),
-
-                  // 3-PANEL RESPONSIVE CARDS (Customer | Financial | Collateral)
-                  if (isDesktop) ...[
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(flex: 3, child: _buildCustomerCard(customer)),
-                        const SizedBox(width: 16),
-                        Expanded(flex: 4, child: _buildFinancialSummaryCard(loan, progress)),
-                        const SizedBox(width: 16),
-                        Expanded(flex: 3, child: _buildCollateralSummaryCard(collateral, totalPledgedWeight, remainingPledgedWeight)),
-                      ],
-                    ),
-                  ] else if (isTablet) ...[
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: _buildCustomerCard(customer)),
-                        const SizedBox(width: 16),
-                        Expanded(child: _buildFinancialSummaryCard(loan, progress)),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    _buildCollateralSummaryCard(collateral, totalPledgedWeight, remainingPledgedWeight),
-                  ] else ...[
-                    _buildCustomerCard(customer),
-                    const SizedBox(height: 14),
-                    _buildFinancialSummaryCard(loan, progress),
-                    const SizedBox(height: 14),
-                    _buildCollateralSummaryCard(collateral, totalPledgedWeight, remainingPledgedWeight),
-                  ],
-                  const SizedBox(height: 24),
+                  Expanded(flex: 3, child: _buildCustomerCard(customer)),
+                  const SizedBox(width: 16),
+                  Expanded(flex: 4, child: _buildFinancialSummaryCard(loan, progress)),
+                  const SizedBox(width: 16),
+                  Expanded(flex: 3, child: _buildCollateralSummaryCard(collateral, totalPledgedWeight, remainingPledgedWeight)),
+                ],
+              ),
+            ] else if (isTablet) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: _buildCustomerCard(customer)),
+                  const SizedBox(width: 16),
+                  Expanded(child: _buildFinancialSummaryCard(loan, progress)),
+                ],
+              ),
+              const SizedBox(height: 16),
+              _buildCollateralSummaryCard(collateral, totalPledgedWeight, remainingPledgedWeight),
+            ] else ...[
+              _buildCustomerCard(customer),
+              const SizedBox(height: 14),
+              _buildFinancialSummaryCard(loan, progress),
+              const SizedBox(height: 14),
+              _buildCollateralSummaryCard(collateral, totalPledgedWeight, remainingPledgedWeight),
+            ],
+            const SizedBox(height: 24),
 
             // COLLATERAL DETAILED GRID
             _buildCollateralTableSection(collateral),
@@ -345,11 +323,8 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
           ],
         ),
       ),
-    ),
-  ],
-),
-);
-}
+    );
+  }
 
   // Panel 1: Customer Card
   Widget _buildTopActionBar(Loan loan, bool isMobile) {

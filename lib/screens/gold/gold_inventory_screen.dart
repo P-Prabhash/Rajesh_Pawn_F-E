@@ -9,34 +9,33 @@ import '../../models/gold_item.dart';
 import '../../providers/gold_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/gold_badge.dart';
+import '../../widgets/responsive_layout.dart';
 import 'add_gold_screen.dart';
 
 class GoldInventoryScreen extends StatefulWidget {
-  final Function(int tab, {Map<String, dynamic>? initialParams})? onNavigate;
-  final Map<String, dynamic>? initialParams;
+  final Function(int tab, {Map<String, dynamic>? initialParams})?
+      onNavigate;
 
   const GoldInventoryScreen({
     super.key,
     this.onNavigate,
-    this.initialParams,
   });
 
   @override
-  State<GoldInventoryScreen> createState() => _GoldInventoryScreenState();
+  State<GoldInventoryScreen> createState() =>
+      _GoldInventoryScreenState();
 }
 
-class _GoldInventoryScreenState extends State<GoldInventoryScreen> {
-  final TextEditingController _searchCtrl = TextEditingController();
+class _GoldInventoryScreenState
+    extends State<GoldInventoryScreen> {
+  final TextEditingController _searchCtrl =
+      TextEditingController();
+
   String _selectedStatusFilter = 'ALL';
-  bool _showAddGoldForm = false;
 
   @override
   void initState() {
     super.initState();
-
-    if (widget.initialParams?['action'] == 'add_gold') {
-      _showAddGoldForm = true;
-    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -55,10 +54,20 @@ class _GoldInventoryScreenState extends State<GoldInventoryScreen> {
   // ADD GOLD ITEM
   // ============================================================
 
-  void _openAddGoldModal() {
-    setState(() {
-      _showAddGoldForm = true;
-    });
+  Future<void> _openAddGoldModal() async {
+    final result = await showResponsiveDialog<bool>(
+      context: context,
+      child: const AddGoldScreen(),
+    );
+
+    if (result == true && mounted) {
+      context.read<GoldProvider>().fetchGoldItems(
+            status: _selectedStatusFilter == 'ALL'
+                ? null
+                : _selectedStatusFilter,
+            search: _searchCtrl.text.trim(),
+          );
+    }
   }
 
   // ============================================================
@@ -67,19 +76,6 @@ class _GoldInventoryScreenState extends State<GoldInventoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_showAddGoldForm) {
-      return Padding(
-        padding: const EdgeInsets.all(20),
-        child: AddGoldScreen(
-          customerId: widget.initialParams?['customer_id'],
-          onBack: () {
-            setState(() => _showAddGoldForm = false);
-            context.read<GoldProvider>().fetchGoldItems();
-          },
-        ),
-      );
-    }
-
     final provider = context.watch<GoldProvider>();
     final items = provider.goldItems;
 
