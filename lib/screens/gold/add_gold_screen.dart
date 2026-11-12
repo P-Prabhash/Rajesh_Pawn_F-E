@@ -12,15 +12,18 @@ import '../../providers/gold_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/image_picker_widget.dart';
+import '../../widgets/module_header.dart';
 import '../../widgets/success_dialog.dart';
 import '../customers/customer_profile_screen.dart';
 
 class AddGoldScreen extends StatefulWidget {
   final int? customerId;
+  final VoidCallback? onBack;
 
   const AddGoldScreen({
     super.key,
     this.customerId,
+    this.onBack,
   });
 
   @override
@@ -848,218 +851,119 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-
     final bool isMobile = width < 600;
     final bool isTablet = width >= 600 && width < 1200;
 
-    final double maxWidth = isMobile
-        ? double.infinity
-        : isTablet
-            ? 760
-            : 1050;
-
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        _handleBackNavigation();
-      },
-      child: Material(
-        color: Colors.transparent,
-        child: Center(
+    return Material(
+      color: Colors.transparent,
+      child: Center(
+        child: SingleChildScrollView(
           child: Container(
-        width: double.infinity,
-        constraints: BoxConstraints(
-          maxWidth: maxWidth,
-          maxHeight: isMobile ? double.infinity : MediaQuery.of(context).size.height * 0.94,
-        ),
-        margin: EdgeInsets.symmetric(
-          horizontal: isMobile ? 0 : 12,
-          vertical: isMobile ? 0 : 12,
-        ),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(
-            isMobile ? 0 : 16,
-          ),
-          boxShadow: isMobile
-              ? const []
-              : const [
-                  BoxShadow(
-                    color: Colors.black26,
-                    blurRadius: 20,
-                    offset: Offset(0, 10),
+            constraints: const BoxConstraints(maxWidth: 1050),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppTheme.silverBorder),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ModuleHeader(
+                    title: 'Add Gold Collateral Item',
+                    subtitle: 'Pledge new gold items under customer profile',
+                    icon: Icons.diamond_outlined,
+                    onBack: _isSubmitting ? null : _handleBackNavigation,
+                  ),
+                  Padding(
+                    padding: EdgeInsets.all(isMobile ? 14 : 24),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (widget.customerId == null)
+                            _buildCustomerSearchResponsive(
+                              isMobile,
+                            ),
+
+                          if (widget.customerId == null)
+                            const SizedBox(height: 14),
+
+                          if (_selectedCustomerId != null)
+                            _buildSelectedCustomerResponsive(
+                              isMobile,
+                            ),
+
+                          if (isMobile)
+                            _buildMobileGoldForm()
+                          else if (isTablet)
+                            _buildTabletGoldForm()
+                          else
+                            _buildDesktopGoldForm(),
+
+                          const SizedBox(height: 18),
+
+                          _buildPendingGoldItems(),
+
+                          if (_pendingGoldItems.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            _buildTotalSection(isMobile),
+                          ],
+
+                          const SizedBox(height: 20),
+
+                          _buildFinalButtons(
+                            isMobile,
+                            isTablet,
+                          ),
+
+                          const SizedBox(height: 8),
+
+                          const Text(
+                            'Add all gold items first. They will be saved together when you tap SAVE ALL GOLD.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: AppTheme.silverDark,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildResponsiveHeader(isMobile),
-
-            Flexible(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(
-                  isMobile
-                      ? 14
-                      : isTablet
-                          ? 20
-                          : 24,
-                ),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.stretch,
-                    children: [
-                      if (widget.customerId == null)
-                        _buildCustomerSearchResponsive(
-                          isMobile,
-                        ),
-
-                      if (widget.customerId == null)
-                        const SizedBox(height: 14),
-
-                      if (_selectedCustomerId != null)
-                        _buildSelectedCustomerResponsive(
-                          isMobile,
-                        ),
-
-                      if (isMobile)
-                        _buildMobileGoldForm()
-                      else if (isTablet)
-                        _buildTabletGoldForm()
-                      else
-                        _buildDesktopGoldForm(),
-
-                      const SizedBox(height: 18),
-
-                      _buildPendingGoldItems(),
-
-                      if (_pendingGoldItems.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        _buildTotalSection(isMobile),
-                      ],
-
-                      const SizedBox(height: 20),
-
-                      _buildFinalButtons(
-                        isMobile,
-                        isTablet,
-                      ),
-
-                      const SizedBox(height: 8),
-
-                      const Text(
-                        'Add all gold items first. They will be saved together when you tap SAVE ALL GOLD.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: AppTheme.silverDark,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  ),
-);
-}
-
-  // ============================================================
-  void _handleBackNavigation() {
-    if (_isSubmitting) return;
-
-    Navigator.of(context).pop({
-      'action': 'back',
-      'customerId': _selectedCustomerId,
-    });
-  }
-
-  // HEADER
-  // ============================================================
-
-  Widget _buildResponsiveHeader(bool mobile) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        horizontal: mobile ? 12 : 20,
-        vertical: mobile ? 12 : 16,
-      ),
-      decoration: BoxDecoration(
-        color: AppTheme.darkNavy,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(
-            mobile ? 0 : 16,
-          ),
-        ),
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Back',
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(
-              minWidth: 36,
-              minHeight: 36,
-            ),
-            icon: const Icon(
-              Icons.arrow_back,
-              color: Colors.white70,
-            ),
-            onPressed: _handleBackNavigation,
-          ),
-          const SizedBox(width: 4),
-          Container(
-            width: mobile ? 34 : 38,
-            height: mobile ? 34 : 38,
-            decoration: BoxDecoration(
-              color: AppTheme.goldPrimary,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(
-              Icons.diamond,
-              color: AppTheme.darkNavy,
-              size: mobile ? 18 : 20,
-            ),
-          ),
-          const SizedBox(width: 10),
-          const Expanded(
-            child: Text(
-              'Add Gold Collateral Items',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
               ),
             ),
           ),
-          IconButton(
-            tooltip: 'Close',
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(
-              minWidth: 40,
-              minHeight: 40,
-            ),
-            icon: const Icon(
-              Icons.close,
-              color: Colors.white70,
-            ),
-            onPressed: _isSubmitting
-                ? null
-                : () => Navigator.of(context).pop(),
-          ),
-        ],
+        ),
       ),
     );
   }
+
+  void _handleBackNavigation() {
+    if (_isSubmitting) return;
+
+    if (widget.onBack != null) {
+      widget.onBack!();
+    } else {
+      Navigator.of(context).pop({
+        'action': 'back',
+        'customerId': _selectedCustomerId,
+      });
+    }
+  }
+
+
 
   // ============================================================
   // CUSTOMER SEARCH

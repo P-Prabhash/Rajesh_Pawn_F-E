@@ -1,18 +1,23 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../config/constants.dart';
 import '../../config/theme.dart';
 import '../../providers/loan_provider.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
+import '../../widgets/module_header.dart';
 import '../../widgets/success_dialog.dart';
 
 class CloseLoanScreen extends StatefulWidget {
   final int loanId;
+  final VoidCallback? onBack;
 
-  const CloseLoanScreen({super.key, required this.loanId});
+  const CloseLoanScreen({
+    super.key,
+    required this.loanId,
+    this.onBack,
+  });
 
   @override
   State<CloseLoanScreen> createState() => _CloseLoanScreenState();
@@ -206,53 +211,41 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
     final isFullSettlement = pay >= _finalSettlementAmount - 0.001 && _finalSettlementAmount > 0;
     final isPrincipalCleared = pay >= _currentOutstanding - 0.001;
 
-    return Container(
-      width: double.infinity,
-      constraints: BoxConstraints(
-        maxWidth: isMobile ? double.infinity : 720,
-        maxHeight: isMobile ? double.infinity : MediaQuery.of(context).size.height * 0.94,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(isMobile ? 0 : 16),
-        boxShadow: isMobile ? null : const [BoxShadow(color: Colors.black26, blurRadius: 20, offset: Offset(0, 10))],
-      ),
-      child: Column(
-        mainAxisSize: isMobile ? MainAxisSize.max : MainAxisSize.min,
-        children: [
-          // Header
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: isMobile ? 14 : 24, vertical: isMobile ? 12 : 16),
+    return Material(
+      color: Colors.transparent,
+      child: Center(
+        child: SingleChildScrollView(
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 950),
             decoration: BoxDecoration(
-              color: AppTheme.darkNavy,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(isMobile ? 0 : 16)),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.lock_clock, color: AppTheme.goldPrimary, size: 22),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Final Settlement & Loan Closure: ${loan.loanNo}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.bold, fontSize: isMobile ? 14 : 16),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white70),
-                  onPressed: () => Navigator.of(context).pop(),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppTheme.silverBorder),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
-          ),
-          // Form Body
-          Flexible(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.all(isMobile ? 14 : 24),
-              child: Form(
-                key: _formKey,
-                child: Column(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ModuleHeader(
+                    title: 'Close Loan Settlement: ${loan.loanNo}',
+                    subtitle: 'Perform final payment settlement and release loan collateral',
+                    icon: Icons.lock_clock,
+                    onBack: widget.onBack ?? () => Navigator.of(context).pop(),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.all(isMobile ? 14 : 24),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // Loan & Customer Meta Panel
@@ -593,9 +586,12 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    );
-  }
+    ),
+  ),
+),
+);
+}
 }
