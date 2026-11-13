@@ -39,6 +39,10 @@ app.use((req, res, next) => {
     url = url.substring('/backend'.length);
   }
 
+  if (url.startsWith('/api/') && !url.startsWith('/api/auth')) {
+    url = url.substring('/api'.length);
+  }
+
   // Handle empty or root
   if (!url || url === '') {
     url = '/';
@@ -79,11 +83,12 @@ const testWorkflowRoutes = require('./routes/test_workflow');
 // ============================================================
 // MOUNT ROUTERS
 // ============================================================
-app.use(['/auth', '/auth.php', '/api/auth', '/api/auth.php'], authRoutes);
+app.use('/', authRoutes);
 app.use('/auth', authRoutes);
 app.use('/auth.php', authRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/auth.php', authRoutes);
+
 app.use('/customers', customerRoutes);
 app.use('/dashboard', dashboardRoutes);
 app.use(['/gold', '/gold.php'], goldRoutes);

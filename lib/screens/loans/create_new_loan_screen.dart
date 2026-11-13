@@ -18,11 +18,15 @@ import '../payments/payment_screen.dart';
 class CreateNewLoanScreen extends StatefulWidget {
   final int? preselectedCustomerId;
   final List<int>? preselectedGoldItemIds;
+  final VoidCallback? onBack;
+  final VoidCallback? onSuccess;
 
   const CreateNewLoanScreen({
     super.key,
     this.preselectedCustomerId,
     this.preselectedGoldItemIds,
+    this.onBack,
+    this.onSuccess,
   });
 
   @override
@@ -376,11 +380,15 @@ class _CreateNewLoanScreenState
   void _handleBackNavigation() {
     if (_isSubmitting) return;
 
-    Navigator.of(context).pop({
-      'action': 'back',
-      'customerId': _selectedCustomerId,
-      'goldItemIds': _selectedGoldItemIds.toList(),
-    });
+    if (widget.onBack != null) {
+      widget.onBack!();
+    } else if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop({
+        'action': 'back',
+        'customerId': _selectedCustomerId,
+        'goldItemIds': _selectedGoldItemIds.toList(),
+      });
+    }
   }
 
   // ============================================================
@@ -389,119 +397,74 @@ class _CreateNewLoanScreenState
 
   @override
   Widget build(BuildContext context) {
-    final width =
-        MediaQuery.of(context).size.width;
-
+    final width = MediaQuery.of(context).size.width;
     final isMobile = width < 600;
+    final isTablet = width >= 600 && width < 1200;
+    final isDesktop = width >= 1200;
 
-    final isTablet =
-        width >= 600 && width < 1200;
+    final customers = context.watch<CustomerProvider>().customers;
 
-    final isDesktop =
-        width >= 1200;
-
-    final customers =
-        context
-            .watch<CustomerProvider>()
-            .customers;
-
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        _handleBackNavigation();
-      },
-      child: Material(
-        color: Colors.transparent,
-        child: Center(
-          child: Container(
-          width: isDesktop
-              ? 1050
-              : isTablet
-                  ? 850
-                  : double.infinity,
-          constraints: BoxConstraints(
-            maxHeight: isMobile
-                ? double.infinity
-                : MediaQuery.of(context).size.height * 0.94,
-          ),
-          margin: EdgeInsets.symmetric(
-            horizontal: isMobile ? 0 : 20,
-            vertical: isMobile ? 0 : 20,
-          ),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(
-              isMobile ? 0 : 18,
-            ),
-            boxShadow: isMobile
-                ? null
-                : const [
-                    BoxShadow(
-                      color: Colors.black26,
-                      blurRadius: 25,
-                      offset: Offset(0, 12),
+    return Material(
+      color: AppTheme.backgroundLight,
+      child: SizedBox(
+        width: double.infinity,
+        height: double.infinity,
+        child: Column(
+        children: [
+          _buildHeader(isMobile),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(isMobile ? 14 : 24),
+              child: Center(
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 1050),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppTheme.silverBorder,
+                      width: 0.8,
                     ),
-                  ],
-          ),
-          child: Column(
-            children: [
-              _buildHeader(
-                isMobile,
-              ),
-
-              Expanded(
-                child: SingleChildScrollView(
-                  padding:
-                      EdgeInsets.all(
-                    isMobile
-                        ? 14
-                        : isTablet
-                            ? 20
-                            : 26,
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x05000000),
+                        blurRadius: 10,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
                   ),
+                  padding: EdgeInsets.all(isMobile ? 14 : 24),
                   child: Form(
                     key: _formKey,
                     child: isDesktop
-                        ? _buildDesktopForm(
-                            customers,
-                          )
+                        ? _buildDesktopForm(customers)
                         : isTablet
-                            ? _buildTabletForm(
-                                customers,
-                              )
-                            : _buildMobileForm(
-                                customers,
-                              ),
+                            ? _buildTabletForm(customers)
+                            : _buildMobileForm(customers),
                   ),
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     ),
-  );
-}
+    );
+  }
 
   // ============================================================
   // HEADER
   // ============================================================
 
-  Widget _buildHeader(
-    bool isMobile,
-  ) {
+  Widget _buildHeader(bool isMobile) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 12 : 20,
+        horizontal: isMobile ? 12 : 24,
         vertical: isMobile ? 12 : 16,
       ),
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppTheme.darkNavy,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(isMobile ? 0 : 18),
-        ),
       ),
       child: Row(
         children: [

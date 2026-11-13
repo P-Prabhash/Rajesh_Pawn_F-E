@@ -7,7 +7,7 @@ import '../../models/loan.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
-import '../../widgets/responsive_layout.dart';
+import '../../widgets/common_page_header.dart';
 
 class ReceiptViewScreen extends StatefulWidget {
   const ReceiptViewScreen({super.key});
@@ -120,14 +120,45 @@ class _ReceiptViewScreenState extends State<ReceiptViewScreen> {
   }
 
   void _openReceiptViewer(Map<String, dynamic> data) {
-    showResponsiveDialog(
-      context: context,
-      child: A4ReceiptViewer(receiptData: data),
-    );
+    setState(() {
+      _loadedReceiptData = data;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_loadedReceiptData != null) {
+      return Container(
+        color: AppTheme.backgroundLight,
+        width: double.infinity,
+        height: double.infinity,
+        child: Column(
+          children: [
+            CommonPageHeader(
+              title: 'Official A4 Receipt Viewer',
+              icon: Icons.receipt_long,
+              onBack: () {
+                setState(() {
+                  _loadedReceiptData = null;
+                });
+              },
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1000),
+                    child: A4ReceiptViewer(receiptData: _loadedReceiptData!),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth.isFinite

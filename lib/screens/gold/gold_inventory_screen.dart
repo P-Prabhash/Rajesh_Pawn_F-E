@@ -9,16 +9,17 @@ import '../../models/gold_item.dart';
 import '../../providers/gold_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/gold_badge.dart';
-import '../../widgets/responsive_layout.dart';
 import 'add_gold_screen.dart';
 
 class GoldInventoryScreen extends StatefulWidget {
   final Function(int tab, {Map<String, dynamic>? initialParams})?
       onNavigate;
+  final Map<String, dynamic>? initialParams;
 
   const GoldInventoryScreen({
     super.key,
     this.onNavigate,
+    this.initialParams,
   });
 
   @override
@@ -32,16 +33,34 @@ class _GoldInventoryScreenState
       TextEditingController();
 
   String _selectedStatusFilter = 'ALL';
+  bool _isAddingGold = false;
 
   @override
   void initState() {
     super.initState();
+
+    if (widget.initialParams != null &&
+        widget.initialParams!['action'] == 'add_gold') {
+      _isAddingGold = true;
+    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
 
       context.read<GoldProvider>().fetchGoldItems();
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant GoldInventoryScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialParams != null &&
+        widget.initialParams!['action'] == 'add_gold' &&
+        oldWidget.initialParams?['action'] != 'add_gold') {
+      setState(() {
+        _isAddingGold = true;
+      });
+    }
   }
 
   @override
@@ -54,20 +73,10 @@ class _GoldInventoryScreenState
   // ADD GOLD ITEM
   // ============================================================
 
-  Future<void> _openAddGoldModal() async {
-    final result = await showResponsiveDialog<bool>(
-      context: context,
-      child: const AddGoldScreen(),
-    );
-
-    if (result == true && mounted) {
-      context.read<GoldProvider>().fetchGoldItems(
-            status: _selectedStatusFilter == 'ALL'
-                ? null
-                : _selectedStatusFilter,
-            search: _searchCtrl.text.trim(),
-          );
-    }
+  void _openAddGoldScreen() {
+    setState(() {
+      _isAddingGold = true;
+    });
   }
 
   // ============================================================
@@ -76,6 +85,27 @@ class _GoldInventoryScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (_isAddingGold) {
+      return AddGoldScreen(
+        onBack: () => setState(() => _isAddingGold = false),
+        onSuccess: () {
+          context.read<GoldProvider>().fetchGoldItems();
+          setState(() => _isAddingGold = false);
+        },
+        onCreateLoanNext: (customerId, goldItemIds) {
+          context.read<GoldProvider>().fetchGoldItems();
+          if (widget.onNavigate != null) {
+            widget.onNavigate!(2, initialParams: {
+              'action': 'new_loan',
+              'customer_id': customerId,
+              'gold_ids': goldItemIds,
+            });
+          }
+          setState(() => _isAddingGold = false);
+        },
+      );
+    }
+
     final provider = context.watch<GoldProvider>();
     final items = provider.goldItems;
 
@@ -599,7 +629,7 @@ class _GoldInventoryScreenState
     return SizedBox(
       height: 48,
       child: ElevatedButton.icon(
-        onPressed: _openAddGoldModal,
+        onPressed: _openAddGoldScreen,
         icon: const Icon(
           Icons.add,
           size: 18,

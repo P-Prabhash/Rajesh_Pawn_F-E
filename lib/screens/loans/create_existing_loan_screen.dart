@@ -13,10 +13,18 @@ import '../../providers/customer_provider.dart';
 import '../../providers/loan_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
+import '../../widgets/common_page_header.dart';
 import '../../widgets/success_dialog.dart';
 
 class CreateExistingLoanScreen extends StatefulWidget {
-  const CreateExistingLoanScreen({super.key});
+  final VoidCallback? onBack;
+  final VoidCallback? onSuccess;
+
+  const CreateExistingLoanScreen({
+    super.key,
+    this.onBack,
+    this.onSuccess,
+  });
 
   @override
   State<CreateExistingLoanScreen> createState() =>
@@ -1501,7 +1509,13 @@ class _CreateExistingLoanScreenState
         title: 'Pawn Loan Created Successfully',
         message: 'The pawn loan has been saved successfully.',
         onOk: () {
-          Navigator.of(context).pop(true);
+          if (widget.onSuccess != null) {
+            widget.onSuccess!();
+          } else if (widget.onBack != null) {
+            widget.onBack!();
+          } else if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop(true);
+          }
         },
         printLabel: 'Print Receipt',
         onPrint: () {
@@ -1536,6 +1550,15 @@ class _CreateExistingLoanScreenState
     }
   }
 
+  void _handleCancel() {
+    if (_saving) return;
+    if (widget.onBack != null) {
+      widget.onBack!();
+    } else if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
+
   // ============================================================
   // BUILD
   // ============================================================
@@ -1549,61 +1572,59 @@ class _CreateExistingLoanScreenState
     final bool isMobile = width < 600;
     final bool isTablet = width >= 600 && width < 1200;
 
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundLight,
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: AppTheme.darkNavy,
-        foregroundColor: Colors.white,
-        title: Text(
-          'Existing Pawn Loan',
-          style: TextStyle(
-            fontSize: isMobile ? 15 : 18,
-            fontWeight: FontWeight.w800,
+    return Material(
+      color: AppTheme.backgroundLight,
+      child: SizedBox(
+        width: double.infinity,
+        height: double.infinity,
+        child: Column(
+        children: [
+          CommonPageHeader(
+            title: 'Existing Pawn Loan Registration',
+            icon: Icons.history_edu,
+            onBack: _handleCancel,
           ),
-        ),
-      ),
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: isMobile
-                  ? 10
-                  : isTablet
-                      ? 18
-                      : 28,
-              vertical: isMobile
-                  ? 10
-                  : isTablet
-                      ? 18
-                      : 24,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: 1500,
+          Expanded(
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isMobile
+                      ? 10
+                      : isTablet
+                          ? 18
+                          : 28,
+                  vertical: isMobile
+                      ? 10
+                      : isTablet
+                          ? 18
+                          : 24,
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _header(isMobile),
-
-                    SizedBox(
-                      height: isMobile ? 10 : 14,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: 1500,
                     ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _header(isMobile),
 
-                    if (isMobile)
-                      _buildMobileLayout()
-                    else if (isTablet)
-                      _buildTabletLayout()
-                    else
-                      _buildDesktopLayout(),
+                        SizedBox(
+                          height: isMobile ? 10 : 14,
+                        ),
 
-                    SizedBox(
-                      height: isMobile ? 14 : 18,
-                    ),
+                        if (isMobile)
+                          _buildMobileLayout()
+                        else if (isTablet)
+                          _buildTabletLayout()
+                        else
+                          _buildDesktopLayout(),
+
+                        SizedBox(
+                          height: isMobile ? 14 : 18,
+                        ),
 
                     _buttons(isMobile),
                   ],
@@ -1613,7 +1634,10 @@ class _CreateExistingLoanScreenState
           ),
         ),
       ),
-    );
+    ],
+  ),
+  ),
+);
   }
 
   // ============================================================

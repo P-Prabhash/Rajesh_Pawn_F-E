@@ -18,12 +18,16 @@ class PaymentScreen extends StatefulWidget {
   final int? preselectedLoanId;
   final Loan? initialLoan;
   final Map<String, dynamic>? initialLoanData;
+  final VoidCallback? onBack;
+  final VoidCallback? onSuccess;
 
   const PaymentScreen({
     super.key,
     this.preselectedLoanId,
     this.initialLoan,
     this.initialLoanData,
+    this.onBack,
+    this.onSuccess,
   });
 
   @override
@@ -235,7 +239,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
         title: 'Payment Created Successfully',
         message: 'Payment transaction has been processed successfully.',
         onOk: () {
-          Navigator.of(context).pop(true);
+          if (widget.onSuccess != null) {
+            widget.onSuccess!();
+          } else if (widget.onBack != null) {
+            widget.onBack!();
+          } else if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop(true);
+          }
         },
         printLabel: 'Print Receipt',
         onPrint: () {
@@ -257,116 +267,92 @@ class _PaymentScreenState extends State<PaymentScreen> {
     }
   }
 
+  void _handleCancel() {
+    if (_isSubmitting) return;
+    if (widget.onBack != null) {
+      widget.onBack!();
+    } else if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
     final width = mediaQuery.size.width;
-    final screenHeight = mediaQuery.size.height;
 
     final bool isMobile = width < 600;
     final bool isTablet = width >= 600 && width < 1200;
 
-    final double maxWidth = isMobile
-        ? double.infinity
-        : isTablet
-            ? 760
-            : 980;
-
     return Material(
-      color: Colors.white,
-      child: SafeArea(
-        top: isMobile,
-        bottom: isMobile,
-        child: Center(
-          child: Container(
-            width: double.infinity,
-            height: isMobile ? double.infinity : null,
-            constraints: isMobile
-                ? const BoxConstraints.expand()
-                : BoxConstraints(
-                    maxWidth: maxWidth,
-                    maxHeight: screenHeight * 0.94,
+      color: AppTheme.backgroundLight,
+      child: SizedBox(
+        width: double.infinity,
+        height: double.infinity,
+        child: Column(
+        children: [
+          _buildPaymentHeader(isMobile),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(isMobile ? 12 : 24),
+              child: Center(
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 980),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.silverBorder, width: 0.8),
+                    boxShadow: const [BoxShadow(color: Color(0x05000000), blurRadius: 10, offset: Offset(0, 4))],
                   ),
-            margin: EdgeInsets.symmetric(
-              horizontal: isMobile ? 0 : 12,
-              vertical: isMobile ? 0 : 12,
-            ),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(
-                isMobile ? 0 : 16,
-              ),
-              boxShadow: isMobile
-                  ? null
-                  : const [
-                      BoxShadow(
-                        color: Colors.black26,
-                        blurRadius: 20,
-                        offset: Offset(0, 10),
-                      ),
-                    ],
-            ),
-            child: Column(
-              mainAxisSize: isMobile ? MainAxisSize.max : MainAxisSize.min,
-              children: [
-                _buildPaymentHeader(isMobile),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.all(
-                      isMobile
-                          ? 12
-                          : isTablet
-                              ? 20
-                              : 24,
-                    ),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _buildLoanSearchSection(isMobile),
+                  padding: EdgeInsets.all(isMobile ? 14 : 24),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildLoanSearchSection(isMobile),
 
-                          if (_selectedLoan != null) ...[
-                            SizedBox(height: isMobile ? 8 : 14),
-                            _buildLoanSummary(
-                              isMobile,
-                              isTablet,
-                            ),
-                          ],
-
+                        if (_selectedLoan != null) ...[
                           SizedBox(height: isMobile ? 8 : 14),
-
-                          _buildPaymentAmountSection(
-                            isMobile,
-                          ),
-
-                          SizedBox(height: isMobile ? 8 : 14),
-
-                          _buildPaymentDetailsSection(
-                            isMobile,
-                          ),
-
-                          if (_selectedLoan != null) ...[
-                            SizedBox(height: isMobile ? 8 : 14),
-                            _buildLivePreview(),
-                          ],
-
-                          SizedBox(height: isMobile ? 12 : 18),
-
-                          _buildActionButtons(
+                          _buildLoanSummary(
                             isMobile,
                             isTablet,
                           ),
                         ],
-                      ),
+
+                        SizedBox(height: isMobile ? 8 : 14),
+
+                        _buildPaymentAmountSection(
+                          isMobile,
+                        ),
+
+                        SizedBox(height: isMobile ? 8 : 14),
+
+                        _buildPaymentDetailsSection(
+                          isMobile,
+                        ),
+
+                        if (_selectedLoan != null) ...[
+                          SizedBox(height: isMobile ? 8 : 14),
+                          _buildLivePreview(),
+                        ],
+
+                        SizedBox(height: isMobile ? 12 : 18),
+
+                        _buildActionButtons(
+                          isMobile,
+                          isTablet,
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ],
+              ),
             ),
           ),
-        ),
+        ],
       ),
+    ),
     );
   }
 
@@ -381,19 +367,28 @@ class _PaymentScreenState extends State<PaymentScreen> {
         horizontal: mobile ? 12 : 24,
         vertical: mobile ? 12 : 16,
       ),
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppTheme.darkNavy,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(
-            mobile ? 0 : 16,
-          ),
-        ),
       ),
       child: Row(
         children: [
+          IconButton(
+            tooltip: 'Back',
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(
+              minWidth: 36,
+              minHeight: 36,
+            ),
+            icon: const Icon(
+              Icons.arrow_back,
+              color: Colors.white,
+            ),
+            onPressed: _handleCancel,
+          ),
+          const SizedBox(width: 6),
           Container(
-            width: mobile ? 34 : 42,
-            height: mobile ? 34 : 42,
+            width: mobile ? 32 : 36,
+            height: mobile ? 32 : 36,
             decoration: BoxDecoration(
               color: AppTheme.goldPrimary,
               borderRadius: BorderRadius.circular(9),
@@ -401,7 +396,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             child: Icon(
               Icons.payments,
               color: AppTheme.darkNavy,
-              size: mobile ? 19 : 22,
+              size: mobile ? 18 : 20,
             ),
           ),
           const SizedBox(width: 10),

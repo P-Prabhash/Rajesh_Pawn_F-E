@@ -13,10 +13,14 @@ import '../../widgets/success_dialog.dart';
 
 class PartialReleaseScreen extends StatefulWidget {
   final int? preselectedLoanId;
+  final VoidCallback? onBack;
+  final VoidCallback? onSuccess;
 
   const PartialReleaseScreen({
     super.key,
     this.preselectedLoanId,
+    this.onBack,
+    this.onSuccess,
   });
 
   @override
@@ -769,117 +773,95 @@ class _PartialReleaseScreenState
     );
   }
 
+  void _handleCancel() {
+    if (_isSubmitting) return;
+    if (widget.onBack != null) {
+      widget.onBack!();
+    } else if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
+
   @override
-  Widget build(
-      BuildContext context) {
-    final screenWidth =
-        MediaQuery.of(context).size.width;
-
-    final isMobile =
-        screenWidth < 600;
-
-    final horizontalPadding =
-        isMobile ? 14.0 : 24.0;
-
-    final dialogWidth =
-        screenWidth < 700
-            ? screenWidth - 20
-            : 680.0;
-
-    final screenHeight = MediaQuery.of(context).size.height;
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isMobile = screenWidth < 600;
 
     return Material(
-      color: Colors.white,
-      child: SafeArea(
-        top: isMobile,
-        bottom: isMobile,
-        child: Center(
-          child: Container(
-            width: isMobile ? double.infinity : dialogWidth,
-            height: isMobile ? double.infinity : null,
-            constraints: isMobile
-                ? const BoxConstraints.expand()
-                : BoxConstraints(
-                    maxHeight: screenHeight - 24,
-                  ),
-            margin: EdgeInsets.symmetric(
-              horizontal: isMobile ? 0 : 12,
-              vertical: isMobile ? 0 : 12,
+      color: AppTheme.backgroundLight,
+      child: SizedBox(
+        width: double.infinity,
+        height: double.infinity,
+        child: Column(
+        children: [
+          // HEADER
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(
+              horizontal: isMobile ? 12 : 24,
+              vertical: isMobile ? 12 : 16,
             ),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(isMobile ? 0 : 16),
-              boxShadow: isMobile
-                  ? null
-                  : const [
-                      BoxShadow(
-                        color: Colors.black26,
-                        blurRadius: 20,
-                        offset: Offset(0, 10),
-                      ),
-                    ],
+            decoration: const BoxDecoration(
+              color: AppTheme.darkNavy,
             ),
-            child: Column(
-              mainAxisSize: isMobile ? MainAxisSize.max : MainAxisSize.min,
+            child: Row(
               children: [
-                // HEADER
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isMobile ? 12 : 24,
-                    vertical: isMobile ? 12 : 14,
+                IconButton(
+                  tooltip: 'Back',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
                   ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.darkNavy,
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(
-                        isMobile ? 0 : 16,
-                      ),
-                    ),
+                  icon: const Icon(
+                    Icons.arrow_back,
+                    color: Colors.white,
                   ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.lock_open,
-                      color: AppTheme.goldPrimary,
-                      size: 22,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Process Partial Gold Release',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: isMobile ? 14 : 16,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 36,
-                        minHeight: 36,
-                      ),
-                      icon: const Icon(
-                        Icons.close,
-                        color: Colors.white70,
-                      ),
-                      onPressed: _isSubmitting
-                          ? null
-                          : () => Navigator.of(context).pop(),
-                    ),
-                  ],
+                  onPressed: _handleCancel,
                 ),
-              ),
-
-              // BODY
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.all(
-                    isMobile ? 10 : horizontalPadding,
+                const SizedBox(width: 6),
+                Container(
+                  width: isMobile ? 32 : 36,
+                  height: isMobile ? 32 : 36,
+                  decoration: BoxDecoration(
+                    color: AppTheme.goldPrimary.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(9),
                   ),
+                  child: const Icon(
+                    Icons.lock_open,
+                    color: AppTheme.goldPrimary,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Process Partial Gold Release',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: isMobile ? 14 : 16,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(isMobile ? 14 : 24),
+              child: Center(
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 850),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.silverBorder, width: 0.8),
+                    boxShadow: const [BoxShadow(color: Color(0x05000000), blurRadius: 10, offset: Offset(0, 4))],
+                  ),
+                  padding: EdgeInsets.all(isMobile ? 16 : 24),
                   child: Form(
                     key: _formKey,
                     child: Column(
@@ -952,11 +934,11 @@ class _PartialReleaseScreenState
                   ),
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     ),
-  );
-}
+    );
+  }
 }

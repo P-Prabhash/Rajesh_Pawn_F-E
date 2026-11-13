@@ -10,16 +10,17 @@ import '../../providers/payment_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/pdf_receipt_service.dart';
 import '../../widgets/gold_badge.dart';
-import '../../widgets/responsive_layout.dart';
 import 'payment_screen.dart';
 
 class PaymentHistoryScreen extends StatefulWidget {
   final Function(int tab, {Map<String, dynamic>? initialParams})?
       onNavigate;
+  final Map<String, dynamic>? initialParams;
 
   const PaymentHistoryScreen({
     super.key,
     this.onNavigate,
+    this.initialParams,
   });
 
   @override
@@ -31,16 +32,34 @@ class _PaymentHistoryScreenState
     extends State<PaymentHistoryScreen> {
   final TextEditingController _searchCtrl =
       TextEditingController();
+  bool _isCreatingPayment = false;
 
   @override
   void initState() {
     super.initState();
+
+    if (widget.initialParams != null &&
+        widget.initialParams!['action'] == 'new_payment') {
+      _isCreatingPayment = true;
+    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         context.read<PaymentProvider>().fetchPayments();
       }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant PaymentHistoryScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialParams != null &&
+        widget.initialParams!['action'] == 'new_payment' &&
+        oldWidget.initialParams?['action'] != 'new_payment') {
+      setState(() {
+        _isCreatingPayment = true;
+      });
+    }
   }
 
   @override
@@ -53,15 +72,10 @@ class _PaymentHistoryScreenState
   // NEW PAYMENT
   // ============================================================
 
-  void _openNewPaymentModal() async {
-    final result = await showResponsiveDialog<bool>(
-      context: context,
-      child: const PaymentScreen(),
-    );
-
-    if (result == true && mounted) {
-      context.read<PaymentProvider>().fetchPayments();
-    }
+  void _openNewPaymentScreen() {
+    setState(() {
+      _isCreatingPayment = true;
+    });
   }
 
   // ============================================================
@@ -97,6 +111,22 @@ class _PaymentHistoryScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (_isCreatingPayment) {
+      return PaymentScreen(
+        onBack: () {
+          setState(() {
+            _isCreatingPayment = false;
+          });
+        },
+        onSuccess: () {
+          context.read<PaymentProvider>().fetchPayments();
+          setState(() {
+            _isCreatingPayment = false;
+          });
+        },
+      );
+    }
+
     final provider = context.watch<PaymentProvider>();
     final payments = provider.payments;
 
@@ -173,7 +203,7 @@ class _PaymentHistoryScreenState
 
                   ElevatedButton.icon(
                     onPressed:
-                        _openNewPaymentModal,
+                        _openNewPaymentScreen,
                     icon: const Icon(
                       Icons.payments,
                       size: 18,

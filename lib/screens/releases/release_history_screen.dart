@@ -9,16 +9,17 @@ import '../../models/release.dart';
 import '../../providers/release_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
-import '../../widgets/responsive_layout.dart';
 import 'partial_release_screen.dart';
 
 class ReleaseHistoryScreen extends StatefulWidget {
   final Function(int tab, {Map<String, dynamic>? initialParams})?
       onNavigate;
+  final Map<String, dynamic>? initialParams;
 
   const ReleaseHistoryScreen({
     super.key,
     this.onNavigate,
+    this.initialParams,
   });
 
   @override
@@ -30,16 +31,34 @@ class _ReleaseHistoryScreenState
     extends State<ReleaseHistoryScreen> {
   final ScrollController _tableScrollCtrl = ScrollController();
   final ScrollController _mobileScrollCtrl = ScrollController();
+  bool _isCreatingRelease = false;
 
   @override
   void initState() {
     super.initState();
+
+    if (widget.initialParams != null &&
+        widget.initialParams!['action'] == 'partial_release') {
+      _isCreatingRelease = true;
+    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         context.read<ReleaseProvider>().fetchReleases();
       }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant ReleaseHistoryScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialParams != null &&
+        widget.initialParams!['action'] == 'partial_release' &&
+        oldWidget.initialParams?['action'] != 'partial_release') {
+      setState(() {
+        _isCreatingRelease = true;
+      });
+    }
   }
 
   @override
@@ -53,16 +72,10 @@ class _ReleaseHistoryScreenState
   // NEW PARTIAL RELEASE
   // ============================================================
 
-  Future<void> _openPartialReleaseModal() async {
-    final result = await showResponsiveDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      child: const PartialReleaseScreen(),
-    );
-
-    if (result == true && mounted) {
-      context.read<ReleaseProvider>().fetchReleases();
-    }
+  void _openPartialReleaseScreen() {
+    setState(() {
+      _isCreatingRelease = true;
+    });
   }
 
   // ============================================================
@@ -122,6 +135,22 @@ class _ReleaseHistoryScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (_isCreatingRelease) {
+      return PartialReleaseScreen(
+        onBack: () {
+          setState(() {
+            _isCreatingRelease = false;
+          });
+        },
+        onSuccess: () {
+          context.read<ReleaseProvider>().fetchReleases();
+          setState(() {
+            _isCreatingRelease = false;
+          });
+        },
+      );
+    }
+
     final provider = context.watch<ReleaseProvider>();
     final releases = provider.releases;
 
@@ -245,7 +274,7 @@ class _ReleaseHistoryScreenState
                   height: 46,
                   child: ElevatedButton.icon(
                     onPressed:
-                        _openPartialReleaseModal,
+                        _openPartialReleaseScreen,
                     icon: const Icon(
                       Icons.lock_open,
                       size: 18,
@@ -296,7 +325,7 @@ class _ReleaseHistoryScreenState
                   height: 44,
                   child: ElevatedButton.icon(
                     onPressed:
-                        _openPartialReleaseModal,
+                        _openPartialReleaseScreen,
                     icon: const Icon(
                       Icons.lock_open,
                       size: 18,

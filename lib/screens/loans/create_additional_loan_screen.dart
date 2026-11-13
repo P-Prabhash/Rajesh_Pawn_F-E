@@ -18,10 +18,14 @@ import '../payments/payment_screen.dart';
 
 class CreateAdditionalLoanScreen extends StatefulWidget {
   final int? preselectedCustomerId;
+  final VoidCallback? onBack;
+  final VoidCallback? onSuccess;
 
   const CreateAdditionalLoanScreen({
     super.key,
     this.preselectedCustomerId,
+    this.onBack,
+    this.onSuccess,
   });
 
   @override
@@ -466,7 +470,13 @@ class _CreateAdditionalLoanScreenState
           title: 'Additional Loan Created Successfully',
           message: 'Additional pawn loan has been saved successfully.',
           onOk: () {
-            Navigator.of(context).pop(true);
+            if (widget.onSuccess != null) {
+              widget.onSuccess!();
+            } else if (widget.onBack != null) {
+              widget.onBack!();
+            } else if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop(true);
+            }
           },
           nextLabel: 'Process Payment',
           onNext: () {
@@ -934,6 +944,15 @@ class _CreateAdditionalLoanScreenState
     );
   }
 
+  void _handleCancel() {
+    if (_isSubmitting) return;
+    if (widget.onBack != null) {
+      widget.onBack!();
+    } else if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
+
   // ============================================================
   // BUILD
   // ============================================================
@@ -942,120 +961,84 @@ class _CreateAdditionalLoanScreenState
   Widget build(
     BuildContext context,
   ) {
-    return LayoutBuilder(
-      builder:
-          (context, constraints) {
-        final screenWidth =
-            MediaQuery.of(context)
-                .size
-                .width;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isMobile = screenWidth < 600;
 
-        final isMobile =
-            screenWidth < 600;
-
-        final maxWidth =
-            screenWidth >= 1200
-                ? 850.0
-                : screenWidth >= 600
-                    ? 760.0
-                    : screenWidth - 20;
-
-        return Container(
-          width: isMobile ? double.infinity : maxWidth,
-          constraints: BoxConstraints(
-            maxHeight: isMobile
-                ? double.infinity
-                : MediaQuery.of(context).size.height * 0.94,
-          ),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(
-              isMobile ? 0 : 16,
+    return Material(
+      color: AppTheme.backgroundLight,
+      child: SizedBox(
+        width: double.infinity,
+        height: double.infinity,
+        child: Column(
+        children: [
+          // HEADER
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(
+              horizontal: isMobile ? 12 : 24,
+              vertical: isMobile ? 12 : 16,
             ),
-            boxShadow: isMobile
-                ? null
-                : const [
-                    BoxShadow(
-                      color: Colors.black26,
-                      blurRadius: 20,
-                      offset: Offset(0, 10),
+            decoration: const BoxDecoration(
+              color: AppTheme.darkNavy,
+            ),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'Back',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
+                  ),
+                  icon: const Icon(
+                    Icons.arrow_back,
+                    color: Colors.white,
+                  ),
+                  onPressed: _handleCancel,
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  width: isMobile ? 32 : 36,
+                  height: isMobile ? 32 : 36,
+                  decoration: BoxDecoration(
+                    color: AppTheme.goldPrimary.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: const Icon(
+                    Icons.add_card,
+                    color: AppTheme.goldPrimary,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Additional Loan',
+                    style: GoogleFonts.plusJakartaSans(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: isMobile ? 14 : 16,
                     ),
-                  ],
+                  ),
+                ),
+              ],
+            ),
           ),
-          child: Column(
-            mainAxisSize:
-                MainAxisSize.min,
-            children: [
-              // HEADER
-              Container(
-                padding:
-                    EdgeInsets.symmetric(
-                  horizontal:
-                      isMobile ? 16 : 24,
-                  vertical:
-                      isMobile ? 13 : 16,
-                ),
-                decoration: BoxDecoration(
-                  color: AppTheme.darkNavy,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(isMobile ? 0 : 16),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.add_card,
-                      color:
-                          AppTheme.goldPrimary,
-                      size: 22,
-                    ),
-                    const SizedBox(
-                      width: 10,
-                    ),
-                    Expanded(
-                      child: Text(
-                        'Additional Loan',
-                        style:
-                            GoogleFonts
-                                .plusJakartaSans(
-                          color:
-                              Colors.white,
-                          fontWeight:
-                              FontWeight.bold,
-                          fontSize:
-                              isMobile
-                                  ? 14
-                                  : 16,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon:
-                          const Icon(
-                        Icons.close,
-                        color:
-                            Colors.white70,
-                      ),
-                      onPressed:
-                          _isSubmitting
-                              ? null
-                              : () =>
-                                  Navigator.of(
-                                    context,
-                                  ).pop(),
-                    ),
-                  ],
-                ),
-              ),
 
-              // BODY
-              Flexible(
-                child:
-                    SingleChildScrollView(
-                  padding:
-                      EdgeInsets.all(
-                    isMobile ? 14 : 24,
+          // BODY
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(isMobile ? 14 : 24),
+              child: Center(
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 850),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.silverBorder, width: 0.8),
+                    boxShadow: const [BoxShadow(color: Color(0x05000000), blurRadius: 10, offset: Offset(0, 4))],
                   ),
+                  padding: EdgeInsets.all(isMobile ? 16 : 24),
                   child: Form(
                     key: _formKey,
                     child: Column(
@@ -2099,10 +2082,7 @@ class _CreateAdditionalLoanScreenState
                                   onPressed:
                                       _isSubmitting
                                           ? null
-                                          : () =>
-                                              Navigator.of(
-                                                context,
-                                              ).pop(),
+                                          : _handleCancel,
                                   child:
                                       const Text(
                                     'Cancel',
@@ -2146,10 +2126,11 @@ class _CreateAdditionalLoanScreenState
                   ),
                 ),
               ),
-            ],
+            ),
           ),
-        );
-      },
+        ],
+      ),
+    ),
     );
   }
 }
