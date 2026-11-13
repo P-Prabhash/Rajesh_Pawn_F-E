@@ -32,6 +32,7 @@ class _ReleaseHistoryScreenState
   final ScrollController _tableScrollCtrl = ScrollController();
   final ScrollController _mobileScrollCtrl = ScrollController();
   bool _isCreatingRelease = false;
+  Map<String, dynamic>? _activeReceiptData;
 
   @override
   void initState() {
@@ -92,12 +93,9 @@ class _ReleaseHistoryScreenState
 
       if (!mounted) return;
 
-      await showDialog(
-        context: context,
-        builder: (_) => A4ReceiptViewer(
-          receiptData: receipt.rawData,
-        ),
-      );
+      setState(() {
+        _activeReceiptData = receipt.rawData;
+      });
     } catch (e) {
       if (!mounted) return;
 
@@ -135,8 +133,20 @@ class _ReleaseHistoryScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (_activeReceiptData != null) {
+      return A4ReceiptViewer(
+        receiptData: _activeReceiptData!,
+        onClose: () {
+          setState(() {
+            _activeReceiptData = null;
+          });
+        },
+      );
+    }
+
     if (_isCreatingRelease) {
       return PartialReleaseScreen(
+        onNavigate: widget.onNavigate,
         onBack: () {
           setState(() {
             _isCreatingRelease = false;

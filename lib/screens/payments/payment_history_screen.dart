@@ -113,6 +113,7 @@ class _PaymentHistoryScreenState
   Widget build(BuildContext context) {
     if (_isCreatingPayment) {
       return PaymentScreen(
+        onNavigate: widget.onNavigate,
         onBack: () {
           setState(() {
             _isCreatingPayment = false;

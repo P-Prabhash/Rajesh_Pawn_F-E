@@ -1397,7 +1397,7 @@ class PdfReceiptService {
                             borderRadius: pw.BorderRadius.circular(3),
                           ),
                           child: pw.Text(
-                            '—',
+                            '-',
                             style: const pw.TextStyle(
                               fontSize: 9,
                               color: PdfColors.grey600,

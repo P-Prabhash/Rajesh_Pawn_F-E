@@ -20,6 +20,7 @@ class CreateNewLoanScreen extends StatefulWidget {
   final List<int>? preselectedGoldItemIds;
   final VoidCallback? onBack;
   final VoidCallback? onSuccess;
+  final Function(int targetTab, {Map<String, dynamic>? initialParams})? onNavigate;
 
   const CreateNewLoanScreen({
     super.key,
@@ -27,6 +28,7 @@ class CreateNewLoanScreen extends StatefulWidget {
     this.preselectedGoldItemIds,
     this.onBack,
     this.onSuccess,
+    this.onNavigate,
   });
 
   @override
@@ -38,6 +40,7 @@ class _CreateNewLoanScreenState
     extends State<CreateNewLoanScreen> {
   final _formKey = GlobalKey<FormState>();
 
+  Map<String, dynamic>? _activeReceiptData;
   int? _selectedCustomerId;
 
   final TextEditingController _customerSearchCtrl =
@@ -322,40 +325,47 @@ class _CreateNewLoanScreenState
           title: 'Pawn Loan Created Successfully',
           message: 'The pawn loan has been saved successfully.',
           onOk: () {
-            Navigator.of(context).pop(true);
+            if (widget.onSuccess != null) {
+              widget.onSuccess!();
+            } else if (widget.onBack != null) {
+              widget.onBack!();
+            }
           },
           nextLabel: 'Process Payment',
           onNext: () {
-            Navigator.of(context).pop(true);
-            showDialog(
-              context: context,
-              builder: (_) {
-                return PaymentScreen(
-                  preselectedLoanId: loanId is int ? loanId : int.tryParse(loanId?.toString() ?? ''),
-                  initialLoanData: loanData is Map<String, dynamic>
-                      ? loanData
-                      : (loanData is Map ? Map<String, dynamic>.from(loanData) : null),
-                );
-              },
-            );
+            final targetLoanId = loanId is int ? loanId : int.tryParse(loanId?.toString() ?? '');
+            final targetLoanData = loanData is Map<String, dynamic>
+                ? loanData
+                : (loanData is Map ? Map<String, dynamic>.from(loanData) : null);
+
+            if (widget.onNavigate != null) {
+              widget.onNavigate!(3, initialParams: {
+                'action': 'new_payment',
+                'preselectedLoanId': targetLoanId,
+                'initialLoanData': targetLoanData,
+              });
+            } else if (widget.onSuccess != null) {
+              widget.onSuccess!();
+            } else if (widget.onBack != null) {
+              widget.onBack!();
+            }
           },
           printLabel: 'Print Receipt',
           onPrint: () {
-            Navigator.of(context).pop(true);
-            if (receipt != null) {
-              showDialog(
-                context: context,
-                builder: (_) {
-                  return Dialog(
-                    insetPadding: const EdgeInsets.all(10),
-                    child: A4ReceiptViewer(
-                      receiptData: receipt is Map<String, dynamic>
-                          ? receipt
-                          : Map<String, dynamic>.from(receipt as Map),
-                    ),
-                  );
-                },
-              );
+            final receiptData = receipt is Map<String, dynamic>
+                ? receipt
+                : (receipt is Map ? Map<String, dynamic>.from(receipt) : null);
+
+            if (receiptData != null) {
+              if (widget.onNavigate != null) {
+                widget.onNavigate!(6, initialParams: {'receiptData': receiptData});
+              } else {
+                setState(() {
+                  _activeReceiptData = receiptData;
+                });
+              }
+            } else if (widget.onSuccess != null) {
+              widget.onSuccess!();
             }
           },
         );
@@ -397,6 +407,23 @@ class _CreateNewLoanScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (_activeReceiptData != null) {
+      return A4ReceiptViewer(
+        receiptData: _activeReceiptData!,
+        onClose: () {
+          if (widget.onSuccess != null) {
+            widget.onSuccess!();
+          } else if (widget.onBack != null) {
+            widget.onBack!();
+          } else {
+            setState(() {
+              _activeReceiptData = null;
+            });
+          }
+        },
+      );
+    }
+
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < 600;
     final isTablet = width >= 600 && width < 1200;

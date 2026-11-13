@@ -10,15 +10,36 @@ import '../config/theme.dart';
 import '../services/api_service.dart';
 import '../services/pdf_receipt_service.dart';
 
-class A4ReceiptViewer extends StatelessWidget {
+class A4ReceiptViewer extends StatefulWidget {
   final Map<String, dynamic> receiptData;
   final VoidCallback? onClose;
+  final bool isDialog;
 
   const A4ReceiptViewer({
     super.key,
     required this.receiptData,
     this.onClose,
+    this.isDialog = true,
   });
+
+  @override
+  State<A4ReceiptViewer> createState() => _A4ReceiptViewerState();
+}
+
+class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
+  late final ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   // ============================================================
   // RESPONSIVE BREAKPOINTS
@@ -32,12 +53,7 @@ class A4ReceiptViewer extends StatelessWidget {
   }
 
   bool _isTablet(double width) {
-    return width >= mobileBreakpoint &&
-        width < tabletBreakpoint;
-  }
-
-  bool _isDesktop(double width) {
-    return width >= tabletBreakpoint;
+    return width >= mobileBreakpoint && width < tabletBreakpoint;
   }
 
   // ============================================================
@@ -153,14 +169,11 @@ class A4ReceiptViewer extends StatelessWidget {
     }
 
     // Absolute URL.
-    if (raw.startsWith('http://') ||
-        raw.startsWith('https://')) {
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
       return raw;
     }
 
-    final base = ApiService.baseUrl
-        .trim()
-        .replaceFirst(
+    final base = ApiService.baseUrl.trim().replaceFirst(
           RegExp(r'/+$'),
           '',
         );
@@ -194,8 +207,7 @@ class A4ReceiptViewer extends StatelessWidget {
     required double width,
     required double height,
     required bool broken,
-    BorderRadius borderRadius =
-        const BorderRadius.all(
+    BorderRadius borderRadius = const BorderRadius.all(
       Radius.circular(5),
     ),
   }) {
@@ -225,13 +237,11 @@ class A4ReceiptViewer extends StatelessWidget {
     required String? imageUrl,
     required double width,
     required double height,
-    BorderRadius borderRadius =
-        const BorderRadius.all(
+    BorderRadius borderRadius = const BorderRadius.all(
       Radius.circular(5),
     ),
   }) {
-    if (imageUrl == null ||
-        imageUrl.trim().isEmpty) {
+    if (imageUrl == null || imageUrl.trim().isEmpty) {
       return _imagePlaceholder(
         width: width,
         height: height,
@@ -264,8 +274,7 @@ class A4ReceiptViewer extends StatelessWidget {
       'photo_url': raw,
     });
 
-    if (resolved == null ||
-        resolved.trim().isEmpty) {
+    if (resolved == null || resolved.trim().isEmpty) {
       return _imagePlaceholder(
         width: width,
         height: height,
@@ -307,15 +316,10 @@ class A4ReceiptViewer extends StatelessWidget {
                 height: 18,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  value:
-                      loadingProgress
-                                  .expectedTotalBytes !=
-                              null
-                          ? loadingProgress
-                                  .cumulativeBytesLoaded /
-                              loadingProgress
-                                  .expectedTotalBytes!
-                          : null,
+                  value: loadingProgress.expectedTotalBytes != null
+                      ? loadingProgress.cumulativeBytesLoaded /
+                          loadingProgress.expectedTotalBytes!
+                      : null,
                 ),
               ),
             ),
@@ -346,59 +350,17 @@ class A4ReceiptViewer extends StatelessWidget {
     final media = MediaQuery.of(context);
 
     final width = media.size.width;
-    final height = media.size.height;
-
     final mobile = _isMobile(width);
     final tablet = _isTablet(width);
-    final desktop = _isDesktop(width);
 
-    if (mobile) {
-      return _buildMobileViewer(
+    return Container(
+      width: double.infinity,
+      height: double.infinity,
+      color: AppTheme.backgroundLight,
+      child: _buildViewerContainer(
         context,
-        width,
-        height,
-      );
-    }
-
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.symmetric(
-        horizontal: tablet ? 14 : 24,
-        vertical: tablet ? 14 : 24,
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: desktop
-              ? 920
-              : width - 28,
-          maxHeight: height - 28,
-        ),
-        child: _buildViewerContainer(
-          context,
-          mobile: false,
-          tablet: tablet,
-        ),
-      ),
-    );
-  }
-
-  // ============================================================
-  // MOBILE FULL SCREEN
-  // ============================================================
-
-  Widget _buildMobileViewer(
-    BuildContext context,
-    double width,
-    double height,
-  ) {
-    return Dialog.fullscreen(
-      backgroundColor: Colors.white,
-      child: SafeArea(
-        child: _buildViewerContainer(
-          context,
-          mobile: true,
-          tablet: false,
-        ),
+        mobile: mobile,
+        tablet: tablet,
       ),
     );
   }
@@ -413,12 +375,7 @@ class A4ReceiptViewer extends StatelessWidget {
     required bool tablet,
   }) {
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: mobile
-            ? BorderRadius.zero
-            : BorderRadius.circular(14),
-      ),
+      color: Colors.white,
       child: Column(
         children: [
           _buildToolbar(
@@ -426,13 +383,14 @@ class A4ReceiptViewer extends StatelessWidget {
             mobile: mobile,
             tablet: tablet,
           ),
-
           Expanded(
             child: Container(
               color: AppTheme.backgroundLight,
               child: Scrollbar(
+                controller: _scrollController,
                 thumbVisibility: !mobile,
                 child: SingleChildScrollView(
+                  controller: _scrollController,
                   padding: EdgeInsets.symmetric(
                     horizontal: mobile
                         ? 8
@@ -467,19 +425,16 @@ class A4ReceiptViewer extends StatelessWidget {
                         border: Border.all(
                           color: AppTheme.silverBorder,
                         ),
-                        borderRadius:
-                            BorderRadius.circular(
+                        borderRadius: BorderRadius.circular(
                           mobile ? 6 : 8,
                         ),
                         boxShadow: mobile
                             ? null
                             : [
                                 BoxShadow(
-                                  color: Colors.black
-                                      .withValues(alpha: 0.07),
+                                  color: Colors.black.withValues(alpha: 0.07),
                                   blurRadius: 12,
-                                  offset:
-                                      const Offset(0, 5),
+                                  offset: const Offset(0, 5),
                                 ),
                               ],
                       ),
@@ -503,6 +458,17 @@ class A4ReceiptViewer extends StatelessWidget {
   // TOOLBAR
   // ============================================================
 
+  void _handleClose(BuildContext context) {
+    if (widget.onClose != null) {
+      widget.onClose!();
+      return;
+    }
+
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
+
   Widget _buildToolbar(
     BuildContext context, {
     required bool mobile,
@@ -514,13 +480,8 @@ class A4ReceiptViewer extends StatelessWidget {
         horizontal: mobile ? 8 : 16,
         vertical: mobile ? 7 : 10,
       ),
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppTheme.darkNavy,
-        borderRadius: mobile
-            ? BorderRadius.zero
-            : const BorderRadius.vertical(
-                top: Radius.circular(14),
-              ),
       ),
       child: Row(
         children: [
@@ -529,9 +490,7 @@ class A4ReceiptViewer extends StatelessWidget {
             color: AppTheme.goldPrimary,
             size: 20,
           ),
-
           const SizedBox(width: 7),
-
           Expanded(
             child: Text(
               'A4 Official Receipt Preview',
@@ -544,15 +503,13 @@ class A4ReceiptViewer extends StatelessWidget {
               ),
             ),
           ),
-
           const SizedBox(width: 4),
-
           if (mobile)
             IconButton(
               tooltip: 'Print Receipt',
               onPressed: () {
                 PdfReceiptService.printReceipt(
-                  receiptData,
+                  widget.receiptData,
                 );
               },
               icon: const Icon(
@@ -565,7 +522,7 @@ class A4ReceiptViewer extends StatelessWidget {
             ElevatedButton.icon(
               onPressed: () {
                 PdfReceiptService.printReceipt(
-                  receiptData,
+                  widget.receiptData,
                 );
               },
               icon: const Icon(
@@ -581,22 +538,17 @@ class A4ReceiptViewer extends StatelessWidget {
                 ),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor:
-                    AppTheme.goldPrimary,
-                foregroundColor:
-                    AppTheme.darkNavy,
-                padding:
-                    const EdgeInsets.symmetric(
+                backgroundColor: AppTheme.goldPrimary,
+                foregroundColor: AppTheme.darkNavy,
+                padding: const EdgeInsets.symmetric(
                   horizontal: 13,
                   vertical: 8,
                 ),
               ),
             ),
-
           IconButton(
             tooltip: 'Close',
-            onPressed: onClose ??
-                () => Navigator.of(context).pop(),
+            onPressed: () => _handleClose(context),
             icon: const Icon(
               Icons.close,
               color: Colors.white,
@@ -617,43 +569,34 @@ class A4ReceiptViewer extends StatelessWidget {
     required bool mobile,
     required bool tablet,
   }) {
-    final receiptType =
-        (receiptData['receipt_type'] ??
-                'PAYMENT')
-            .toString()
-            .toUpperCase();
+    final receiptType = (widget.receiptData['receipt_type'] ?? 'PAYMENT')
+        .toString()
+        .toUpperCase();
 
     final customer = _asMap(
-      receiptData['customer'],
+      widget.receiptData['customer'],
     );
 
     return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildShopHeader(
           context,
           mobile: mobile,
           tablet: tablet,
         ),
-
         const SizedBox(height: 12),
-
         _buildReceiptBanner(
           mobile: mobile,
         ),
-
         const SizedBox(height: 12),
-
         _buildCustomerLoanSection(
           context,
           customer,
           mobile: mobile,
           tablet: tablet,
         ),
-
         const SizedBox(height: 16),
-
         if (receiptType == 'PAWN_LOAN' ||
             receiptType == 'LOAN' ||
             receiptType == 'NEW_LOAN' ||
@@ -682,15 +625,11 @@ class A4ReceiptViewer extends StatelessWidget {
           _buildGenericReceiptBody(
             mobile: mobile,
           ),
-
         const SizedBox(height: 16),
-
         _buildTermsAndConditions(
           mobile: mobile,
         ),
-
         const SizedBox(height: 18),
-
         _buildSignatures(
           mobile: mobile,
         ),
@@ -790,8 +729,7 @@ class A4ReceiptViewer extends StatelessWidget {
     required bool tablet,
   }) {
     final shop = Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'JAIN GOLD & PAWN SHOP',
@@ -804,9 +742,7 @@ class A4ReceiptViewer extends StatelessWidget {
             letterSpacing: 0.8,
           ),
         ),
-
         const SizedBox(height: 3),
-
         const Text(
           'Licensed Government Pawn Broker & Gold Financing ERP',
           maxLines: 2,
@@ -816,9 +752,7 @@ class A4ReceiptViewer extends StatelessWidget {
             fontSize: 9,
           ),
         ),
-
         const SizedBox(height: 2),
-
         const Text(
           'Main Market Road, Commercial Complex | Ph: +91 98765 43210',
           maxLines: 2,
@@ -832,9 +766,8 @@ class A4ReceiptViewer extends StatelessWidget {
     );
 
     final date = Column(
-      crossAxisAlignment: mobile
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.end,
+      crossAxisAlignment:
+          mobile ? CrossAxisAlignment.start : CrossAxisAlignment.end,
       children: [
         const Text(
           'OFFICIAL RECEIPT',
@@ -844,17 +777,15 @@ class A4ReceiptViewer extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-
         Text(
-          'Date: ${AppConstants.formatDate(receiptData['opened_date'] ?? receiptData['date'] ?? receiptData['created_at'] ?? DateTime.now().toIso8601String())}',
+          'Date: ${AppConstants.formatDate(widget.receiptData['opened_date'] ?? widget.receiptData['date'] ?? widget.receiptData['created_at'] ?? DateTime.now().toIso8601String())}',
           style: const TextStyle(
             color: Colors.white,
             fontSize: 9.5,
           ),
         ),
-
         Text(
-          'Time: ${receiptData['time'] ?? '-'}',
+          'Time: ${widget.receiptData['time'] ?? '-'}',
           style: const TextStyle(
             color: Colors.white70,
             fontSize: 9,
@@ -870,13 +801,11 @@ class A4ReceiptViewer extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: AppTheme.darkNavy,
-        borderRadius:
-            BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: mobile
           ? Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 shop,
                 const SizedBox(height: 10),
@@ -884,8 +813,7 @@ class A4ReceiptViewer extends StatelessWidget {
               ],
             )
           : Row(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: shop,
@@ -904,59 +832,45 @@ class A4ReceiptViewer extends StatelessWidget {
   Widget _buildReceiptBanner({
     required bool mobile,
   }) {
-    final type =
-        (receiptData['receipt_type'] ??
-                'PAYMENT')
-            .toString()
-            .replaceAll('_', ' ');
+    final type = (widget.receiptData['receipt_type'] ?? 'PAYMENT')
+        .toString()
+        .replaceAll('_', ' ');
 
-    final receiptNo =
-        receiptData['receipt_no'] ??
-            '-';
+    final receiptNo = widget.receiptData['receipt_no'] ?? '-';
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(9),
       decoration: BoxDecoration(
         color: AppTheme.silverLight,
-        borderRadius:
-            BorderRadius.circular(5),
+        borderRadius: BorderRadius.circular(5),
         border: Border.all(
           color: AppTheme.goldPrimary,
         ),
       ),
       child: mobile
           ? Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   type,
                   maxLines: 2,
-                  overflow:
-                      TextOverflow.ellipsis,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontWeight:
-                        FontWeight.bold,
+                    fontWeight: FontWeight.bold,
                     fontSize: 12,
-                    color:
-                        AppTheme.darkNavy,
+                    color: AppTheme.darkNavy,
                   ),
                 ),
-
                 const SizedBox(height: 4),
-
                 Text(
                   'Receipt No: $receiptNo',
                   maxLines: 2,
-                  overflow:
-                      TextOverflow.ellipsis,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontWeight:
-                        FontWeight.bold,
+                    fontWeight: FontWeight.bold,
                     fontSize: 11,
-                    color:
-                        AppTheme.goldDark,
+                    color: AppTheme.goldDark,
                   ),
                 ),
               ],
@@ -967,35 +881,24 @@ class A4ReceiptViewer extends StatelessWidget {
                   child: Text(
                     type,
                     maxLines: 1,
-                    overflow:
-                        TextOverflow.ellipsis,
-                    style:
-                        const TextStyle(
-                      fontWeight:
-                          FontWeight.bold,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
                       fontSize: 13,
-                      color:
-                          AppTheme.darkNavy,
+                      color: AppTheme.darkNavy,
                     ),
                   ),
                 ),
-
                 const SizedBox(width: 12),
-
                 Flexible(
                   child: Text(
                     'Receipt No: $receiptNo',
-                    textAlign:
-                        TextAlign.right,
-                    overflow:
-                        TextOverflow.ellipsis,
-                    style:
-                        const TextStyle(
-                      fontWeight:
-                          FontWeight.bold,
+                    textAlign: TextAlign.right,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
                       fontSize: 12,
-                      color:
-                          AppTheme.goldDark,
+                      color: AppTheme.goldDark,
                     ),
                   ),
                 ),
@@ -1015,21 +918,19 @@ class A4ReceiptViewer extends StatelessWidget {
     required bool tablet,
   }) {
     final customerPhoto = _getImageValue(customer) ??
-        _getImageValue(receiptData) ??
-        receiptData['customer_photo_url']?.toString() ??
-        receiptData['customer_photo']?.toString() ??
+        _getImageValue(widget.receiptData) ??
+        widget.receiptData['customer_photo_url']?.toString() ??
+        widget.receiptData['customer_photo']?.toString() ??
         customer['photo_url']?.toString() ??
         customer['photo']?.toString();
 
-    final loan =
-        _asMap(receiptData['loan']);
+    final loan = _asMap(widget.receiptData['loan']);
 
-    final rawLoanType =
-        (receiptData['loan_type'] ??
-                loan['loan_type'] ??
-                'NEW_LOAN')
-            .toString()
-            .toUpperCase();
+    final rawLoanType = (widget.receiptData['loan_type'] ??
+            loan['loan_type'] ??
+            'NEW_LOAN')
+        .toString()
+        .toUpperCase();
 
     String loanType = '*';
 
@@ -1039,75 +940,61 @@ class A4ReceiptViewer extends StatelessWidget {
       loanType = 'ADDITIONAL';
     }
 
-    final loanStatus = (receiptData['status'] ?? loan['status'] ?? 'ACTIVE').toString().toUpperCase();
+    final loanStatus = (widget.receiptData['status'] ?? loan['status'] ?? 'ACTIVE')
+        .toString()
+        .toUpperCase();
 
     final customerSection = Row(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _receiptImage(
           imageUrl: customerPhoto,
           width: mobile ? 64 : 70,
           height: mobile ? 76 : 82,
         ),
-
         const SizedBox(width: 10),
-
         Expanded(
           child: Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
                 'CUSTOMER DETAILS',
                 style: TextStyle(
                   fontSize: 10,
-                  fontWeight:
-                      FontWeight.bold,
-                  color:
-                      AppTheme.silverDark,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.silverDark,
                 ),
               ),
-
               const SizedBox(height: 4),
-
               Text(
                 'Name: ${customer['name'] ?? customer['full_name'] ?? '-'}',
                 maxLines: 2,
-                overflow:
-                    TextOverflow.ellipsis,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 12,
-                  fontWeight:
-                      FontWeight.bold,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-
               Text(
                 'ID: ${customer['customer_code'] ?? customer['customerCode'] ?? customer['id'] ?? '-'}',
                 maxLines: 1,
-                overflow:
-                    TextOverflow.ellipsis,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 11,
                 ),
               ),
-
               Text(
                 'Mobile: ${customer['mobile'] ?? customer['phone'] ?? '-'}',
                 maxLines: 1,
-                overflow:
-                    TextOverflow.ellipsis,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 11,
                 ),
               ),
-
               Text(
                 'Address: ${customer['address'] ?? '-'}',
                 maxLines: mobile ? 3 : 4,
-                overflow:
-                    TextOverflow.ellipsis,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 11,
                 ),
@@ -1119,38 +1006,28 @@ class A4ReceiptViewer extends StatelessWidget {
     );
 
     final loanSection = Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
           'LOAN DETAILS',
           style: TextStyle(
             fontSize: 10,
-            fontWeight:
-                FontWeight.bold,
-            color:
-                AppTheme.silverDark,
+            fontWeight: FontWeight.bold,
+            color: AppTheme.silverDark,
           ),
         ),
-
         const SizedBox(height: 4),
-
         Text(
-          'Loan No: ${receiptData['loan_no'] ?? loan['loan_no'] ?? '-'}',
+          'Loan No: ${widget.receiptData['loan_no'] ?? loan['loan_no'] ?? '-'}',
           maxLines: 1,
-          overflow:
-              TextOverflow.ellipsis,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             fontSize: 12,
-            fontWeight:
-                FontWeight.bold,
-            color:
-                AppTheme.darkNavy,
+            fontWeight: FontWeight.bold,
+            color: AppTheme.darkNavy,
           ),
         ),
-
         const SizedBox(height: 2),
-
         Text(
           'Status: $loanStatus',
           maxLines: 1,
@@ -1161,9 +1038,7 @@ class A4ReceiptViewer extends StatelessWidget {
             color: Color(0xFF065F46),
           ),
         ),
-
         const SizedBox(height: 4),
-
         Row(
           children: [
             const Text(
@@ -1172,42 +1047,31 @@ class A4ReceiptViewer extends StatelessWidget {
                 fontSize: 11,
               ),
             ),
-
             Container(
-              width: loanType == 'ADDITIONAL'
-                  ? 72
-                  : 30,
+              width: loanType == 'ADDITIONAL' ? 72 : 30,
               height: 30,
-              alignment:
-                  Alignment.center,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
-                color:
-                    AppTheme.silverLight,
+                color: AppTheme.silverLight,
                 border: Border.all(
-                  color:
-                      AppTheme.goldPrimary,
+                  color: AppTheme.goldPrimary,
                 ),
-                borderRadius:
-                    BorderRadius.circular(5),
+                borderRadius: BorderRadius.circular(5),
               ),
               child: Text(
                 loanType,
                 style: const TextStyle(
                   fontSize: 16,
-                  fontWeight:
-                      FontWeight.bold,
-                  color:
-                      AppTheme.darkNavy,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.darkNavy,
                 ),
               ),
             ),
           ],
         ),
-
         const SizedBox(height: 5),
-
         Text(
-          'Opened Date: ${AppConstants.formatDate(receiptData['opened_date'] ?? receiptData['date'] ?? loan['opened_date'] ?? loan['created_at'])}',
+          'Opened Date: ${AppConstants.formatDate(widget.receiptData['opened_date'] ?? widget.receiptData['date'] ?? loan['opened_date'] ?? loan['created_at'])}',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
@@ -1224,16 +1088,13 @@ class A4ReceiptViewer extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         border: Border.all(
-          color:
-              AppTheme.silverBorder,
+          color: AppTheme.silverBorder,
         ),
-        borderRadius:
-            BorderRadius.circular(5),
+        borderRadius: BorderRadius.circular(5),
       ),
       child: mobile
           ? Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 customerSection,
                 const SizedBox(height: 10),
@@ -1243,23 +1104,17 @@ class A4ReceiptViewer extends StatelessWidget {
               ],
             )
           : Row(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: customerSection,
                 ),
-
                 Container(
                   width: 1,
-                  height:
-                      tablet ? 100 : 92,
-                  color:
-                      AppTheme.silverBorder,
+                  height: tablet ? 100 : 92,
+                  color: AppTheme.silverBorder,
                 ),
-
                 const SizedBox(width: 16),
-
                 Expanded(
                   child: loanSection,
                 ),
@@ -1275,40 +1130,73 @@ class A4ReceiptViewer extends StatelessWidget {
   Widget _buildPawnLoanBody({
     required bool mobile,
   }) {
-    final loan = _asMap(receiptData['loan']);
-    final financial = _asMap(receiptData['financial'] ?? receiptData['loan_financial'] ?? receiptData);
+    final loan = _asMap(widget.receiptData['loan']);
+    final financial = _asMap(widget.receiptData['financial'] ??
+        widget.receiptData['loan_financial'] ??
+        widget.receiptData);
 
-    List collateral = _asList(receiptData['collateral']);
+    List collateral = _asList(widget.receiptData['collateral']);
     if (collateral.isEmpty) {
-      collateral = _asList(receiptData['gold_items']);
+      collateral = _asList(widget.receiptData['gold_items']);
     }
     if (collateral.isEmpty) {
       collateral = _asList(loan['collateral']);
     }
 
-    double totalWeight = _toNum(receiptData['total_pledged_weight'] ?? financial['total_pledged_weight'] ?? loan['total_pledged_weight']).toDouble();
+    double totalWeight = _toNum(widget.receiptData['total_pledged_weight'] ??
+            financial['total_pledged_weight'] ??
+            loan['total_pledged_weight'])
+        .toDouble();
     if (totalWeight <= 0) {
       for (final item in collateral) {
         final itemMap = _asMap(item);
-        totalWeight += _toNum(itemMap['pledged_weight'] ?? itemMap['weight'] ?? itemMap['gross_weight']).toDouble();
+        totalWeight += _toNum(itemMap['pledged_weight'] ??
+                itemMap['weight'] ??
+                itemMap['gross_weight'])
+            .toDouble();
       }
     }
 
-    final origPrincipal = _toNum(loan['original_principal'] ?? financial['original_principal'] ?? receiptData['original_principal']);
-    final addAmount = _toNum(loan['additional_amount'] ?? financial['additional_amount'] ?? receiptData['additional_amount']);
-    final principal = _toNum(loan['principal_amount'] ?? loan['amount'] ?? financial['principal_amount'] ?? receiptData['principal_amount'] ?? receiptData['amount'] ?? receiptData['principal']);
-    final totalInterest = _toNum(loan['total_interest'] ?? loan['interest'] ?? financial['total_interest'] ?? financial['initial_interest'] ?? receiptData['total_interest'] ?? receiptData['interest']);
-    final totalDue = _toNum(loan['total_due'] ?? financial['total_due'] ?? receiptData['total_due'] ?? (principal + totalInterest));
-    final totalPaid = _toNum(loan['total_paid'] ?? financial['total_paid'] ?? receiptData['total_paid']);
-    final remaining = _toNum(loan['remaining_balance'] ?? financial['remaining_balance'] ?? receiptData['remaining_balance'] ?? (totalDue > totalPaid ? (totalDue - totalPaid) : principal));
+    final origPrincipal = _toNum(loan['original_principal'] ??
+        financial['original_principal'] ??
+        widget.receiptData['original_principal']);
+    final addAmount = _toNum(loan['additional_amount'] ??
+        financial['additional_amount'] ??
+        widget.receiptData['additional_amount']);
+    final principal = _toNum(loan['principal_amount'] ??
+        loan['amount'] ??
+        financial['principal_amount'] ??
+        widget.receiptData['principal_amount'] ??
+        widget.receiptData['amount'] ??
+        widget.receiptData['principal']);
+    final totalInterest = _toNum(loan['total_interest'] ??
+        loan['interest'] ??
+        financial['total_interest'] ??
+        financial['initial_interest'] ??
+        widget.receiptData['total_interest'] ??
+        widget.receiptData['interest']);
+    final totalDue = _toNum(loan['total_due'] ??
+        financial['total_due'] ??
+        widget.receiptData['total_due'] ??
+        (principal + totalInterest));
+    final totalPaid = _toNum(loan['total_paid'] ??
+        financial['total_paid'] ??
+        widget.receiptData['total_paid']);
+    final remaining = _toNum(loan['remaining_balance'] ??
+        financial['remaining_balance'] ??
+        widget.receiptData['remaining_balance'] ??
+        (totalDue > totalPaid ? (totalDue - totalPaid) : principal));
 
     final financialRows = <List<String>>[];
     if (addAmount > 0) {
-      financialRows.add(['Original Principal Amount', _currency(origPrincipal)]);
+      financialRows
+          .add(['Original Principal Amount', _currency(origPrincipal)]);
       financialRows.add(['Additional Top-up Amount', _currency(addAmount)]);
-      financialRows.add(['Combined Principal Loan Amount', _currency(principal)]);
+      financialRows
+          .add(['Combined Principal Loan Amount', _currency(principal)]);
     } else {
-      financialRows.add(['Loan Principal / Amount Granted', _currency(principal)]);
+      financialRows
+          .add(['Loan Principal / Amount Granted', _currency(principal)]);
     }
 
     if (totalInterest > 0) {
@@ -1351,27 +1239,27 @@ class A4ReceiptViewer extends StatelessWidget {
   Widget _buildPaymentBody({
     required bool mobile,
   }) {
-    final payment = _asMap(receiptData['payment']);
+    final payment = _asMap(widget.receiptData['payment']);
     final financial = _asMap(
-      receiptData['loan_financial'] ??
-          receiptData['financial'] ??
-          receiptData['payment'] ??
-          receiptData,
+      widget.receiptData['loan_financial'] ??
+          widget.receiptData['financial'] ??
+          widget.receiptData['payment'] ??
+          widget.receiptData,
     );
-    final loan = _asMap(receiptData['loan']);
+    final loan = _asMap(widget.receiptData['loan']);
 
     final principal = _toNum(
       financial['principal_amount'] ??
           loan['principal_amount'] ??
-          receiptData['principal_amount'] ??
-          receiptData['principal'] ??
-          receiptData['amount'],
+          widget.receiptData['principal_amount'] ??
+          widget.receiptData['principal'] ??
+          widget.receiptData['amount'],
     );
 
     final totalDue = _toNum(
       financial['total_due'] ??
           loan['total_due'] ??
-          receiptData['total_due'] ??
+          widget.receiptData['total_due'] ??
           principal,
     );
 
@@ -1380,21 +1268,21 @@ class A4ReceiptViewer extends StatelessWidget {
           financial['principal_payment'] ??
           payment['principal_payment'] ??
           payment['amount'] ??
-          receiptData['amount'] ??
-          receiptData['current_payment'],
+          widget.receiptData['amount'] ??
+          widget.receiptData['current_payment'],
     );
 
     final manualInterest = _toNum(
       financial['manual_interest_collected'] ??
           financial['manual_interest'] ??
           payment['manual_interest'] ??
-          receiptData['manual_interest'],
+          widget.receiptData['manual_interest'],
     );
 
     final totalReceived = _toNum(
       financial['total_amount_received'] ??
           payment['total_received'] ??
-          receiptData['total_received'] ??
+          widget.receiptData['total_received'] ??
           (principalPayment + manualInterest),
     );
 
@@ -1402,15 +1290,18 @@ class A4ReceiptViewer extends StatelessWidget {
       financial['previous_paid_principal'] ??
           financial['previous_paid'] ??
           payment['previous_paid'] ??
-          receiptData['previous_paid'],
+          widget.receiptData['previous_paid'],
     );
 
     final remaining = _toNum(
       financial['outstanding_principal_after'] ??
           financial['remaining_balance'] ??
           payment['remaining_balance'] ??
-          receiptData['remaining_balance'] ??
-          (principal > 0 ? (principal - (previousPaid + principalPayment)).clamp(0, double.infinity) : 0),
+          widget.receiptData['remaining_balance'] ??
+          (principal > 0
+              ? (principal - (previousPaid + principalPayment))
+                  .clamp(0, double.infinity)
+              : 0),
     );
 
     return Column(
@@ -1449,9 +1340,7 @@ class A4ReceiptViewer extends StatelessWidget {
             ],
           ],
         ),
-
         const SizedBox(height: 12),
-
         _buildOutstandingBalance(
           remaining,
           mobile: mobile,
@@ -1470,43 +1359,34 @@ class A4ReceiptViewer extends StatelessWidget {
   }) {
     return Container(
       width: double.infinity,
-      padding:
-          const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: AppTheme.silverLight,
         border: Border.all(
           color: AppTheme.goldPrimary,
           width: 1.3,
         ),
-        borderRadius:
-            BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: mobile
           ? Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
                   'OUTSTANDING REMAINING BALANCE',
                   style: TextStyle(
-                    fontWeight:
-                        FontWeight.bold,
+                    fontWeight: FontWeight.bold,
                     fontSize: 11,
-                    color:
-                        AppTheme.darkNavy,
+                    color: AppTheme.darkNavy,
                   ),
                 ),
-
                 const SizedBox(height: 4),
-
                 Text(
                   _currency(remaining),
                   style: const TextStyle(
-                    fontWeight:
-                        FontWeight.w900,
+                    fontWeight: FontWeight.w900,
                     fontSize: 16,
-                    color:
-                        AppTheme.goldDark,
+                    color: AppTheme.goldDark,
                   ),
                 ),
               ],
@@ -1517,25 +1397,19 @@ class A4ReceiptViewer extends StatelessWidget {
                   child: Text(
                     'OUTSTANDING REMAINING BALANCE',
                     style: TextStyle(
-                      fontWeight:
-                          FontWeight.bold,
+                      fontWeight: FontWeight.bold,
                       fontSize: 12,
-                      color:
-                          AppTheme.darkNavy,
+                      color: AppTheme.darkNavy,
                     ),
                   ),
                 ),
-
                 const SizedBox(width: 10),
-
                 Text(
                   _currency(remaining),
                   style: const TextStyle(
-                    fontWeight:
-                        FontWeight.w900,
+                    fontWeight: FontWeight.w900,
                     fontSize: 16,
-                    color:
-                        AppTheme.goldDark,
+                    color: AppTheme.goldDark,
                   ),
                 ),
               ],
@@ -1551,29 +1425,25 @@ class A4ReceiptViewer extends StatelessWidget {
     required bool mobile,
   }) {
     final released = _asList(
-      receiptData['released_gold'],
+      widget.receiptData['released_gold'],
     );
 
     final remaining = _asList(
-      receiptData[
-          'remaining_pledged_gold'],
+      widget.receiptData['remaining_pledged_gold'],
     );
 
     final financial = _asMap(
-      receiptData['financial'],
+      widget.receiptData['financial'],
     );
 
     return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _sectionTitle(
           'ITEMS RELEASED THIS TRANSACTION',
           color: AppTheme.goldDark,
         ),
-
         const SizedBox(height: 7),
-
         if (mobile)
           _buildItemCards(
             released,
@@ -1582,15 +1452,11 @@ class A4ReceiptViewer extends StatelessWidget {
           _buildItemTable(
             released,
           ),
-
         const SizedBox(height: 12),
-
         _sectionTitle(
           'REMAINING PLEDGED COLLATERAL',
         ),
-
         const SizedBox(height: 7),
-
         if (mobile)
           _buildItemCards(
             remaining,
@@ -1599,37 +1465,31 @@ class A4ReceiptViewer extends StatelessWidget {
           _buildItemTable(
             remaining,
           ),
-
         const SizedBox(height: 12),
-
         _renderFinancialSummary(
           [
             [
               'Previous Total Paid',
               _currency(
-                financial[
-                    'previous_paid'],
+                financial['previous_paid'],
               ),
             ],
             [
               'Payment Received For Release',
               _currency(
-                financial[
-                    'current_payment'],
+                financial['current_payment'],
               ),
             ],
             [
               'New Total Paid',
               _currency(
-                financial[
-                    'total_paid'],
+                financial['total_paid'],
               ),
             ],
             [
               'REMAINING BALANCE',
               _currency(
-                financial[
-                    'remaining_balance'],
+                financial['remaining_balance'],
               ),
             ],
           ],
@@ -1646,11 +1506,10 @@ class A4ReceiptViewer extends StatelessWidget {
     required bool mobile,
   }) {
     final financial = _asMap(
-      receiptData['financial'],
+      widget.receiptData['financial'],
     );
 
-    final gold =
-        _asMap(receiptData['gold']);
+    final gold = _asMap(widget.receiptData['gold']);
 
     List releasedItems = _asList(
       gold['released_items'],
@@ -1658,56 +1517,49 @@ class A4ReceiptViewer extends StatelessWidget {
 
     if (releasedItems.isEmpty) {
       releasedItems = _asList(
-        receiptData['collateral'],
+        widget.receiptData['collateral'],
       );
     }
 
     return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _renderFinancialSummary(
           [
             [
               'Original Principal Amount',
               _currency(
-                financial[
-                    'principal_amount'],
+                financial['principal_amount'],
               ),
             ],
             [
               'Previous Monthly Interest',
               _currency(
-                financial[
-                    'previous_interest'],
+                financial['previous_interest'],
               ),
             ],
             [
               'Manual Final Interest Applied',
               _currency(
-                financial[
-                    'manual_final_interest'],
+                financial['manual_final_interest'],
               ),
             ],
             [
               'Final Settlement Total',
               _currency(
-                financial[
-                    'final_settlement_amount'],
+                financial['final_settlement_amount'],
               ),
             ],
             [
               'Total Amount Paid',
               _currency(
-                financial[
-                    'total_paid'],
+                financial['total_paid'],
               ),
             ],
             [
               'Final Payment Received',
               _currency(
-                financial[
-                    'final_payment'],
+                financial['final_payment'],
               ),
             ],
             [
@@ -1716,15 +1568,11 @@ class A4ReceiptViewer extends StatelessWidget {
             ],
           ],
         ),
-
         const SizedBox(height: 12),
-
         _sectionTitle(
           'COLLATERAL RELEASED AT CLOSURE',
         ),
-
         const SizedBox(height: 7),
-
         if (mobile)
           _buildItemCards(
             releasedItems,
@@ -1733,63 +1581,47 @@ class A4ReceiptViewer extends StatelessWidget {
           _buildItemTable(
             releasedItems,
           ),
-
         const SizedBox(height: 10),
-
         Row(
-          mainAxisAlignment:
-              MainAxisAlignment.spaceBetween,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Flexible(
               child: Text(
                 'Gold Released at Closure: ${_weight(gold['gold_released_at_closure'])}',
                 style: const TextStyle(
                   fontSize: 9.5,
-                  fontWeight:
-                      FontWeight.bold,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ),
-
             const SizedBox(width: 10),
-
             const Flexible(
               child: Text(
                 'Remaining Pledged Gold: 0.000g',
-                textAlign:
-                    TextAlign.right,
+                textAlign: TextAlign.right,
                 style: TextStyle(
                   fontSize: 9.5,
-                  fontWeight:
-                      FontWeight.bold,
-                  color:
-                      AppTheme.darkNavy,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.darkNavy,
                 ),
               ),
             ),
           ],
         ),
-
         const SizedBox(height: 12),
-
         Container(
           width: double.infinity,
-          padding:
-              const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: AppTheme.darkNavy,
-            borderRadius:
-                BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(6),
           ),
           child: const Text(
             'LOAN CLOSED | ALL GOLD COLLATERAL RELEASED IN FULL',
-            textAlign:
-                TextAlign.center,
+            textAlign: TextAlign.center,
             style: TextStyle(
-              color:
-                  AppTheme.goldPrimary,
-              fontWeight:
-                  FontWeight.bold,
+              color: AppTheme.goldPrimary,
+              fontWeight: FontWeight.bold,
               fontSize: 12,
             ),
           ),
@@ -1806,7 +1638,7 @@ class A4ReceiptViewer extends StatelessWidget {
     required bool mobile,
   }) {
     final collateral = _asList(
-      receiptData['collateral'],
+      widget.receiptData['collateral'],
     );
 
     if (collateral.isEmpty) {
@@ -1815,7 +1647,7 @@ class A4ReceiptViewer extends StatelessWidget {
           [
             'Amount',
             _currency(
-              receiptData['amount'],
+              widget.receiptData['amount'],
             ),
           ],
         ],
@@ -1823,15 +1655,12 @@ class A4ReceiptViewer extends StatelessWidget {
     }
 
     return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _sectionTitle(
           'GOLD ITEMS',
         ),
-
         const SizedBox(height: 7),
-
         if (mobile)
           _buildItemCards(
             collateral,
@@ -1855,12 +1684,10 @@ class A4ReceiptViewer extends StatelessWidget {
     return Text(
       title,
       maxLines: 2,
-      overflow:
-          TextOverflow.ellipsis,
+      overflow: TextOverflow.ellipsis,
       style: TextStyle(
         fontSize: 11.5,
-        fontWeight:
-            FontWeight.bold,
+        fontWeight: FontWeight.bold,
         color: color,
       ),
     );
@@ -1881,11 +1708,9 @@ class A4ReceiptViewer extends StatelessWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         border: Border.all(
-          color:
-              AppTheme.silverBorder,
+          color: AppTheme.silverBorder,
         ),
-        borderRadius:
-            BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Table(
         columnWidths: const {
@@ -1895,108 +1720,86 @@ class A4ReceiptViewer extends StatelessWidget {
           3: FlexColumnWidth(0.8),
           4: FlexColumnWidth(1.2),
         },
-        border:
-            const TableBorder.symmetric(
+        border: const TableBorder.symmetric(
           inside: BorderSide(
-            color:
-                AppTheme.silverBorder,
+            color: AppTheme.silverBorder,
           ),
         ),
         children: [
           const TableRow(
             decoration: BoxDecoration(
-              color:
-                  AppTheme.silverLight,
+              color: AppTheme.silverLight,
             ),
             children: [
               Padding(
-                padding:
-                    EdgeInsets.all(6),
+                padding: EdgeInsets.all(6),
                 child: Text(
                   'Photo',
                   style: TextStyle(
                     fontSize: 10,
-                    fontWeight:
-                        FontWeight.bold,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
               Padding(
-                padding:
-                    EdgeInsets.all(6),
+                padding: EdgeInsets.all(6),
                 child: Text(
                   'Item Name',
                   style: TextStyle(
                     fontSize: 10,
-                    fontWeight:
-                        FontWeight.bold,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
               Padding(
-                padding:
-                    EdgeInsets.all(6),
+                padding: EdgeInsets.all(6),
                 child: Text(
                   'Purity',
                   style: TextStyle(
                     fontSize: 10,
-                    fontWeight:
-                        FontWeight.bold,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
               Padding(
-                padding:
-                    EdgeInsets.all(6),
+                padding: EdgeInsets.all(6),
                 child: Text(
                   'Qty',
-                  textAlign:
-                      TextAlign.center,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 10,
-                    fontWeight:
-                        FontWeight.bold,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
               Padding(
-                padding:
-                    EdgeInsets.all(6),
+                padding: EdgeInsets.all(6),
                 child: Text(
                   'Weight (g)',
-                  textAlign:
-                      TextAlign.right,
+                  textAlign: TextAlign.right,
                   style: TextStyle(
                     fontSize: 10,
-                    fontWeight:
-                        FontWeight.bold,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
             ],
           ),
-
           ...items.map(
             (item) {
-              final imageUrl =
-                  _resolveImageUrl(
+              final imageUrl = _resolveImageUrl(
                 item,
               );
 
-              final itemName =
-                  item['item_name']
-                          ?.toString() ??
-                      item['itemName']
-                          ?.toString() ??
-                      item['name']
-                          ?.toString() ??
-                      '-';
+              final itemName = item['item_name']?.toString() ??
+                  item['itemName']?.toString() ??
+                  item['name']?.toString() ??
+                  '-';
 
               final purity = item['purity']?.toString() ?? '22K';
               final quantity = item['quantity']?.toString() ?? '1';
 
-              final weight =
-                  _weight(
+              final weight = _weight(
                 item['weight'] ??
                     item['pledged_weight'] ??
                     item['pledgedWeight'],
@@ -2005,76 +1808,59 @@ class A4ReceiptViewer extends StatelessWidget {
               return TableRow(
                 children: [
                   Padding(
-                    padding:
-                        const EdgeInsets.all(
+                    padding: const EdgeInsets.all(
                       4,
                     ),
                     child: _receiptImage(
-                      imageUrl:
-                          imageUrl,
+                      imageUrl: imageUrl,
                       width: 44,
                       height: 44,
                     ),
                   ),
-
                   Padding(
-                    padding:
-                        const EdgeInsets.all(
+                    padding: const EdgeInsets.all(
                       6,
                     ),
                     child: Text(
                       itemName,
                       maxLines: 2,
-                      overflow:
-                          TextOverflow.ellipsis,
-                      style:
-                          const TextStyle(
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
                         fontSize: 10,
                       ),
                     ),
                   ),
-
                   Padding(
-                    padding:
-                        const EdgeInsets.all(
+                    padding: const EdgeInsets.all(
                       6,
                     ),
                     child: Text(
                       purity,
-                      style:
-                          const TextStyle(
+                      style: const TextStyle(
                         fontSize: 10,
                       ),
                     ),
                   ),
-
                   Padding(
-                    padding:
-                        const EdgeInsets.all(
+                    padding: const EdgeInsets.all(
                       6,
                     ),
                     child: Text(
                       quantity,
-                      textAlign:
-                          TextAlign.center,
-                      style:
-                          const TextStyle(
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
                         fontSize: 10,
                       ),
                     ),
                   ),
-
                   Padding(
-                    padding:
-                        const EdgeInsets.all(
+                    padding: const EdgeInsets.all(
                       6,
                     ),
                     child: Text(
                       weight,
-                      textAlign:
-                          TextAlign.right,
-                      style:
-                          const TextStyle(
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(
                         fontSize: 10,
                       ),
                     ),
@@ -2102,22 +1888,16 @@ class A4ReceiptViewer extends StatelessWidget {
     return Column(
       children: items.map(
         (item) {
-          final imageUrl =
-              _resolveImageUrl(
+          final imageUrl = _resolveImageUrl(
             item,
           );
 
-          final itemName =
-              item['item_name']
-                      ?.toString() ??
-                  item['itemName']
-                      ?.toString() ??
-                  item['name']
-                      ?.toString() ??
-                  '-';
+          final itemName = item['item_name']?.toString() ??
+              item['itemName']?.toString() ??
+              item['name']?.toString() ??
+              '-';
 
-          final weight =
-              _weight(
+          final weight = _weight(
             item['weight'] ??
                 item['pledged_weight'] ??
                 item['pledgedWeight'],
@@ -2125,59 +1905,45 @@ class A4ReceiptViewer extends StatelessWidget {
 
           return Container(
             width: double.infinity,
-            margin:
-                const EdgeInsets.only(
+            margin: const EdgeInsets.only(
               bottom: 7,
             ),
-            padding:
-                const EdgeInsets.all(9),
+            padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
               color: Colors.white,
               border: Border.all(
-                color:
-                    AppTheme.silverBorder,
+                color: AppTheme.silverBorder,
               ),
-              borderRadius:
-                  BorderRadius.circular(5),
+              borderRadius: BorderRadius.circular(5),
             ),
             child: Row(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _receiptImage(
                   imageUrl: imageUrl,
                   width: 72,
                   height: 72,
                 ),
-
                 const SizedBox(
                   width: 10,
                 ),
-
                 Expanded(
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         itemName,
                         maxLines: 2,
-                        overflow:
-                            TextOverflow.ellipsis,
-                        style:
-                            const TextStyle(
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
                           fontSize: 12,
-                          fontWeight:
-                              FontWeight.bold,
-                          color:
-                              AppTheme.darkNavy,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.darkNavy,
                         ),
                       ),
-
                       const SizedBox(
                         height: 7,
                       ),
-
                       _mobileItemValue(
                         'Weight',
                         weight,
@@ -2196,24 +1962,19 @@ class A4ReceiptViewer extends StatelessWidget {
   Widget _emptyItems() {
     return Container(
       width: double.infinity,
-      padding:
-          const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color:
-            AppTheme.silverLight,
-        borderRadius:
-            BorderRadius.circular(5),
+        color: AppTheme.silverLight,
+        borderRadius: BorderRadius.circular(5),
         border: Border.all(
-          color:
-              AppTheme.silverBorder,
+          color: AppTheme.silverBorder,
         ),
       ),
       child: const Text(
         'No items',
         style: TextStyle(
           fontSize: 11,
-          color:
-              AppTheme.silverDark,
+          color: AppTheme.silverDark,
         ),
       ),
     );
@@ -2224,29 +1985,23 @@ class A4ReceiptViewer extends StatelessWidget {
     String value,
   ) {
     return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
           style: const TextStyle(
             fontSize: 9,
-            color:
-                AppTheme.silverDark,
+            color: AppTheme.silverDark,
           ),
         ),
-
         const SizedBox(height: 2),
-
         Text(
           value,
           maxLines: 2,
-          overflow:
-              TextOverflow.ellipsis,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             fontSize: 11,
-            fontWeight:
-                FontWeight.w600,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],
@@ -2262,70 +2017,50 @@ class A4ReceiptViewer extends StatelessWidget {
   ) {
     return Container(
       width: double.infinity,
-      padding:
-          const EdgeInsets.all(9),
+      padding: const EdgeInsets.all(9),
       decoration: BoxDecoration(
-        color:
-            AppTheme.silverLight,
-        borderRadius:
-            BorderRadius.circular(5),
+        color: AppTheme.silverLight,
+        borderRadius: BorderRadius.circular(5),
         border: Border.all(
-          color:
-              AppTheme.silverBorder,
+          color: AppTheme.silverBorder,
         ),
       ),
       child: Column(
         children: pairs.map(
           (pair) {
             return Padding(
-              padding:
-                  const EdgeInsets.symmetric(
+              padding: const EdgeInsets.symmetric(
                 vertical: 3,
               ),
               child: Row(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     flex: 5,
                     child: Text(
-                      pair.isNotEmpty
-                          ? pair[0]
-                          : '',
+                      pair.isNotEmpty ? pair[0] : '',
                       maxLines: 3,
-                      overflow:
-                          TextOverflow.ellipsis,
-                      style:
-                          const TextStyle(
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
                         fontSize: 10.5,
-                        color:
-                            AppTheme.darkNavy,
+                        color: AppTheme.darkNavy,
                       ),
                     ),
                   ),
-
                   const SizedBox(
                     width: 8,
                   ),
-
                   Expanded(
                     flex: 4,
                     child: Text(
-                      pair.length > 1
-                          ? pair[1]
-                          : '',
-                      textAlign:
-                          TextAlign.right,
+                      pair.length > 1 ? pair[1] : '',
+                      textAlign: TextAlign.right,
                       maxLines: 3,
-                      overflow:
-                          TextOverflow.ellipsis,
-                      style:
-                          const TextStyle(
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
                         fontSize: 11,
-                        fontWeight:
-                            FontWeight.bold,
-                        color:
-                            AppTheme.darkNavy,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.darkNavy,
                       ),
                     ),
                   ),
@@ -2345,42 +2080,27 @@ class A4ReceiptViewer extends StatelessWidget {
   Widget _buildSignatures({
     required bool mobile,
   }) {
-    final customer =
-        _signatureBlock(
+    final customer = _signatureBlock(
       'Customer Signature / Thumb',
     );
 
-    final cashier =
-        _signatureBlock(
+    final cashier = _signatureBlock(
       'Authorized Cashier',
     );
 
     final generatedDate =
-        receiptData[
-                    'generated_date']
-                ?.toString()
-                .trim()
-                .isNotEmpty ==
-            true
-        ? receiptData[
-                'generated_date']
-            .toString()
-        : AppConstants.formatDate(
-            DateTime.now()
-                .toIso8601String(),
-          );
+        widget.receiptData['generated_date']?.toString().trim().isNotEmpty ==
+                true
+            ? widget.receiptData['generated_date'].toString()
+            : AppConstants.formatDate(
+                DateTime.now().toIso8601String(),
+              );
 
     final generatedTime =
-        receiptData[
-                    'generated_time']
-                ?.toString()
-                .trim()
-                .isNotEmpty ==
-            true
-        ? receiptData[
-                'generated_time']
-            .toString()
-        : _currentTime();
+        widget.receiptData['generated_time']?.toString().trim().isNotEmpty ==
+                true
+            ? widget.receiptData['generated_time'].toString()
+            : _currentTime();
 
     return Column(
       children: [
@@ -2396,64 +2116,47 @@ class A4ReceiptViewer extends StatelessWidget {
           )
         else
           Row(
-            mainAxisAlignment:
-                MainAxisAlignment
-                    .spaceBetween,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               customer,
               cashier,
             ],
           ),
-
         const SizedBox(
           height: 14,
         ),
-
         const Divider(
-          color:
-              AppTheme.silverBorder,
+          color: AppTheme.silverBorder,
         ),
-
         const SizedBox(height: 6),
-
         Wrap(
-          alignment:
-              WrapAlignment.center,
+          alignment: WrapAlignment.center,
           spacing: 18,
           runSpacing: 4,
           children: [
             Text(
               'Generated Date: $generatedDate',
-              style:
-                  const TextStyle(
+              style: const TextStyle(
                 fontSize: 8,
-                color:
-                    AppTheme.silverDark,
+                color: AppTheme.silverDark,
               ),
             ),
-
             Text(
               'Generated Time: $generatedTime',
-              style:
-                  const TextStyle(
+              style: const TextStyle(
                 fontSize: 8,
-                color:
-                    AppTheme.silverDark,
+                color: AppTheme.silverDark,
               ),
             ),
           ],
         ),
-
         const SizedBox(height: 4),
-
         const Text(
           'Computer generated authoritative ERP receipt. Subject to terms & conditions.',
-          textAlign:
-              TextAlign.center,
+          textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 7.5,
-            color:
-                AppTheme.silverDark,
+            color: AppTheme.silverDark,
           ),
         ),
       ],
@@ -2472,26 +2175,20 @@ class A4ReceiptViewer extends StatelessWidget {
     String label,
   ) {
     return Column(
-      mainAxisSize:
-          MainAxisSize.min,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Container(
           width: 140,
           height: 1,
           color: Colors.black54,
         ),
-
         const SizedBox(height: 4),
-
         Text(
           label,
-          textAlign:
-              TextAlign.center,
-          style:
-              const TextStyle(
+          textAlign: TextAlign.center,
+          style: const TextStyle(
             fontSize: 9.5,
-            color:
-                AppTheme.silverDark,
+            color: AppTheme.silverDark,
           ),
         ),
       ],

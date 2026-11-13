@@ -408,8 +408,6 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
             widget.onSuccess!();
           } else if (widget.onBack != null) {
             widget.onBack!();
-          } else if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop(true);
           }
         },
         nextLabel: 'Create Loan',
@@ -420,8 +418,6 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
             widget.onSuccess!();
           } else if (widget.onBack != null) {
             widget.onBack!();
-          } else if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop(true);
           }
         },
       );
@@ -468,8 +464,6 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
             widget.onSuccess!();
           } else if (widget.onBack != null) {
             widget.onBack!();
-          } else if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop(true);
           }
         },
         nextLabel: 'Create Loan',
@@ -480,8 +474,6 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
             widget.onSuccess!();
           } else if (widget.onBack != null) {
             widget.onBack!();
-          } else if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop(true);
           }
         },
       );

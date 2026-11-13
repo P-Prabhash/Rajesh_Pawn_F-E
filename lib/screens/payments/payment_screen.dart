@@ -20,6 +20,7 @@ class PaymentScreen extends StatefulWidget {
   final Map<String, dynamic>? initialLoanData;
   final VoidCallback? onBack;
   final VoidCallback? onSuccess;
+  final Function(int targetTab, {Map<String, dynamic>? initialParams})? onNavigate;
 
   const PaymentScreen({
     super.key,
@@ -28,6 +29,7 @@ class PaymentScreen extends StatefulWidget {
     this.initialLoanData,
     this.onBack,
     this.onSuccess,
+    this.onNavigate,
   });
 
   @override
@@ -36,6 +38,7 @@ class PaymentScreen extends StatefulWidget {
 
 class _PaymentScreenState extends State<PaymentScreen> {
   final _formKey = GlobalKey<FormState>();
+  Map<String, dynamic>? _activeReceiptData;
   int? _selectedLoanId;
   final _paymentAmountCtrl = TextEditingController();
   final _manualInterestCtrl = TextEditingController(text: '0.00');
@@ -243,22 +246,24 @@ class _PaymentScreenState extends State<PaymentScreen> {
             widget.onSuccess!();
           } else if (widget.onBack != null) {
             widget.onBack!();
-          } else if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop(true);
           }
         },
         printLabel: 'Print Receipt',
         onPrint: () {
-          Navigator.of(context).pop(true);
-          if (receipt != null) {
-            showDialog(
-              context: context,
-              builder: (_) => A4ReceiptViewer(
-                receiptData: receipt is Map<String, dynamic>
-                    ? receipt
-                    : Map<String, dynamic>.from(receipt as Map),
-              ),
-            );
+          final receiptData = receipt is Map<String, dynamic>
+              ? receipt
+              : (receipt is Map ? Map<String, dynamic>.from(receipt) : null);
+
+          if (receiptData != null) {
+            if (widget.onNavigate != null) {
+              widget.onNavigate!(6, initialParams: {'receiptData': receiptData});
+            } else {
+              setState(() {
+                _activeReceiptData = receiptData;
+              });
+            }
+          } else if (widget.onSuccess != null) {
+            widget.onSuccess!();
           }
         },
       );
@@ -278,6 +283,23 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_activeReceiptData != null) {
+      return A4ReceiptViewer(
+        receiptData: _activeReceiptData!,
+        onClose: () {
+          if (widget.onSuccess != null) {
+            widget.onSuccess!();
+          } else if (widget.onBack != null) {
+            widget.onBack!();
+          } else {
+            setState(() {
+              _activeReceiptData = null;
+            });
+          }
+        },
+      );
+    }
+
     final mediaQuery = MediaQuery.of(context);
     final width = mediaQuery.size.width;
 

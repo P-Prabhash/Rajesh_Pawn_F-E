@@ -15,7 +15,6 @@ import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/common_page_header.dart';
 import '../../widgets/gold_badge.dart';
-import '../../widgets/responsive_layout.dart';
 import '../payments/payment_screen.dart';
 import '../releases/partial_release_screen.dart';
 import 'close_loan_screen.dart';
@@ -39,6 +38,7 @@ class LoanDetailsScreen extends StatefulWidget {
 
 class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
   String? _activeActionView;
+  Map<String, dynamic>? _activeReceiptData;
 
   @override
   void initState() {
@@ -139,10 +139,9 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
       }
 
       if (mounted) {
-        showResponsiveDialog(
-          context: context,
-          child: A4ReceiptViewer(receiptData: receiptMap),
-        );
+        setState(() {
+          _activeReceiptData = receiptMap;
+        });
       }
     } catch (e) {
       if (!mounted) return;
@@ -161,10 +160,22 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
     final releases = provider.loanReleases;
     final transactions = provider.loanTransactions;
 
+    if (_activeReceiptData != null) {
+      return A4ReceiptViewer(
+        receiptData: _activeReceiptData!,
+        onClose: () {
+          setState(() {
+            _activeReceiptData = null;
+          });
+        },
+      );
+    }
+
     if (_activeActionView == 'payment') {
       return PaymentScreen(
         preselectedLoanId: widget.loanId,
         initialLoan: loan,
+        onNavigate: widget.onNavigate,
         onBack: () => setState(() => _activeActionView = null),
         onSuccess: () {
           provider.fetchLoanDetails(widget.loanId);
@@ -176,6 +187,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
     if (_activeActionView == 'release') {
       return PartialReleaseScreen(
         preselectedLoanId: widget.loanId,
+        onNavigate: widget.onNavigate,
         onBack: () => setState(() => _activeActionView = null),
         onSuccess: () {
           provider.fetchLoanDetails(widget.loanId);
@@ -187,6 +199,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
     if (_activeActionView == 'close') {
       return CloseLoanScreen(
         loanId: widget.loanId,
+        onNavigate: widget.onNavigate,
         onBack: () => setState(() => _activeActionView = null),
         onSuccess: () {
           provider.fetchLoanDetails(widget.loanId);
@@ -198,6 +211,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
     if (_activeActionView == 'additional' && loan != null) {
       return CreateAdditionalLoanScreen(
         preselectedCustomerId: loan.customerId,
+        onNavigate: widget.onNavigate,
         onBack: () => setState(() => _activeActionView = null),
         onSuccess: () {
           provider.fetchLoanDetails(widget.loanId);

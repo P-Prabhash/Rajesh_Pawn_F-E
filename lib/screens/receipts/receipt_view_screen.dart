@@ -10,7 +10,12 @@ import '../../widgets/app_notification.dart';
 import '../../widgets/common_page_header.dart';
 
 class ReceiptViewScreen extends StatefulWidget {
-  const ReceiptViewScreen({super.key});
+  final Map<String, dynamic>? initialParams;
+
+  const ReceiptViewScreen({
+    super.key,
+    this.initialParams,
+  });
 
   @override
   State<ReceiptViewScreen> createState() => _ReceiptViewScreenState();
@@ -28,6 +33,33 @@ class _ReceiptViewScreenState extends State<ReceiptViewScreen> {
   void initState() {
     super.initState();
     _fetchLoans();
+    _checkInitialParams();
+  }
+
+  @override
+  void didUpdateWidget(ReceiptViewScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialParams != oldWidget.initialParams) {
+      _checkInitialParams();
+    }
+  }
+
+  void _checkInitialParams() {
+    if (widget.initialParams == null) return;
+
+    final data = widget.initialParams!['receiptData'];
+    if (data is Map<String, dynamic>) {
+      setState(() {
+        _loadedReceiptData = data;
+      });
+      return;
+    }
+
+    final receiptNo = widget.initialParams!['receiptNo']?.toString();
+    if (receiptNo != null && receiptNo.isNotEmpty) {
+      _receiptNoCtrl.text = receiptNo;
+      _searchByReceiptNo();
+    }
   }
 
   @override
@@ -144,12 +176,20 @@ class _ReceiptViewScreenState extends State<ReceiptViewScreen> {
               },
             ),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1000),
-                    child: A4ReceiptViewer(receiptData: _loadedReceiptData!),
+                    child: A4ReceiptViewer(
+                      receiptData: _loadedReceiptData!,
+                      isDialog: false,
+                      onClose: () {
+                        setState(() {
+                          _loadedReceiptData = null;
+                        });
+                      },
+                    ),
                   ),
                 ),
               ),

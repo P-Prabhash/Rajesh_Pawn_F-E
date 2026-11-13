@@ -244,6 +244,7 @@ class _MainScreenState extends State<MainScreen> {
   Map<String, dynamic>? _paymentInitialParams;
   Map<String, dynamic>? _goldInitialParams;
   Map<String, dynamic>? _releaseInitialParams;
+  Map<String, dynamic>? _receiptInitialParams;
 
   // ==========================================================================
   // PAGE TITLES
@@ -321,6 +322,7 @@ class _MainScreenState extends State<MainScreen> {
       _paymentInitialParams = (targetTab == 3) ? initialParams : null;
       _goldInitialParams = (targetTab == 4) ? initialParams : null;
       _releaseInitialParams = (targetTab == 5) ? initialParams : null;
+      _receiptInitialParams = (targetTab == 6) ? initialParams : null;
     });
   }
 
@@ -376,7 +378,9 @@ class _MainScreenState extends State<MainScreen> {
           initialParams: _releaseInitialParams,
         );
       case 6:
-        return const ReceiptViewScreen();
+        return ReceiptViewScreen(
+          initialParams: _receiptInitialParams,
+        );
       case 7:
         return ReportsScreen(onNavigate: _handleNavigation);
       case 8:

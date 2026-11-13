@@ -14,18 +14,19 @@ import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/gold_badge.dart';
 import '../../widgets/success_dialog.dart';
-import '../payments/payment_screen.dart';
 
 class CreateAdditionalLoanScreen extends StatefulWidget {
   final int? preselectedCustomerId;
   final VoidCallback? onBack;
   final VoidCallback? onSuccess;
+  final Function(int targetTab, {Map<String, dynamic>? initialParams})? onNavigate;
 
   const CreateAdditionalLoanScreen({
     super.key,
     this.preselectedCustomerId,
     this.onBack,
     this.onSuccess,
+    this.onNavigate,
   });
 
   @override
@@ -36,6 +37,7 @@ class CreateAdditionalLoanScreen extends StatefulWidget {
 class _CreateAdditionalLoanScreenState
     extends State<CreateAdditionalLoanScreen> {
   final _formKey = GlobalKey<FormState>();
+  Map<String, dynamic>? _activeReceiptData;
 
   // ============================================================
   // ADDITIONAL LOAN TYPES
@@ -474,35 +476,43 @@ class _CreateAdditionalLoanScreenState
               widget.onSuccess!();
             } else if (widget.onBack != null) {
               widget.onBack!();
-            } else if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop(true);
             }
           },
           nextLabel: 'Process Payment',
           onNext: () {
-            Navigator.of(context).pop(true);
-            showDialog(
-              context: context,
-              builder: (_) => PaymentScreen(
-                preselectedLoanId: loanId is int ? loanId : int.tryParse(loanId?.toString() ?? ''),
-                initialLoanData: loanData is Map<String, dynamic>
-                    ? loanData
-                    : (loanData is Map ? Map<String, dynamic>.from(loanData) : null),
-              ),
-            );
+            final targetLoanId = loanId is int ? loanId : int.tryParse(loanId?.toString() ?? '');
+            final targetLoanData = loanData is Map<String, dynamic>
+                ? loanData
+                : (loanData is Map ? Map<String, dynamic>.from(loanData) : null);
+
+            if (widget.onNavigate != null) {
+              widget.onNavigate!(3, initialParams: {
+                'action': 'new_payment',
+                'preselectedLoanId': targetLoanId,
+                'initialLoanData': targetLoanData,
+              });
+            } else if (widget.onSuccess != null) {
+              widget.onSuccess!();
+            } else if (widget.onBack != null) {
+              widget.onBack!();
+            }
           },
           printLabel: 'Print Receipt',
           onPrint: () {
-            Navigator.of(context).pop(true);
-            if (receipt != null) {
-              showDialog(
-                context: context,
-                builder: (_) => A4ReceiptViewer(
-                  receiptData: receipt is Map<String, dynamic>
-                      ? receipt
-                      : Map<String, dynamic>.from(receipt as Map),
-                ),
-              );
+            final receiptData = receipt is Map<String, dynamic>
+                ? receipt
+                : (receipt is Map ? Map<String, dynamic>.from(receipt) : null);
+
+            if (receiptData != null) {
+              if (widget.onNavigate != null) {
+                widget.onNavigate!(6, initialParams: {'receiptData': receiptData});
+              } else {
+                setState(() {
+                  _activeReceiptData = receiptData;
+                });
+              }
+            } else if (widget.onSuccess != null) {
+              widget.onSuccess!();
             }
           },
         );
@@ -961,6 +971,23 @@ class _CreateAdditionalLoanScreenState
   Widget build(
     BuildContext context,
   ) {
+    if (_activeReceiptData != null) {
+      return A4ReceiptViewer(
+        receiptData: _activeReceiptData!,
+        onClose: () {
+          if (widget.onSuccess != null) {
+            widget.onSuccess!();
+          } else if (widget.onBack != null) {
+            widget.onBack!();
+          } else {
+            setState(() {
+              _activeReceiptData = null;
+            });
+          }
+        },
+      );
+    }
+
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 600;
 

@@ -80,8 +80,6 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
             widget.onSuccess!();
           } else if (widget.onBack != null) {
             widget.onBack!();
-          } else if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop(true);
           }
         },
         nextLabel: 'Next',
@@ -92,8 +90,6 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
             widget.onSuccess!();
           } else if (widget.onBack != null) {
             widget.onBack!();
-          } else if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop(true);
           }
         },
       );

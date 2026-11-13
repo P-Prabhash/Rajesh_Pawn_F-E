@@ -50,6 +50,7 @@ class _LoanListScreenState
   int? _activeCloseLoanId;
   Loan? _activePaymentLoan;
   int? _activeReleaseLoanId;
+  Map<String, dynamic>? _activeReceiptData;
 
   // ============================================================
   // INIT
@@ -286,18 +287,9 @@ class _LoanListScreenState
 
       if (!mounted) return;
 
-      showDialog(
-        context: context,
-        builder: (_) {
-          return Dialog(
-            insetPadding:
-                const EdgeInsets.all(10),
-            child: A4ReceiptViewer(
-              receiptData: receipt.rawData,
-            ),
-          );
-        },
-      );
+      setState(() {
+        _activeReceiptData = receipt.rawData;
+      });
     } catch (e) {
       if (!mounted) return;
 
@@ -362,8 +354,20 @@ class _LoanListScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (_activeReceiptData != null) {
+      return A4ReceiptViewer(
+        receiptData: _activeReceiptData!,
+        onClose: () {
+          setState(() {
+            _activeReceiptData = null;
+          });
+        },
+      );
+    }
+
     if (_activeView == 'new_loan') {
       return CreateNewLoanScreen(
+        onNavigate: widget.onNavigate,
         onBack: () => setState(() => _activeView = null),
         onSuccess: () {
           context.read<LoanProvider>().fetchLoans();
@@ -374,6 +378,7 @@ class _LoanListScreenState
 
     if (_activeView == 'additional_loan') {
       return CreateAdditionalLoanScreen(
+        onNavigate: widget.onNavigate,
         onBack: () => setState(() => _activeView = null),
         onSuccess: () {
           context.read<LoanProvider>().fetchLoans();
@@ -384,6 +389,7 @@ class _LoanListScreenState
 
     if (_activeView == 'existing_loan') {
       return CreateExistingLoanScreen(
+        onNavigate: widget.onNavigate,
         onBack: () => setState(() => _activeView = null),
         onSuccess: () {
           context.read<LoanProvider>().fetchLoans();
@@ -395,6 +401,7 @@ class _LoanListScreenState
     if (_activeView == 'close_loan' && _activeCloseLoanId != null) {
       return CloseLoanScreen(
         loanId: _activeCloseLoanId!,
+        onNavigate: widget.onNavigate,
         onBack: () => setState(() => _activeView = null),
         onSuccess: () {
           context.read<LoanProvider>().fetchLoans();
@@ -407,6 +414,7 @@ class _LoanListScreenState
       return PaymentScreen(
         preselectedLoanId: _activePaymentLoan?.id,
         initialLoan: _activePaymentLoan,
+        onNavigate: widget.onNavigate,
         onBack: () => setState(() => _activeView = null),
         onSuccess: () {
           context.read<LoanProvider>().fetchLoans();

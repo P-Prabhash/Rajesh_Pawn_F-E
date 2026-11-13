@@ -15,12 +15,14 @@ class PartialReleaseScreen extends StatefulWidget {
   final int? preselectedLoanId;
   final VoidCallback? onBack;
   final VoidCallback? onSuccess;
+  final Function(int targetTab, {Map<String, dynamic>? initialParams})? onNavigate;
 
   const PartialReleaseScreen({
     super.key,
     this.preselectedLoanId,
     this.onBack,
     this.onSuccess,
+    this.onNavigate,
   });
 
   @override
@@ -31,6 +33,7 @@ class PartialReleaseScreen extends StatefulWidget {
 class _PartialReleaseScreenState
     extends State<PartialReleaseScreen> {
   final _formKey = GlobalKey<FormState>();
+  Map<String, dynamic>? _activeReceiptData;
 
   int? _selectedLoanId;
 
@@ -320,20 +323,28 @@ class _PartialReleaseScreenState
           title: 'Partial Release Successful',
           message: 'Partial release transaction has been processed successfully.',
           onOk: () {
-            Navigator.of(context).pop(true);
+            if (widget.onSuccess != null) {
+              widget.onSuccess!();
+            } else if (widget.onBack != null) {
+              widget.onBack!();
+            }
           },
           printLabel: 'Print Receipt',
           onPrint: () {
-            Navigator.of(context).pop(true);
-            if (receipt != null) {
-              showDialog(
-                context: context,
-                builder: (_) => A4ReceiptViewer(
-                  receiptData: receipt is Map<String, dynamic>
-                      ? receipt
-                      : Map<String, dynamic>.from(receipt as Map),
-                ),
-              );
+            final receiptData = receipt is Map<String, dynamic>
+                ? receipt
+                : (receipt is Map ? Map<String, dynamic>.from(receipt) : null);
+
+            if (receiptData != null) {
+              if (widget.onNavigate != null) {
+                widget.onNavigate!(6, initialParams: {'receiptData': receiptData});
+              } else {
+                setState(() {
+                  _activeReceiptData = receiptData;
+                });
+              }
+            } else if (widget.onSuccess != null) {
+              widget.onSuccess!();
             }
           },
         );
@@ -784,6 +795,23 @@ class _PartialReleaseScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (_activeReceiptData != null) {
+      return A4ReceiptViewer(
+        receiptData: _activeReceiptData!,
+        onClose: () {
+          if (widget.onSuccess != null) {
+            widget.onSuccess!();
+          } else if (widget.onBack != null) {
+            widget.onBack!();
+          } else {
+            setState(() {
+              _activeReceiptData = null;
+            });
+          }
+        },
+      );
+    }
+
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 600;
 
