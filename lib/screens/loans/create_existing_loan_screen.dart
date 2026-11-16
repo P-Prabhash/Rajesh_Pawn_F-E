@@ -13,10 +13,16 @@ import '../../providers/customer_provider.dart';
 import '../../providers/loan_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
+import '../../widgets/module_header.dart';
 import '../../widgets/success_dialog.dart';
 
 class CreateExistingLoanScreen extends StatefulWidget {
-  const CreateExistingLoanScreen({super.key});
+  final VoidCallback? onBack;
+
+  const CreateExistingLoanScreen({
+    super.key,
+    this.onBack,
+  });
 
   @override
   State<CreateExistingLoanScreen> createState() =>
@@ -1549,65 +1555,60 @@ class _CreateExistingLoanScreenState
     final bool isMobile = width < 600;
     final bool isTablet = width >= 600 && width < 1200;
 
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundLight,
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: AppTheme.darkNavy,
-        foregroundColor: Colors.white,
-        title: Text(
-          'Existing Pawn Loan',
-          style: TextStyle(
-            fontSize: isMobile ? 15 : 18,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ),
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: isMobile
-                  ? 10
-                  : isTablet
-                      ? 18
-                      : 28,
-              vertical: isMobile
-                  ? 10
-                  : isTablet
-                      ? 18
-                      : 24,
+    return Material(
+      color: Colors.transparent,
+      child: Center(
+        child: SingleChildScrollView(
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 1100),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppTheme.silverBorder),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: 1500,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _header(isMobile),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ModuleHeader(
+                    title: 'Record Existing Pawn Loan',
+                    subtitle: 'Import existing legacy pawn loan into the ERP system',
+                    icon: Icons.history,
+                    onBack: _saving ? null : (widget.onBack ?? () => Navigator.of(context).pop()),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.all(isMobile ? 14 : 24),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (isMobile)
+                            _buildMobileLayout()
+                          else if (isTablet)
+                            _buildTabletLayout()
+                          else
+                            _buildDesktopLayout(),
 
-                    SizedBox(
-                      height: isMobile ? 10 : 14,
+                          SizedBox(
+                            height: isMobile ? 14 : 18,
+                          ),
+
+                          _buttons(isMobile),
+                        ],
+                      ),
                     ),
-
-                    if (isMobile)
-                      _buildMobileLayout()
-                    else if (isTablet)
-                      _buildTabletLayout()
-                    else
-                      _buildDesktopLayout(),
-
-                    SizedBox(
-                      height: isMobile ? 14 : 18,
-                    ),
-
-                    _buttons(isMobile),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

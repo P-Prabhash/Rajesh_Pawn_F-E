@@ -13,6 +13,7 @@ import '../../models/payment.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../widgets/app_logo.dart';
+import '../../widgets/app_notification.dart';
 
 class DashboardScreen extends StatefulWidget {
   final Function(
@@ -33,7 +34,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   static const double mobileBreakpoint = 600;
   static const double tabletBreakpoint = 1200;
 
-  String _selectedFilter = 'This Month';
+  DateTime? _fromDate;
+  DateTime? _toDate;
+  String _filterType = 'This Month';
 
   bool isMobile(double width) {
     return width < mobileBreakpoint;
@@ -51,10 +54,145 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
 
+    // Default Filter: This Month
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    _fromDate = DateTime(now.year, now.month, 1);
+    _toDate = today;
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<DashboardProvider>().fetchSummary();
+      _triggerFetchSummary();
     });
+  }
+
+  void _onFilterTypeChanged(String type) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    setState(() {
+      _filterType = type;
+      switch (type) {
+        case 'All':
+          _fromDate = null;
+          _toDate = null;
+          break;
+        case 'Today':
+          _fromDate = today;
+          _toDate = today;
+          break;
+        case 'Yesterday':
+          final y = today.subtract(const Duration(days: 1));
+          _fromDate = y;
+          _toDate = y;
+          break;
+        case 'This Week':
+          _fromDate = today.subtract(Duration(days: today.weekday - 1));
+          _toDate = today;
+          break;
+        case 'This Month':
+          _fromDate = DateTime(now.year, now.month, 1);
+          _toDate = today;
+          break;
+        case 'This Year':
+          _fromDate = DateTime(now.year, 1, 1);
+          _toDate = today;
+          break;
+        case 'Custom':
+          // Keep current dates
+          break;
+      }
+    });
+
+    _triggerFetchSummary();
+  }
+
+  Future<void> _selectFromDate(BuildContext context) async {
+    final initial = _fromDate ?? DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+      builder: (ctx, child) {
+        return Theme(
+          data: Theme.of(ctx).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: AppTheme.darkNavy,
+              onPrimary: Colors.white,
+              surface: Colors.white,
+              onSurface: AppTheme.darkNavy,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null) {
+      setState(() {
+        _fromDate = picked;
+        if (_toDate != null && _toDate!.isBefore(picked)) {
+          _toDate = picked;
+        }
+        _filterType = 'Custom';
+      });
+      _triggerFetchSummary();
+    }
+  }
+
+  Future<void> _selectToDate(BuildContext context) async {
+    final initial = _toDate ?? DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+      builder: (ctx, child) {
+        return Theme(
+          data: Theme.of(ctx).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: AppTheme.darkNavy,
+              onPrimary: Colors.white,
+              surface: Colors.white,
+              onSurface: AppTheme.darkNavy,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null) {
+      if (_fromDate != null && picked.isBefore(_fromDate!)) {
+        if (context.mounted) {
+          AppNotification.warning(context, 'To Date cannot be earlier than From Date');
+        }
+        setState(() {
+          _fromDate = picked;
+          _toDate = picked;
+          _filterType = 'Custom';
+        });
+      } else {
+        setState(() {
+          _toDate = picked;
+          _filterType = 'Custom';
+        });
+      }
+      _triggerFetchSummary();
+    }
+  }
+
+  void _triggerFetchSummary() {
+    final fromStr = _fromDate != null ? DateFormat('yyyy-MM-dd').format(_fromDate!) : null;
+    final toStr = _toDate != null ? DateFormat('yyyy-MM-dd').format(_toDate!) : null;
+    final periodCode = _filterType.toLowerCase().replaceAll(' ', '_');
+
+    context.read<DashboardProvider>().fetchSummary(
+      fromDate: fromStr,
+      toDate: toStr,
+      period: periodCode,
+    );
   }
 
   @override
@@ -71,7 +209,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       backgroundColor: AppTheme.backgroundLight,
       body: RefreshIndicator(
         color: AppTheme.goldPrimary,
-        onRefresh: () => dashboard.fetchSummary(),
+        onRefresh: () async => _triggerFetchSummary(),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.all(mobile ? 10 : (tablet ? 14 : 20)),
@@ -81,6 +219,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildPremiumHeader(mobile),
+                    if (dashboard.isLoading)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 6),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.all(Radius.circular(4)),
+                          child: LinearProgressIndicator(
+                            color: AppTheme.goldPrimary,
+                            backgroundColor: Colors.white24,
+                            minHeight: 4,
+                          ),
+                        ),
+                      ),
                     const SizedBox(height: 20),
                     _buildSectionTitle("BUSINESS OVERVIEW"),
                     const SizedBox(height: 10),
@@ -145,7 +295,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
-              onPressed: () => dashboard.fetchSummary(),
+              onPressed: () => _triggerFetchSummary(),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.goldPrimary,
                 foregroundColor: AppTheme.darkNavy,
@@ -211,14 +361,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFF1E0A2A),
-            Color(0xFF0C101B),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: const Color(0xFF0C101B),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: AppTheme.goldPrimary.withValues(alpha: 0.5),
@@ -438,7 +581,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
-              value: _selectedFilter,
+              value: _filterType,
               isDense: true,
               icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: AppTheme.darkNavy),
               style: const TextStyle(
@@ -447,13 +590,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 color: AppTheme.darkNavy,
               ),
               items: const [
-                DropdownMenuItem(value: 'This Month', child: Text('This Month')),
+                DropdownMenuItem(value: 'All', child: Text('All')),
                 DropdownMenuItem(value: 'Today', child: Text('Today')),
-                DropdownMenuItem(value: 'All Time', child: Text('All Time')),
+                DropdownMenuItem(value: 'Yesterday', child: Text('Yesterday')),
+                DropdownMenuItem(value: 'This Week', child: Text('This Week')),
+                DropdownMenuItem(value: 'This Month', child: Text('This Month')),
+                DropdownMenuItem(value: 'This Year', child: Text('This Year')),
+                DropdownMenuItem(value: 'Custom', child: Text('Custom')),
               ],
               onChanged: (val) {
                 if (val != null) {
-                  setState(() => _selectedFilter = val);
+                  _onFilterTypeChanged(val);
                 }
               },
             ),
@@ -477,57 +624,65 @@ class _DashboardScreenState extends State<DashboardScreen> {
       childAspectRatio: 1.25,
       children: [
         _DashboardCard(
-          title: "Customers",
+          title: "CUSTOMERS",
           value: summary.totalCustomers.toString(),
           subtitle: "Registered",
           icon: Icons.people_alt_rounded,
           iconColor: const Color(0xFF2563EB),
-          borderColor: const Color(0xFF3B82F6),
+          borderColor: const Color(0xFF93C5FD),
+          subtitleColor: const Color(0xFF3B82F6),
           onTap: () => widget.onNavigate(1),
         ),
         _DashboardCard(
-          title: "Gold Items",
+          title: "GOLD ITEMS",
           value: summary.totalGoldItems.toString(),
           subtitle: AppConstants.formatWeight(summary.totalGoldWeight),
           icon: Icons.diamond_outlined,
-          iconColor: AppTheme.goldDark,
-          borderColor: AppTheme.goldPrimary,
+          iconColor: const Color(0xFFD97706),
+          borderColor: const Color(0xFFFBBF24),
+          backgroundColor: const Color(0xFFFFFDF5),
+          subtitleColor: const Color(0xFFD97706),
+          hasFullBorder: true,
           onTap: () => widget.onNavigate(4),
         ),
         _DashboardCard(
-          title: "Total Loan",
+          title: "TOTAL LOAN",
           value: AppConstants.formatCurrency(summary.totalGivenLoan),
           subtitle: "Principal",
           icon: Icons.account_balance_wallet_outlined,
           iconColor: const Color(0xFF059669),
-          borderColor: const Color(0xFF10B981),
+          borderColor: const Color(0xFFA7F3D0),
+          subtitleColor: const Color(0xFF059669),
           onTap: () => widget.onNavigate(2),
         ),
         _DashboardCard(
-          title: "Outstanding",
+          title: "OUTSTANDING",
           value: AppConstants.formatCurrency(summary.totalOutstanding),
           subtitle: "Active Balance",
           icon: Icons.warning_amber_rounded,
           iconColor: const Color(0xFFDC2626),
-          borderColor: const Color(0xFFEF4444),
+          borderColor: const Color(0xFFFECACA),
+          subtitleColor: const Color(0xFFDC2626),
           onTap: () => widget.onNavigate(2),
         ),
         _DashboardCard(
-          title: "Collection",
+          title: "COLLECTION",
           value: AppConstants.formatCurrency(summary.totalCollection),
           subtitle: "Received",
           icon: Icons.payments_outlined,
-          iconColor: const Color(0xFF4F46E5),
-          borderColor: const Color(0xFF6366F1),
+          iconColor: const Color(0xFF7C3AED),
+          borderColor: const Color(0xFFDDD6FE),
+          subtitleColor: const Color(0xFF7C3AED),
           onTap: () => widget.onNavigate(3),
         ),
         _DashboardCard(
-          title: "Partial",
+          title: "PARTIAL",
           value: AppConstants.formatCurrency(summary.totalPartial),
           subtitle: "${summary.totalPartialCount} Payments",
           icon: Icons.pie_chart_outline_rounded,
           iconColor: const Color(0xFF0891B2),
-          borderColor: const Color(0xFF06B6D4),
+          borderColor: const Color(0xFFA5F3FC),
+          subtitleColor: const Color(0xFF0891B2),
           onTap: () => widget.onNavigate(3),
         ),
       ],
@@ -633,15 +788,76 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // ============================================================
 
   Widget _buildPremiumHeader(bool mobile) {
+    if (mobile) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0C101B),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: AppTheme.goldPrimary,
+            width: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.25),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const AppLogo(size: 44),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "JAIN JEWELERS",
+                        style: GoogleFonts.cinzel(
+                          color: AppTheme.goldPrimary,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        "Gold & Silver Pawn Loan Management System",
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const Divider(color: Colors.white24, height: 1),
+            const SizedBox(height: 12),
+            _buildDateFilterControls(isMobile: true),
+          ],
+        ),
+      );
+    }
+
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(mobile ? 14 : 20),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
-        gradient: AppTheme.darkNavyGradient,
-        borderRadius: BorderRadius.circular(18),
+        color: const Color(0xFF0C101B),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppTheme.goldPrimary.withValues(alpha: 0.5),
-          width: 1.2,
+          color: AppTheme.goldPrimary,
+          width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
@@ -652,56 +868,258 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ],
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            alignment: Alignment.center,
-            child: const AppLogo(size: 52),
-          ),
-          const SizedBox(width: 14),
+          // LEFT BRANDING SECTION
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Text(
-                  "JAIN JEWELERS",
-                  style: GoogleFonts.cinzel(
-                    color: AppTheme.goldPrimary,
-                    fontSize: mobile ? 18 : 22,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  "Gold & Silver Pawn Loan Management System",
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: mobile ? 11 : 13,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: Colors.green.shade700,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Text(
-                    "● Database Connected",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                    ),
+                const AppLogo(size: 50),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        "JAIN JEWELERS",
+                        style: GoogleFonts.cinzel(
+                          color: AppTheme.goldPrimary,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      const Text(
+                        "Gold & Silver Pawn Loan Management System",
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
+
+          // VERTICAL GOLD SEPARATOR
+          Container(
+            width: 1.2,
+            height: 48,
+            margin: const EdgeInsets.symmetric(horizontal: 20),
+            color: AppTheme.goldPrimary,
+          ),
+
+          // RIGHT DATE FILTERS SECTION
+          _buildDateFilterControls(isMobile: false),
         ],
       ),
+    );
+  }
+
+  // ============================================================
+  // DATE FILTER CONTROLS
+  // ============================================================
+
+  Widget _buildDateFilterControls({required bool isMobile}) {
+    final fromDateText = _fromDate != null
+        ? DateFormat('dd MMM yyyy').format(_fromDate!)
+        : 'All';
+
+    final toDateText = _toDate != null
+        ? DateFormat('dd MMM yyyy').format(_toDate!)
+        : 'All';
+
+    Widget buildFromControl() {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'From Date',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 5),
+          InkWell(
+            onTap: () => _selectFromDate(context),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              height: 38,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.calendar_today_outlined,
+                    size: 15,
+                    color: AppTheme.darkNavy,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    fromDateText,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.darkNavy,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    Widget buildToControl() {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'To Date',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 5),
+          InkWell(
+            onTap: () => _selectToDate(context),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              height: 38,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.calendar_today_outlined,
+                    size: 15,
+                    color: AppTheme.darkNavy,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    toDateText,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.darkNavy,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    Widget buildTypeControl() {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'Type',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Container(
+            height: 38,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0C101B),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: Colors.white,
+                width: 1.2,
+              ),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: _filterType,
+                isDense: true,
+                dropdownColor: const Color(0xFF0C101B),
+                icon: const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 18,
+                  color: Colors.white,
+                ),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'All', child: Text('All', style: TextStyle(color: Colors.white))),
+                  DropdownMenuItem(value: 'Today', child: Text('Today', style: TextStyle(color: Colors.white))),
+                  DropdownMenuItem(value: 'Yesterday', child: Text('Yesterday', style: TextStyle(color: Colors.white))),
+                  DropdownMenuItem(value: 'This Week', child: Text('This Week', style: TextStyle(color: Colors.white))),
+                  DropdownMenuItem(value: 'This Month', child: Text('This Month', style: TextStyle(color: Colors.white))),
+                  DropdownMenuItem(value: 'This Year', child: Text('This Year', style: TextStyle(color: Colors.white))),
+                  DropdownMenuItem(value: 'Custom', child: Text('Custom', style: TextStyle(color: Colors.white))),
+                ],
+                onChanged: (val) {
+                  if (val != null) {
+                    _onFilterTypeChanged(val);
+                  }
+                },
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (isMobile) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: buildFromControl()),
+              const SizedBox(width: 10),
+              Expanded(child: buildToControl()),
+            ],
+          ),
+          const SizedBox(height: 10),
+          buildTypeControl(),
+        ],
+      );
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        buildFromControl(),
+        const SizedBox(width: 14),
+        buildToControl(),
+        const SizedBox(width: 14),
+        buildTypeControl(),
+      ],
     );
   }
 
@@ -757,89 +1175,100 @@ class _DashboardScreenState extends State<DashboardScreen> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       crossAxisCount: columns,
-      crossAxisSpacing: mobile ? 8 : 12,
-      mainAxisSpacing: mobile ? 8 : 12,
-      childAspectRatio: mobile ? 1.15 : 1.35,
+      crossAxisSpacing: mobile ? 10 : 14,
+      mainAxisSpacing: mobile ? 10 : 14,
+      childAspectRatio: mobile ? 1.15 : 1.32,
       children: [
         _DashboardCard(
           title: "CUSTOMERS",
           value: summary.totalCustomers.toString(),
           subtitle: "Registered",
-          icon: Icons.people,
+          icon: Icons.people_alt_rounded,
           iconColor: const Color(0xFF2563EB),
-          borderColor: const Color(0xFF3B82F6),
+          borderColor: const Color(0xFF93C5FD),
+          subtitleColor: const Color(0xFF3B82F6),
           onTap: () => widget.onNavigate(1),
         ),
         _DashboardCard(
           title: "GOLD ITEMS",
           value: summary.totalGoldItems.toString(),
           subtitle: AppConstants.formatWeight(summary.totalGoldWeight),
-          icon: Icons.diamond,
-          iconColor: AppTheme.goldDark,
-          borderColor: AppTheme.goldPrimary,
+          icon: Icons.diamond_outlined,
+          iconColor: const Color(0xFFD97706),
+          borderColor: const Color(0xFFFBBF24),
+          backgroundColor: const Color(0xFFFFFDF5),
+          subtitleColor: const Color(0xFFD97706),
+          hasFullBorder: true,
           onTap: () => widget.onNavigate(4),
         ),
         _DashboardCard(
           title: "TOTAL LOAN",
           value: AppConstants.formatCurrency(summary.totalGivenLoan),
           subtitle: "Principal",
-          icon: Icons.account_balance_wallet,
+          icon: Icons.account_balance_wallet_outlined,
           iconColor: const Color(0xFF059669),
-          borderColor: const Color(0xFF10B981),
+          borderColor: const Color(0xFFA7F3D0),
+          subtitleColor: const Color(0xFF059669),
           onTap: () => widget.onNavigate(2),
         ),
         _DashboardCard(
           title: "OUTSTANDING",
           value: AppConstants.formatCurrency(summary.totalOutstanding),
           subtitle: "Active Balance",
-          icon: Icons.warning,
+          icon: Icons.warning_amber_rounded,
           iconColor: const Color(0xFFDC2626),
-          borderColor: const Color(0xFFEF4444),
+          borderColor: const Color(0xFFFECACA),
+          subtitleColor: const Color(0xFFDC2626),
           onTap: () => widget.onNavigate(2),
         ),
         _DashboardCard(
           title: "COLLECTION",
           value: AppConstants.formatCurrency(summary.totalCollection),
           subtitle: "Received",
-          icon: Icons.payments,
-          iconColor: const Color(0xFF4F46E5),
-          borderColor: const Color(0xFF6366F1),
+          icon: Icons.payments_outlined,
+          iconColor: const Color(0xFF7C3AED),
+          borderColor: const Color(0xFFDDD6FE),
+          subtitleColor: const Color(0xFF7C3AED),
           onTap: () => widget.onNavigate(3),
         ),
         _DashboardCard(
           title: "PARTIAL",
           value: AppConstants.formatCurrency(summary.totalPartial),
           subtitle: "${summary.totalPartialCount} Payments",
-          icon: Icons.pie_chart,
+          icon: Icons.pie_chart_outline_rounded,
           iconColor: const Color(0xFF0891B2),
-          borderColor: const Color(0xFF06B6D4),
+          borderColor: const Color(0xFFA5F3FC),
+          subtitleColor: const Color(0xFF0891B2),
           onTap: () => widget.onNavigate(3),
         ),
         _DashboardCard(
           title: "TODAY LOANS",
           value: summary.todayGivenLoanCount.toString(),
           subtitle: "Created Today",
-          icon: Icons.today,
+          icon: Icons.calendar_today_rounded,
           iconColor: const Color(0xFF10B981),
-          borderColor: const Color(0xFF10B981),
+          borderColor: const Color(0xFFA7F3D0),
+          subtitleColor: const Color(0xFF10B981),
           onTap: () => widget.onNavigate(2),
         ),
         _DashboardCard(
           title: "CLOSED",
           value: summary.totalClosedLoans.toString(),
           subtitle: "Settled",
-          icon: Icons.check_circle,
+          icon: Icons.check_circle_rounded,
           iconColor: const Color(0xFFEF4444),
-          borderColor: const Color(0xFFEF4444),
+          borderColor: const Color(0xFFFECACA),
+          subtitleColor: const Color(0xFFEF4444),
           onTap: () => widget.onNavigate(2),
         ),
         _DashboardCard(
           title: "RELEASE",
           value: summary.totalReleases.toString(),
           subtitle: "Gold Released",
-          icon: Icons.lock_open,
-          iconColor: const Color(0xFF7C3AED),
-          borderColor: const Color(0xFF7C3AED),
+          icon: Icons.lock_open_rounded,
+          iconColor: const Color(0xFF8B5CF6),
+          borderColor: const Color(0xFFDDD6FE),
+          subtitleColor: const Color(0xFF8B5CF6),
           onTap: () => widget.onNavigate(5),
         ),
       ],
@@ -1251,8 +1680,11 @@ class _DashboardCard extends StatefulWidget {
   final String value;
   final String subtitle;
   final IconData icon;
-  final Color? iconColor;
-  final Color? borderColor;
+  final Color iconColor;
+  final Color borderColor;
+  final Color subtitleColor;
+  final Color? backgroundColor;
+  final bool hasFullBorder;
   final VoidCallback? onTap;
 
   const _DashboardCard({
@@ -1260,8 +1692,11 @@ class _DashboardCard extends StatefulWidget {
     required this.value,
     required this.subtitle,
     required this.icon,
-    this.iconColor,
-    this.borderColor,
+    required this.iconColor,
+    required this.borderColor,
+    required this.subtitleColor,
+    this.backgroundColor,
+    this.hasFullBorder = false,
     this.onTap,
   });
 
@@ -1274,46 +1709,67 @@ class _DashboardCardState extends State<_DashboardCard> {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveIconColor = widget.iconColor ?? (_isHovered ? AppTheme.goldDark : AppTheme.darkNavy);
-    final accentColor = widget.borderColor ?? AppTheme.goldPrimary;
+    final cardBg = widget.backgroundColor ?? Colors.white;
+    final isGoldCard = widget.hasFullBorder;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: cardBg,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: _isHovered ? accentColor : AppTheme.silverBorder,
-            width: 1.0,
+            color: isGoldCard
+                ? const Color(0xFFFBBF24)
+                : (_isHovered ? widget.iconColor : const Color(0xFFE2E8F0)),
+            width: isGoldCard ? 1.5 : (_isHovered ? 1.5 : 1.0),
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
+              color: widget.iconColor.withValues(alpha: _isHovered ? 0.18 : 0.04),
+              blurRadius: _isHovered ? 12 : 6,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(15),
-          child: Row(
+          child: Stack(
             children: [
-              // Left Accent Bar
-              Container(
-                width: 4,
-                color: accentColor,
-              ),
+              // Left Vertical Accent Stripe (For non-gold cards)
+              if (!isGoldCard)
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  child: Container(
+                    width: 4.5,
+                    decoration: BoxDecoration(
+                      color: widget.iconColor,
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(15),
+                        bottomLeft: Radius.circular(15),
+                      ),
+                    ),
+                  ),
+                ),
 
-              // Card Content
-              Expanded(
+              // Main Card Content
+              Positioned.fill(
                 child: Material(
                   color: Colors.transparent,
                   child: InkWell(
                     onTap: widget.onTap,
+                    borderRadius: BorderRadius.circular(15),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      padding: EdgeInsets.only(
+                        left: !isGoldCard ? 16 : 14,
+                        right: 14,
+                        top: 12,
+                        bottom: 12,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1323,33 +1779,36 @@ class _DashboardCardState extends State<_DashboardCard> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Container(
-                                padding: const EdgeInsets.all(5),
+                                padding: const EdgeInsets.all(6),
                                 decoration: BoxDecoration(
-                                  color: effectiveIconColor.withValues(alpha: 0.12),
+                                  color: widget.iconColor.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Icon(
                                   widget.icon,
                                   size: 18,
-                                  color: effectiveIconColor,
+                                  color: widget.iconColor,
                                 ),
                               ),
                               if (widget.onTap != null)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
+                                    horizontal: 10,
+                                    vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.darkNavy.withValues(alpha: 0.08),
+                                    color: const Color(0xFFF1F5F9),
                                     borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: const Color(0xFFE2E8F0),
+                                    ),
                                   ),
                                   child: const Text(
                                     'VIEW',
                                     style: TextStyle(
-                                      fontSize: 8,
+                                      fontSize: 9,
                                       fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.5,
+                                      letterSpacing: 0.6,
                                       color: AppTheme.darkNavy,
                                     ),
                                   ),
@@ -1357,21 +1816,23 @@ class _DashboardCardState extends State<_DashboardCard> {
                             ],
                           ),
 
-                          // Middle Value
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 2),
+                          const SizedBox(height: 10),
+
+                          // Middle Big Value
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
                             child: Text(
                               widget.value.isNotEmpty ? widget.value : '0',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 15.5,
+                                fontSize: 20,
                                 fontWeight: FontWeight.w900,
                                 color: AppTheme.darkNavy,
-                                letterSpacing: 0.2,
+                                letterSpacing: -0.3,
                               ),
                             ),
                           ),
+
+                          const SizedBox(height: 8),
 
                           // Bottom Title & Subtitle
                           Column(
@@ -1382,20 +1843,22 @@ class _DashboardCardState extends State<_DashboardCard> {
                                 widget.title,
                                 style: const TextStyle(
                                   fontSize: 10.5,
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w800,
                                   color: AppTheme.darkNavy,
+                                  letterSpacing: 0.4,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
+                              const SizedBox(height: 1),
                               Text(
                                 widget.subtitle,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 9.5,
-                                  color: Color(0xFF64748B),
-                                  fontWeight: FontWeight.w500,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: widget.subtitleColor,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ],

@@ -13,7 +13,7 @@ import '../../models/transaction.dart';
 import '../../providers/customer_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/gold_badge.dart';
-import '../../widgets/responsive_layout.dart';
+import '../../widgets/module_header.dart';
 import '../gold/add_gold_screen.dart';
 import '../loans/create_new_loan_screen.dart';
 import '../loans/loan_details_screen.dart';
@@ -23,6 +23,7 @@ class CustomerProfileScreen extends StatefulWidget {
   final Function(int tab, {Map<String, dynamic>? initialParams})? onNavigate;
   final bool autoOpenAddGold;
   final List<int>? autoOpenNewLoanWithGoldIds;
+  final VoidCallback? onBack;
 
   const CustomerProfileScreen({
     super.key,
@@ -30,6 +31,7 @@ class CustomerProfileScreen extends StatefulWidget {
     this.onNavigate,
     this.autoOpenAddGold = false,
     this.autoOpenNewLoanWithGoldIds,
+    this.onBack,
   });
 
   @override
@@ -55,51 +57,56 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
     });
   }
 
+  String? _activeAction;
+  List<int>? _preselectedGoldIds;
+
   @override
   void dispose() {
     _tabController.dispose();
     super.dispose();
   }
 
-  void _openAddGoldModal() async {
-    final result = await showResponsiveDialog<dynamic>(
-      context: context,
-      child: AddGoldScreen(customerId: widget.customerId),
-    );
-
-    if (!mounted) return;
-    context.read<CustomerProvider>().fetchCustomerDetails(widget.customerId);
-
-    if (result is Map && result['action'] == 'next') {
-      final rawGoldIds = result['goldItemIds'];
-      List<int> goldIds = [];
-      if (rawGoldIds is List) {
-        goldIds = rawGoldIds.map((e) => int.tryParse(e.toString()) ?? 0).where((id) => id > 0).toList();
-      }
-      _openNewLoanModal(preselectedGoldItemIds: goldIds);
-    }
+  void _openAddGoldModal() {
+    setState(() {
+      _activeAction = 'add_gold';
+    });
   }
 
-  void _openNewLoanModal({List<int>? preselectedGoldItemIds}) async {
-    final result = await showResponsiveDialog<dynamic>(
-      context: context,
-      child: CreateNewLoanScreen(
-        preselectedCustomerId: widget.customerId,
-        preselectedGoldItemIds: preselectedGoldItemIds,
-      ),
-    );
-
-    if (!mounted) return;
-
-    if (result is Map && result['action'] == 'back') {
-      _openAddGoldModal();
-    } else {
-      context.read<CustomerProvider>().fetchCustomerDetails(widget.customerId);
-    }
+  void _openNewLoanModal({List<int>? preselectedGoldItemIds}) {
+    setState(() {
+      _activeAction = 'new_loan';
+      _preselectedGoldIds = preselectedGoldItemIds;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_activeAction == 'add_gold') {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: AddGoldScreen(
+          customerId: widget.customerId,
+          onBack: () {
+            setState(() => _activeAction = null);
+            context.read<CustomerProvider>().fetchCustomerDetails(widget.customerId);
+          },
+        ),
+      );
+    }
+    if (_activeAction == 'new_loan') {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: CreateNewLoanScreen(
+          preselectedCustomerId: widget.customerId,
+          preselectedGoldItemIds: _preselectedGoldIds,
+          onBackNavigation: () {
+            setState(() => _activeAction = null);
+            context.read<CustomerProvider>().fetchCustomerDetails(widget.customerId);
+          },
+        ),
+      );
+    }
+
     final provider = context.watch<CustomerProvider>();
     final customer = provider.selectedCustomer;
     final summary = provider.customerSummary;
@@ -109,69 +116,61 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
     final isDesktop = width >= 1200;
 
     if (provider.isLoadingDetails || customer == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Customer Profile')),
-        body: const Center(
+      return Material(
+        color: AppTheme.backgroundLight,
+        child: const Center(
           child: CircularProgressIndicator(color: AppTheme.goldPrimary),
         ),
       );
     }
 
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundLight,
-      appBar: AppBar(
-        title: Text(
-          '${customer.name} (${customer.customerCode})',
-          overflow: TextOverflow.ellipsis,
-        ),
-        actions: [
-          if (!isMobile)
-            IconButton(
-              icon: const Icon(Icons.refresh),
-              onPressed: () =>
-                  provider.fetchCustomerDetails(widget.customerId),
-            ),
-          if (isMobile)
-            IconButton(
-              icon: const Icon(Icons.refresh),
-              onPressed: () =>
-                  provider.fetchCustomerDetails(widget.customerId),
-            ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(
-          horizontal: isMobile ? 10 : isTablet ? 16 : 20,
-          vertical: isMobile ? 10 : 16,
-        ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1500),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildCustomerHeader(
-                  customer,
-                  isMobile: isMobile,
-                  isTablet: isTablet,
-                  isDesktop: isDesktop,
+    return Material(
+      color: AppTheme.backgroundLight,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ModuleHeader(
+            title: '${customer.name} (${customer.customerCode})',
+            subtitle: 'Customer ID: ${customer.customerCode} • Phone: ${customer.mobile}',
+            icon: Icons.person_outline,
+            onBack: widget.onBack ?? () => Navigator.of(context).pop(),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                horizontal: isMobile ? 10 : isTablet ? 16 : 20,
+                vertical: isMobile ? 10 : 16,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1500),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildCustomerHeader(
+                        customer,
+                        isMobile: isMobile,
+                        isTablet: isTablet,
+                        isDesktop: isDesktop,
+                      ),
+                      SizedBox(height: isMobile ? 10 : 18),
+                      _buildSummarySection(
+                        summary,
+                        isMobile: isMobile,
+                        isTablet: isTablet,
+                      ),
+                      SizedBox(height: isMobile ? 10 : 20),
+                      _buildTabsSection(
+                        provider,
+                        isMobile: isMobile,
+                      ),
+                    ],
+                  ),
                 ),
-                SizedBox(height: isMobile ? 10 : 18),
-                _buildSummarySection(
-                  summary,
-                  isMobile: isMobile,
-                  isTablet: isTablet,
-                ),
-                SizedBox(height: isMobile ? 10 : 20),
-                _buildTabsSection(
-                  provider,
-                  isMobile: isMobile,
-                ),
-              ],
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

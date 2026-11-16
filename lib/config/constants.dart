@@ -17,11 +17,10 @@ class AppConstants {
   // ============================================================
 
   static const String defaultApiBaseUrl =
-      'https://api.jainjawellery.com';
+    'https://api.jainjawellery.com';
 
   static const String baseUrl =
       defaultApiBaseUrl;
-
 
   // ============================================================
   // RESPONSIVE BREAKPOINTS
