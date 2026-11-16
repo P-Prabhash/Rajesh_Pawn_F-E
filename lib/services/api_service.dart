@@ -16,7 +16,7 @@ import '../models/receipt_data.dart';
 import 'storage_service.dart';
 
 class ApiService {
-  static String baseUrl = AppConstants.defaultApiBaseUrl;
+  static const String baseUrl = AppConstants.defaultApiBaseUrl;
   static String? authToken;
 
   // Current authenticated user for role checks outside AuthProvider.
