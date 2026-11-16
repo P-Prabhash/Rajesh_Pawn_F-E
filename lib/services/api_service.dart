@@ -15,6 +15,19 @@ import '../models/dashboard_summary.dart';
 import '../models/receipt_data.dart';
 import 'storage_service.dart';
 
+class AdminAlreadyLoggedInException implements Exception {
+  final String message;
+  final String code;
+
+  AdminAlreadyLoggedInException({
+    this.message = 'Your Admin account is currently active on another device.',
+    this.code = 'ADMIN_ALREADY_LOGGED_IN',
+  });
+
+  @override
+  String toString() => message;
+}
+
 class ApiService {
   static String baseUrl = AppConstants.defaultApiBaseUrl;
   static String? authToken;
@@ -218,6 +231,21 @@ class ApiService {
         '(HTTP $response.statusCode): '
         '${response.body}',
       );
+    }
+
+    if (decoded is Map<String, dynamic>) {
+      final code = decoded['code']?.toString() ?? '';
+      final msg = decoded['message']?.toString() ?? '';
+      if (code == 'ADMIN_ALREADY_LOGGED_IN' ||
+          msg.toLowerCase().contains('active on another device') ||
+          msg.toLowerCase().contains('already logged in on another device')) {
+        throw AdminAlreadyLoggedInException(
+          message: msg.isNotEmpty
+              ? msg
+              : 'Your Admin account is currently active on another device.',
+          code: code.isNotEmpty ? code : 'ADMIN_ALREADY_LOGGED_IN',
+        );
+      }
     }
 
     if (response.statusCode >= 200 &&
@@ -615,10 +643,23 @@ class ApiService {
   // DASHBOARD
   // ============================================================
 
-  static Future<DashboardSummary>
-      getDashboard() async {
+  static Future<DashboardSummary> getDashboard({
+    String? startDate,
+    String? endDate,
+  }) async {
+    final params = <String, String>{};
+
+    if (startDate != null && startDate.trim().isNotEmpty) {
+      params['start_date'] = _normalizeApiDate(startDate);
+    }
+
+    if (endDate != null && endDate.trim().isNotEmpty) {
+      params['end_date'] = _normalizeApiDate(endDate);
+    }
+
     final res = await _get(
       'dashboard/summary.php',
+      params.isNotEmpty ? params : null,
     );
 
     return DashboardSummary.fromJson(

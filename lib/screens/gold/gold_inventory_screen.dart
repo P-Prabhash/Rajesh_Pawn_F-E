@@ -7,6 +7,7 @@ import '../../config/constants.dart';
 import '../../config/theme.dart';
 import '../../models/gold_item.dart';
 import '../../providers/gold_provider.dart';
+import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/gold_badge.dart';
 import 'add_gold_screen.dart';
@@ -104,6 +105,14 @@ class _GoldInventoryScreenState
           setState(() => _isAddingGold = false);
         },
       );
+    }
+
+    if (MediaQuery.of(context).size.width < 600) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          context.read<MobileTitleProvider>().clearTitle();
+        }
+      });
     }
 
     final provider = context.watch<GoldProvider>();

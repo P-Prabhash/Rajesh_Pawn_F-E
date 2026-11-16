@@ -8,12 +8,19 @@ import 'package:provider/provider.dart';
 import '../../config/constants.dart';
 import '../../config/theme.dart';
 import '../../models/transaction.dart';
+import '../../providers/mobile_title_provider.dart';
 import '../../providers/report_provider.dart';
 import '../../services/ledger_print_service.dart';
 import '../../widgets/app_notification.dart';
+import '../../widgets/swipe_back_detector.dart';
 
 class LedgerScreen extends StatefulWidget {
-  const LedgerScreen({super.key});
+  final VoidCallback? onBack;
+
+  const LedgerScreen({
+    super.key,
+    this.onBack,
+  });
 
   @override
   State<LedgerScreen> createState() => _LedgerScreenState();
@@ -79,6 +86,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      context.read<MobileTitleProvider>().setTitle('Central Ledger');
       _fetchLedgerData();
     });
   }
@@ -230,13 +238,16 @@ class _LedgerScreenState extends State<LedgerScreen> {
         ? filteredTransactions.sublist(startIndex, endIndex)
         : <LoanTransaction>[];
 
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundLight,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // TOP TITLE BANNER
-            _buildHeaderBanner(context, mobile: mobile),
+    return SwipeBackDetector(
+      enabled: mobile,
+      onSwipeBack: widget.onBack,
+      child: Scaffold(
+        backgroundColor: AppTheme.backgroundLight,
+        body: SafeArea(
+          child: Column(
+            children: [
+              // TOP TITLE BANNER
+              _buildHeaderBanner(context, mobile: mobile),
 
             // WORKSPACE CONTENT
             Expanded(
@@ -293,6 +304,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -301,6 +313,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
   // ============================================================
 
   Widget _buildHeaderBanner(BuildContext context, {required bool mobile}) {
+    if (mobile) return const SizedBox.shrink();
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(
@@ -318,7 +331,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
             constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
             icon: const Icon(Icons.arrow_back, color: Colors.white70),
             onPressed: () {
-              if (Navigator.of(context).canPop()) {
+              if (widget.onBack != null) {
+                widget.onBack!();
+              } else if (Navigator.of(context).canPop()) {
                 Navigator.of(context).pop();
               }
             },
@@ -704,17 +719,33 @@ class _LedgerScreenState extends State<LedgerScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = tablet ? 3 : 6;
-        final width = (constraints.maxWidth - ((columns - 1) * 10)) / columns;
+        if (tablet) {
+          return GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 2.2,
+            ),
+            itemCount: kpis.length,
+            itemBuilder: (context, idx) => _buildSingleKpiCard(kpis[idx], compact: true),
+          );
+        }
 
         return Row(
-          children: kpis.map((kpi) {
-            return Container(
-              width: width,
-              margin: const EdgeInsets.only(right: 10),
-              child: _buildSingleKpiCard(kpi),
+          children: List.generate(kpis.length, (idx) {
+            final kpi = kpis[idx];
+            return Expanded(
+              child: Container(
+                margin: EdgeInsets.only(
+                  right: idx == kpis.length - 1 ? 0 : 10,
+                ),
+                child: _buildSingleKpiCard(kpi),
+              ),
             );
-          }).toList(),
+          }),
         );
       },
     );

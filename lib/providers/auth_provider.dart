@@ -50,7 +50,10 @@ class AuthProvider extends ChangeNotifier {
       _isLoading = false;
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
       notifyListeners();
-      return {'success': false, 'message': _errorMessage};
+      if (e is AdminAlreadyLoggedInException) {
+        rethrow;
+      }
+      return {'success': false, 'message': _errorMessage, 'code': 'LOGIN_FAILED'};
     }
   }
 
@@ -494,9 +497,13 @@ class AuthProvider extends ChangeNotifier {
       _currentUser = null;
       ApiService.currentUser = null;
       ApiService.authToken = null;
+      StorageService.clear();
       _isLoading = false;
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
       notifyListeners();
+      if (e is AdminAlreadyLoggedInException) {
+        rethrow;
+      }
       return false;
     }
   }

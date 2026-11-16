@@ -11,10 +11,12 @@ import '../../models/customer.dart';
 import '../../models/gold_item.dart';
 import '../../providers/customer_provider.dart';
 import '../../providers/loan_provider.dart';
+import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/common_page_header.dart';
 import '../../widgets/success_dialog.dart';
+import '../../widgets/swipe_back_detector.dart';
 
 class CreateExistingLoanScreen extends StatefulWidget {
   final VoidCallback? onBack;
@@ -128,6 +130,12 @@ class _CreateExistingLoanScreenState
   @override
   void initState() {
     super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<MobileTitleProvider>().setTitle('Existing Loan');
+      }
+    });
 
     _principalCtrl.addListener(
       _refreshSummary,
@@ -1590,21 +1598,25 @@ class _CreateExistingLoanScreenState
     final bool isMobile = width < 600;
     final bool isTablet = width >= 600 && width < 1200;
 
-    return Material(
-      color: AppTheme.backgroundLight,
-      child: SizedBox(
-        width: double.infinity,
-        height: double.infinity,
-        child: Column(
-        children: [
-          CommonPageHeader(
-            title: 'Existing Pawn Loan Registration',
-            icon: Icons.history_edu,
-            onBack: _handleCancel,
-          ),
-          Expanded(
-            child: Form(
-              key: _formKey,
+    return SwipeBackDetector(
+      enabled: isMobile,
+      onSwipeBack: _handleCancel,
+      child: Material(
+        color: AppTheme.backgroundLight,
+        child: SizedBox(
+          width: double.infinity,
+          height: double.infinity,
+          child: Column(
+          children: [
+            if (!isMobile)
+              CommonPageHeader(
+                title: 'Existing Pawn Loan Registration',
+                icon: Icons.history_edu,
+                onBack: _handleCancel,
+              ),
+            Expanded(
+              child: Form(
+                key: _formKey,
               child: SingleChildScrollView(
                 padding: EdgeInsets.symmetric(
                   horizontal: isMobile
@@ -1644,16 +1656,17 @@ class _CreateExistingLoanScreenState
                           height: isMobile ? 14 : 18,
                         ),
 
-                    _buttons(isMobile),
-                  ],
+                        _buttons(isMobile),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
+        ],
       ),
-    ],
-  ),
+    ),
   ),
 );
   }

@@ -1,9 +1,9 @@
-// lib/screens/receipts/receipt_view_screen.dart
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 import '../../config/theme.dart';
 import '../../models/loan.dart';
+import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
@@ -159,6 +159,8 @@ class _ReceiptViewScreenState extends State<ReceiptViewScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 600;
+
     if (_loadedReceiptData != null) {
       return Container(
         color: AppTheme.backgroundLight,
@@ -166,18 +168,19 @@ class _ReceiptViewScreenState extends State<ReceiptViewScreen> {
         height: double.infinity,
         child: Column(
           children: [
-            CommonPageHeader(
-              title: 'Official A4 Receipt Viewer',
-              icon: Icons.receipt_long,
-              onBack: () {
-                setState(() {
-                  _loadedReceiptData = null;
-                });
-              },
-            ),
+            if (!isMobile)
+              CommonPageHeader(
+                title: 'Official A4 Receipt Viewer',
+                icon: Icons.receipt_long,
+                onBack: () {
+                  setState(() {
+                    _loadedReceiptData = null;
+                  });
+                },
+              ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.all(isMobile ? 8 : 16),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1000),
@@ -197,6 +200,14 @@ class _ReceiptViewScreenState extends State<ReceiptViewScreen> {
           ],
         ),
       );
+    }
+
+    if (isMobile) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          context.read<MobileTitleProvider>().clearTitle();
+        }
+      });
     }
 
     return LayoutBuilder(

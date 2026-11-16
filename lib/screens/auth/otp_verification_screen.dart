@@ -9,6 +9,8 @@ import 'package:provider/provider.dart';
 
 import '../../config/theme.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/api_service.dart';
+import '../../widgets/admin_already_logged_in_dialog.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/app_notification.dart';
 
@@ -172,11 +174,32 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       }
 
       final msg = authProvider.errorMessage ?? 'Invalid OTP code. Please check and try again.';
+      if (msg.contains('ADMIN_ALREADY_LOGGED_IN') ||
+          msg.toLowerCase().contains('active on another device')) {
+        AdminAlreadyLoggedInDialog.show(
+          context,
+          onOk: () {
+            Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+          },
+        );
+        return;
+      }
       AppNotification.error(context, msg);
     } catch (e) {
       if (!mounted) return;
-      final msg = e.toString().replaceFirst('Exception: ', '');
-      AppNotification.error(context, msg);
+      if (e is AdminAlreadyLoggedInException ||
+          e.toString().contains('ADMIN_ALREADY_LOGGED_IN') ||
+          e.toString().toLowerCase().contains('active on another device')) {
+        AdminAlreadyLoggedInDialog.show(
+          context,
+          onOk: () {
+            Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+          },
+        );
+      } else {
+        final msg = e.toString().replaceFirst('Exception: ', '');
+        AppNotification.error(context, msg);
+      }
     } finally {
       if (mounted) {
         setState(() => _isSubmitting = false);

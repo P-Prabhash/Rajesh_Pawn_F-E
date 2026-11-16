@@ -8,11 +8,13 @@ import '../../config/constants.dart';
 import '../../config/theme.dart';
 import '../../models/loan.dart';
 
+import '../../providers/mobile_title_provider.dart';
 import '../../providers/payment_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/success_dialog.dart';
+import '../../widgets/swipe_back_detector.dart';
 
 class PaymentScreen extends StatefulWidget {
   final int? preselectedLoanId;
@@ -65,6 +67,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<MobileTitleProvider>().setTitle('Payments');
+      }
+    });
     _selectedLoanId = widget.preselectedLoanId;
 
     if (widget.initialLoan != null) {
@@ -306,16 +313,19 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final bool isMobile = width < 600;
     final bool isTablet = width >= 600 && width < 1200;
 
-    return Material(
-      color: AppTheme.backgroundLight,
-      child: SizedBox(
-        width: double.infinity,
-        height: double.infinity,
-        child: Column(
-        children: [
-          _buildPaymentHeader(isMobile),
-          Expanded(
-            child: SingleChildScrollView(
+    return SwipeBackDetector(
+      enabled: isMobile,
+      onSwipeBack: _handleCancel,
+      child: Material(
+        color: AppTheme.backgroundLight,
+        child: SizedBox(
+          width: double.infinity,
+          height: double.infinity,
+          child: Column(
+          children: [
+            _buildPaymentHeader(isMobile),
+            Expanded(
+              child: SingleChildScrollView(
               padding: EdgeInsets.all(isMobile ? 12 : 24),
               child: Center(
                 child: Container(
@@ -375,6 +385,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         ],
       ),
     ),
+    ),
     );
   }
 
@@ -383,6 +394,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   // ============================================================
 
   Widget _buildPaymentHeader(bool mobile) {
+    if (mobile) return const SizedBox.shrink();
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(

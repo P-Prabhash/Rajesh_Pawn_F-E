@@ -7,10 +7,10 @@ import '../../config/constants.dart';
 import '../../config/theme.dart';
 import '../../models/loan.dart';
 import '../../providers/loan_provider.dart';
+import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/gold_badge.dart';
-import '../../widgets/responsive_layout.dart';
 
 import 'create_new_loan_screen.dart';
 import 'create_existing_loan_screen.dart';
@@ -440,6 +440,14 @@ class _LoanListScreenState
         onBack: () => setState(() => _selectedLoanIdForDetails = null),
         onNavigate: widget.onNavigate,
       );
+    }
+
+    if (MediaQuery.of(context).size.width < 600) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          context.read<MobileTitleProvider>().clearTitle();
+        }
+      });
     }
 
     final provider =

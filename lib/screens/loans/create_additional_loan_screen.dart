@@ -9,11 +9,13 @@ import '../../config/theme.dart';
 import '../../models/gold_item.dart';
 import '../../models/loan.dart';
 import '../../providers/loan_provider.dart';
+import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/gold_badge.dart';
 import '../../widgets/success_dialog.dart';
+import '../../widgets/swipe_back_detector.dart';
 
 class CreateAdditionalLoanScreen extends StatefulWidget {
   final int? preselectedCustomerId;
@@ -126,13 +128,16 @@ class _CreateAdditionalLoanScreenState
   void initState() {
     super.initState();
 
-    if (widget.preselectedCustomerId != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (mounted) {
+        context.read<MobileTitleProvider>().setTitle('Additional Loan');
+      }
+      if (widget.preselectedCustomerId != null) {
         await _loadCustomerById(
           widget.preselectedCustomerId!,
         );
-      });
-    }
+      }
+    });
   }
 
   @override
@@ -991,66 +996,70 @@ class _CreateAdditionalLoanScreenState
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 600;
 
-    return Material(
-      color: AppTheme.backgroundLight,
-      child: SizedBox(
-        width: double.infinity,
-        height: double.infinity,
-        child: Column(
-        children: [
-          // HEADER
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(
-              horizontal: isMobile ? 12 : 24,
-              vertical: isMobile ? 12 : 16,
-            ),
-            decoration: const BoxDecoration(
-              color: AppTheme.darkNavy,
-            ),
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: 'Back',
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 36,
-                    minHeight: 36,
-                  ),
-                  icon: const Icon(
-                    Icons.arrow_back,
-                    color: Colors.white,
-                  ),
-                  onPressed: _handleCancel,
+    return SwipeBackDetector(
+      enabled: isMobile,
+      onSwipeBack: _handleCancel,
+      child: Material(
+        color: AppTheme.backgroundLight,
+        child: SizedBox(
+          width: double.infinity,
+          height: double.infinity,
+          child: Column(
+          children: [
+            // HEADER
+            if (!isMobile)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 16,
                 ),
-                const SizedBox(width: 6),
-                Container(
-                  width: isMobile ? 32 : 36,
-                  height: isMobile ? 32 : 36,
-                  decoration: BoxDecoration(
-                    color: AppTheme.goldPrimary.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: const Icon(
-                    Icons.add_card,
-                    color: AppTheme.goldPrimary,
-                    size: 20,
-                  ),
+                decoration: const BoxDecoration(
+                  color: AppTheme.darkNavy,
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Additional Loan',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: isMobile ? 14 : 16,
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Back',
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 36,
+                        minHeight: 36,
+                      ),
+                      icon: const Icon(
+                        Icons.arrow_back,
+                        color: Colors.white,
+                      ),
+                      onPressed: _handleCancel,
                     ),
-                  ),
+                    const SizedBox(width: 6),
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: AppTheme.goldPrimary.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: const Icon(
+                        Icons.add_card,
+                        color: AppTheme.goldPrimary,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Additional Loan',
+                        style: GoogleFonts.plusJakartaSans(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
+              ),
 
           // BODY
           Expanded(
@@ -2157,6 +2166,7 @@ class _CreateAdditionalLoanScreenState
           ),
         ],
       ),
+    ),
     ),
     );
   }

@@ -219,6 +219,8 @@ router.post(['/update', '/update.php'], requirePermission('user.edit'), async (r
   const department = String(req.body.department || '').trim();
   const designation = String(req.body.designation || '').trim();
   const role = String(req.body.role || 'STAFF').trim().toUpperCase();
+  const status = String(req.body.status || '').trim().toUpperCase();
+  const password = String(req.body.new_password || req.body.password || '').trim();
 
   if (id <= 0) {
     return res.status(400).json({ success: false, message: 'User ID is required' });
@@ -227,12 +229,27 @@ router.post(['/update', '/update.php'], requirePermission('user.edit'), async (r
   try {
     const db = await getPool();
 
-    await db.query(
-      `UPDATE users SET full_name = ?, mobile = ?, email = ?, department = ?, designation = ?, role = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-      [fullName, mobile || null, email || null, department || null, designation || null, role, id]
-    );
+    let sql = `UPDATE users SET full_name = ?, mobile = ?, email = ?, department = ?, designation = ?, role = ?`;
+    const params = [fullName, mobile || null, email || null, department || null, designation || null, role];
 
-    const [updated] = await db.query('SELECT id, username, full_name, mobile, email, role, status FROM users WHERE id = ?', [id]);
+    if (status) {
+      sql += `, status = ?`;
+      params.push(status);
+    }
+
+    if (password && password.length >= 6) {
+      const bcrypt = require('bcryptjs');
+      const hash = bcrypt.hashSync(password, 10);
+      sql += `, password_hash = ?`;
+      params.push(hash);
+    }
+
+    sql += `, updated_at = CURRENT_TIMESTAMP WHERE id = ?`;
+    params.push(id);
+
+    await db.query(sql, params);
+
+    const [updated] = await db.query('SELECT id, username, full_name, mobile, email, role, status, department, designation FROM users WHERE id = ?', [id]);
 
     return res.json({
       success: true,

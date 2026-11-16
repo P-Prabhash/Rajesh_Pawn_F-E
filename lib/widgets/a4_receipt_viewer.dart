@@ -5,10 +5,14 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:provider/provider.dart';
+
 import '../config/constants.dart';
 import '../config/theme.dart';
+import '../providers/mobile_title_provider.dart';
 import '../services/api_service.dart';
 import '../services/pdf_receipt_service.dart';
+import 'swipe_back_detector.dart';
 
 class A4ReceiptViewer extends StatefulWidget {
   final Map<String, dynamic> receiptData;
@@ -353,14 +357,28 @@ class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
     final mobile = _isMobile(width);
     final tablet = _isTablet(width);
 
-    return Container(
-      width: double.infinity,
-      height: double.infinity,
-      color: AppTheme.backgroundLight,
-      child: _buildViewerContainer(
-        context,
-        mobile: mobile,
-        tablet: tablet,
+    if (mobile) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          context.read<MobileTitleProvider>().setTitle('Receipts');
+        }
+      });
+    }
+
+    return SwipeBackDetector(
+      enabled: mobile,
+      onSwipeBack: () => _handleClose(context),
+      child: Material(
+        color: AppTheme.backgroundLight,
+        child: Container(
+          width: double.infinity,
+          height: double.infinity,
+          child: _buildViewerContainer(
+            context,
+            mobile: mobile,
+            tablet: tablet,
+          ),
+        ),
       ),
     );
   }
@@ -386,63 +404,59 @@ class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
           Expanded(
             child: Container(
               color: AppTheme.backgroundLight,
-              child: Scrollbar(
-                controller: _scrollController,
-                thumbVisibility: !mobile,
-                child: SingleChildScrollView(
-                  controller: _scrollController,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: mobile
-                        ? 8
-                        : tablet
-                            ? 16
-                            : 24,
-                    vertical: mobile
-                        ? 8
-                        : tablet
-                            ? 16
-                            : 24,
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: double.infinity,
-                      constraints: BoxConstraints(
-                        maxWidth: mobile
-                            ? double.infinity
-                            : tablet
-                                ? 720
-                                : 780,
+              child: SingleChildScrollView(
+                primary: true,
+                padding: EdgeInsets.symmetric(
+                  horizontal: mobile
+                      ? 8
+                      : tablet
+                          ? 16
+                          : 24,
+                  vertical: mobile
+                      ? 8
+                      : tablet
+                          ? 16
+                          : 24,
+                ),
+                child: Center(
+                  child: Container(
+                    width: double.infinity,
+                    constraints: BoxConstraints(
+                      maxWidth: mobile
+                          ? double.infinity
+                          : tablet
+                              ? 760
+                              : 850,
+                    ),
+                    padding: EdgeInsets.all(
+                      mobile
+                          ? 10
+                          : tablet
+                              ? 18
+                              : 24,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(
+                        color: AppTheme.silverBorder,
                       ),
-                      padding: EdgeInsets.all(
-                        mobile
-                            ? 10
-                            : tablet
-                                ? 18
-                                : 24,
+                      borderRadius: BorderRadius.circular(
+                        mobile ? 6 : 8,
                       ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border.all(
-                          color: AppTheme.silverBorder,
-                        ),
-                        borderRadius: BorderRadius.circular(
-                          mobile ? 6 : 8,
-                        ),
-                        boxShadow: mobile
-                            ? null
-                            : [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.07),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 5),
-                                ),
-                              ],
-                      ),
-                      child: _buildA4Content(
-                        context,
-                        mobile: mobile,
-                        tablet: tablet,
-                      ),
+                      boxShadow: mobile
+                          ? null
+                          : const [
+                              BoxShadow(
+                                color: Color(0x0C000000),
+                                blurRadius: 12,
+                                offset: Offset(0, 5),
+                              ),
+                            ],
+                    ),
+                    child: _buildA4Content(
+                      context,
+                      mobile: mobile,
+                      tablet: tablet,
                     ),
                   ),
                 ),
@@ -474,6 +488,7 @@ class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
     required bool mobile,
     required bool tablet,
   }) {
+    if (mobile) return const SizedBox.shrink();
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(

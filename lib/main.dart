@@ -15,6 +15,7 @@ import 'providers/customer_provider.dart';
 import 'providers/dashboard_provider.dart';
 import 'providers/gold_provider.dart';
 import 'providers/loan_provider.dart';
+import 'providers/mobile_title_provider.dart';
 import 'providers/payment_provider.dart';
 import 'providers/release_provider.dart';
 import 'providers/report_provider.dart';
@@ -183,6 +184,10 @@ class GoldPawnERPApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => UserProvider(),
         ),
+
+        ChangeNotifierProvider(
+          create: (_) => MobileTitleProvider(),
+        ),
       ],
 
       child: MaterialApp(
@@ -251,7 +256,7 @@ class _MainScreenState extends State<MainScreen> {
   // ==========================================================================
 
   final List<String> _titles = [
-    'ERP Dashboard & KPIs',
+    'Dashboard',
     'Customer Management',
     'Pawn Loan Management',
     'Payment & Collection Ledger',

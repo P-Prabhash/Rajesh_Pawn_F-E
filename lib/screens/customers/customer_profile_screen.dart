@@ -11,9 +11,11 @@ import '../../models/payment.dart';
 import '../../models/release.dart';
 import '../../models/transaction.dart';
 import '../../providers/customer_provider.dart';
+import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/common_page_header.dart';
 import '../../widgets/gold_badge.dart';
+import '../../widgets/swipe_back_detector.dart';
 import '../gold/add_gold_screen.dart';
 import '../loans/create_new_loan_screen.dart';
 import '../loans/loan_details_screen.dart';
@@ -142,35 +144,47 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
     final isTablet = width >= 600 && width < 1200;
     final isDesktop = width >= 1200;
 
+    if (isMobile && _activeSubView == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          context.read<MobileTitleProvider>().setTitle('Customer Profile');
+        }
+      });
+    }
+
     if (provider.isLoadingDetails || customer == null) {
       return const Center(
         child: CircularProgressIndicator(color: AppTheme.goldPrimary),
       );
     }
 
-    return Container(
-      color: AppTheme.backgroundLight,
-      width: double.infinity,
-      height: double.infinity,
-      child: Column(
-        children: [
-          CommonPageHeader(
-            title: 'Customer Profile: ${customer.name} (${customer.customerCode})',
-            icon: Icons.person_pin_rounded,
-            onBack: _handleBack,
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.refresh, color: Colors.white70),
-                onPressed: () => provider.fetchCustomerDetails(widget.customerId),
+    return SwipeBackDetector(
+      enabled: isMobile,
+      onSwipeBack: _handleBack,
+      child: Container(
+        color: AppTheme.backgroundLight,
+        width: double.infinity,
+        height: double.infinity,
+        child: Column(
+          children: [
+            if (!isMobile)
+              CommonPageHeader(
+                title: 'Customer Profile: ${customer.name} (${customer.customerCode})',
+                icon: Icons.person_pin_rounded,
+                onBack: _handleBack,
+                actions: [
+                  IconButton(
+                    icon: const Icon(Icons.refresh, color: Colors.white70),
+                    onPressed: () => provider.fetchCustomerDetails(widget.customerId),
+                  ),
+                ],
               ),
-            ],
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.symmetric(
-                horizontal: isMobile ? 10 : isTablet ? 16 : 20,
-                vertical: isMobile ? 10 : 16,
-              ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isMobile ? 10 : isTablet ? 16 : 20,
+                  vertical: isMobile ? 10 : 16,
+                ),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1500),
@@ -202,6 +216,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
           ),
         ],
       ),
+    ),
     );
   }
 

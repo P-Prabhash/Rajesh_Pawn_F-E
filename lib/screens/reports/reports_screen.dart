@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -7,6 +8,7 @@ import 'package:printing/printing.dart';
 
 import '../../config/constants.dart';
 import '../../config/theme.dart';
+import '../../providers/mobile_title_provider.dart';
 import '../../providers/report_provider.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/gold_badge.dart';
@@ -30,6 +32,10 @@ class ReportsScreen extends StatefulWidget {
 
 class _ReportsScreenState
     extends State<ReportsScreen> {
+  String? _activeSubView;
+  DateTime? _fromDate;
+  DateTime? _toDate;
+
   static const double mobileBreakpoint = 600;
   static const double desktopBreakpoint = 1200;
 
@@ -56,6 +62,160 @@ class _ReportsScreenState
         0;
   }
 
+  void _fetchFilteredReports() {
+    final startStr = _fromDate != null ? DateFormat('yyyy-MM-dd').format(_fromDate!) : null;
+    final endStr = _toDate != null ? DateFormat('yyyy-MM-dd').format(_toDate!) : null;
+    context.read<ReportProvider>().fetchReports(startDate: startStr, endDate: endStr);
+  }
+
+  Future<void> _selectFromDate(BuildContext context) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _fromDate ?? DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+      builder: (context, child) {
+        return Theme(
+          data: ThemeData.light().copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: AppTheme.darkNavy,
+              onPrimary: Colors.white,
+              surface: Colors.white,
+              onSurface: AppTheme.darkNavy,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null) {
+      if (_toDate != null && picked.isAfter(_toDate!)) {
+        if (mounted) {
+          AppNotification.validation(
+            context,
+            'From Date cannot be later than To Date.',
+          );
+        }
+        return;
+      }
+      setState(() {
+        _fromDate = picked;
+      });
+      _fetchFilteredReports();
+    }
+  }
+
+  Future<void> _selectToDate(BuildContext context) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _toDate ?? DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+      builder: (context, child) {
+        return Theme(
+          data: ThemeData.light().copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: AppTheme.darkNavy,
+              onPrimary: Colors.white,
+              surface: Colors.white,
+              onSurface: AppTheme.darkNavy,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null) {
+      if (_fromDate != null && picked.isBefore(_fromDate!)) {
+        if (mounted) {
+          AppNotification.validation(
+            context,
+            'To Date cannot be earlier than From Date.',
+          );
+        }
+        return;
+      }
+      setState(() {
+        _toDate = picked;
+      });
+      _fetchFilteredReports();
+    }
+  }
+
+  Widget _buildDatePickerButton({
+    required String label,
+    required DateTime? selectedDate,
+    required VoidCallback onTap,
+    VoidCallback? onClear,
+  }) {
+    final dateStr = selectedDate != null
+        ? DateFormat('dd-MM-yyyy').format(selectedDate)
+        : 'DD-MM-YYYY';
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: selectedDate != null ? AppTheme.goldDark : AppTheme.silverBorder,
+            width: selectedDate != null ? 1.2 : 0.9,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.calendar_today_outlined,
+              size: 15,
+              color: AppTheme.goldDark,
+            ),
+            const SizedBox(width: 7),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.silverDark,
+                  ),
+                ),
+                Text(
+                  dateStr,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: selectedDate != null ? AppTheme.darkNavy : AppTheme.silverDark,
+                  ),
+                ),
+              ],
+            ),
+            if (selectedDate != null && onClear != null) ...[
+              const SizedBox(width: 4),
+              InkWell(
+                onTap: onClear,
+                child: const Icon(
+                  Icons.close,
+                  size: 14,
+                  color: AppTheme.silverDark,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -72,6 +232,20 @@ class _ReportsScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (_activeSubView == 'ledger') {
+      return LedgerScreen(
+        onBack: () => setState(() => _activeSubView = null),
+      );
+    }
+
+    if (MediaQuery.of(context).size.width < 600) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          context.read<MobileTitleProvider>().clearTitle();
+        }
+      });
+    }
+
     final provider =
         context.watch<ReportProvider>();
 
@@ -185,31 +359,102 @@ class _ReportsScreenState
     required bool mobile,
     required bool tablet,
   }) {
+    final fromPicker = _buildDatePickerButton(
+      label: 'From Date',
+      selectedDate: _fromDate,
+      onTap: () => _selectFromDate(context),
+      onClear: _fromDate != null
+          ? () {
+              setState(() => _fromDate = null);
+              _fetchFilteredReports();
+            }
+          : null,
+    );
+
+    final toPicker = _buildDatePickerButton(
+      label: 'To Date',
+      selectedDate: _toDate,
+      onTap: () => _selectToDate(context),
+      onClear: _toDate != null
+          ? () {
+              setState(() => _toDate = null);
+              _fetchFilteredReports();
+            }
+          : null,
+    );
+
+    final ledgerBtn = ElevatedButton.icon(
+      onPressed: () {
+        setState(() {
+          _activeSubView = 'ledger';
+        });
+      },
+      icon: const Icon(
+        Icons.menu_book,
+        size: 17,
+      ),
+      label: const Text(
+        'View Central Ledger',
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppTheme.darkNavy,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+      ),
+    );
+
+    final printBtn = OutlinedButton.icon(
+      onPressed: _printReport,
+      icon: const Icon(
+        Icons.print,
+        size: 17,
+      ),
+      label: const Text(
+        'Print Report',
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppTheme.darkNavy,
+        side: const BorderSide(
+          color: AppTheme.silverBorder,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+      ),
+    );
+
     if (mobile) {
       return Container(
         width: double.infinity,
-        padding:
-            const EdgeInsets.all(13),
+        padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius:
-              BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color:
-                AppTheme.silverBorder,
+            color: AppTheme.silverBorder,
             width: 0.8,
           ),
         ),
         child: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 const Icon(
                   Icons.bar_chart,
-                  color:
-                      AppTheme.goldDark,
+                  color: AppTheme.goldDark,
                   size: 22,
                 ),
                 const SizedBox(width: 9),
@@ -217,98 +462,41 @@ class _ReportsScreenState
                   child: Text(
                     'Financial Reports & Business Intelligence',
                     maxLines: 2,
-                    overflow:
-                        TextOverflow.ellipsis,
-                    style:
-                        GoogleFonts
-                            .plusJakartaSans(
-                      fontWeight:
-                          FontWeight.bold,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.bold,
                       fontSize: 14,
+                      color: AppTheme.darkNavy,
                     ),
                   ),
                 ),
               ],
             ),
-
-            const SizedBox(height: 6),
-
+            const SizedBox(height: 4),
             const Text(
               'Live aggregated metrics directly calculated by MySQL engine',
-              maxLines: 3,
-              overflow:
-                  TextOverflow.ellipsis,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 10.5,
-                color:
-                    AppTheme.silverDark,
+                color: AppTheme.silverDark,
               ),
             ),
-
-            const SizedBox(height: 11),
-
-            SizedBox(
-              width: double.infinity,
-              child: Column(
-                children: [
-
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-
-                      onPressed: () {
-
-                        Navigator.push(
-
-                          context,
-
-                          MaterialPageRoute(
-
-                            builder: (_) =>
-                                const LedgerScreen(),
-
-                          ),
-
-                        );
-
-                      },
-
-                      icon: const Icon(
-                        Icons.menu_book,
-                        size: 18,
-                      ),
-
-                      label: const Text(
-                        'View Central Ledger',
-                      ),
-
-                    ),
-                  ),
-
-
-                  const SizedBox(height:10),
-
-
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-
-                      onPressed: _printReport,
-
-                      icon: const Icon(
-                        Icons.print,
-                        size:18,
-                      ),
-
-                      label: const Text(
-                        'Print Report',
-                      ),
-
-                    ),
-                  ),
-
-                ],
-              ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: fromPicker),
+                const SizedBox(width: 8),
+                Expanded(child: toPicker),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: ledgerBtn),
+                const SizedBox(width: 8),
+                Expanded(child: printBtn),
+              ],
             ),
           ],
         ),
@@ -317,17 +505,15 @@ class _ReportsScreenState
 
     return Container(
       width: double.infinity,
-      padding:
-          EdgeInsets.all(
-        tablet ? 13 : 16,
+      padding: EdgeInsets.symmetric(
+        horizontal: tablet ? 12 : 16,
+        vertical: 14,
       ),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color:
-              AppTheme.silverBorder,
+          color: AppTheme.silverBorder,
           width: 0.8,
         ),
       ),
@@ -335,95 +521,51 @@ class _ReportsScreenState
         children: [
           const Icon(
             Icons.bar_chart,
-            color:
-                AppTheme.goldDark,
+            color: AppTheme.goldDark,
             size: 24,
           ),
-
-          const SizedBox(width: 12),
-
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Financial Reports & Business Intelligence',
-                  maxLines: 2,
-                  overflow:
-                      TextOverflow.ellipsis,
-                  style: GoogleFonts
-                      .plusJakartaSans(
-                    fontWeight:
-                        FontWeight.bold,
-                    fontSize:
-                        tablet ? 14 : 15,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontWeight: FontWeight.bold,
+                    fontSize: tablet ? 13 : 14.5,
+                    color: AppTheme.darkNavy,
                   ),
                 ),
-
                 const SizedBox(height: 2),
-
                 const Text(
                   'Live aggregated metrics directly calculated by MySQL engine',
-                  maxLines: 2,
-                  overflow:
-                      TextOverflow.ellipsis,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11,
-                    color:
-                        AppTheme.silverDark,
+                    fontSize: 10,
+                    color: AppTheme.silverDark,
                   ),
                 ),
               ],
             ),
           ),
-
-          const SizedBox(width: 12),
-
-          ElevatedButton.icon(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      const LedgerScreen(),
-                ),
-              );
-            },
-            icon: const Icon(
-              Icons.menu_book,
-              size: 18,
-            ),
-            label: const Text(
-              'View Central Ledger',
-            ),
-
-            style:
-                ElevatedButton.styleFrom(
-              backgroundColor:
-                  AppTheme.darkNavy,
-              foregroundColor:
-                  Colors.white,
-            ),
-
+          const SizedBox(width: 10),
+          Container(
+            height: 32,
+            width: 1,
+            color: AppTheme.silverBorder,
           ),
-
-          const SizedBox(width:10),
-
-          OutlinedButton.icon(
-
-            onPressed: _printReport,
-
-            icon: const Icon(
-              Icons.print,
-              size:18,
-            ),
-
-            label: const Text(
-              'Print Report',
-            ),
-
-          ),
+          const SizedBox(width: 10),
+          fromPicker,
+          const SizedBox(width: 8),
+          toPicker,
+          const SizedBox(width: 10),
+          ledgerBtn,
+          const SizedBox(width: 8),
+          printBtn,
         ],
       ),
     );
@@ -660,6 +802,17 @@ class _ReportsScreenState
                     color: PdfColor.fromInt(0xFF64748B),
                   ),
                 ),
+                if (_fromDate != null || _toDate != null) ...[
+                  pw.SizedBox(height: 2),
+                  pw.Text(
+                    'Report Period: ${_fromDate != null ? DateFormat('dd-MM-yyyy').format(_fromDate!) : 'All'} to ${_toDate != null ? DateFormat('dd-MM-yyyy').format(_toDate!) : 'Present'}',
+                    style: const pw.TextStyle(
+                      fontSize: 8.5,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColor.fromInt(0xFFAA7C11),
+                    ),
+                  ),
+                ],
                 pw.SizedBox(height: 12),
 
                 pdfCard(

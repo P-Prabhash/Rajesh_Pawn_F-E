@@ -5,9 +5,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme.dart';
 import '../../providers/customer_provider.dart';
+import '../../providers/mobile_title_provider.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/image_picker_widget.dart';
 import '../../widgets/success_dialog.dart';
+import '../../widgets/swipe_back_detector.dart';
 
 class NewCustomerScreen extends StatefulWidget {
   final VoidCallback? onBack;
@@ -34,6 +36,16 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
   final _panCtrl = TextEditingController();
   String _uploadedPhotoUrl = '';
   bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<MobileTitleProvider>().setTitle('Register New Customer');
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -115,17 +127,20 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < 600;
 
-    return Material(
-      color: AppTheme.backgroundLight,
-      child: SizedBox(
-        width: double.infinity,
-        height: double.infinity,
-        child: Column(
-        children: [
-          _buildHeader(isMobile),
-          Expanded(
-            child: SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+    return SwipeBackDetector(
+      enabled: isMobile,
+      onSwipeBack: _handleCancel,
+      child: Material(
+        color: AppTheme.backgroundLight,
+        child: SizedBox(
+          width: double.infinity,
+          height: double.infinity,
+          child: Column(
+          children: [
+            _buildHeader(isMobile),
+            Expanded(
+              child: SingleChildScrollView(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: EdgeInsets.all(isMobile ? 14 : 24),
               child: Center(
                 child: Container(
@@ -417,15 +432,17 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
         ],
       ),
     ),
+    ),
     );
   }
 
   Widget _buildHeader(bool isMobile) {
+    if (isMobile) return const SizedBox.shrink();
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 12 : 24,
-        vertical: isMobile ? 12 : 16,
+      padding: const EdgeInsets.symmetric(
+        horizontal: 24,
+        vertical: 16,
       ),
       decoration: const BoxDecoration(
         color: AppTheme.darkNavy,

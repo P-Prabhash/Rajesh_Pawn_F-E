@@ -5,9 +5,11 @@ import 'package:provider/provider.dart';
 import '../../config/constants.dart';
 import '../../config/theme.dart';
 import '../../providers/loan_provider.dart';
+import '../../providers/mobile_title_provider.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/success_dialog.dart';
+import '../../widgets/swipe_back_detector.dart';
 
 class CloseLoanScreen extends StatefulWidget {
   final int loanId;
@@ -44,6 +46,9 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<MobileTitleProvider>().setTitle('Close Loan');
+      }
       _loadLoanDetails();
     });
   }
@@ -249,22 +254,26 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
     final isFullSettlement = pay >= _finalSettlementAmount - 0.001 && _finalSettlementAmount > 0;
     final isPrincipalCleared = pay >= _currentOutstanding - 0.001;
 
-    return Material(
-      color: AppTheme.backgroundLight,
-      child: SizedBox(
-        width: double.infinity,
-        height: double.infinity,
-        child: Column(
-        children: [
-          // Header
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 24, vertical: isMobile ? 12 : 16),
-            decoration: const BoxDecoration(
-              color: AppTheme.darkNavy,
-            ),
-            child: Row(
-              children: [
+    return SwipeBackDetector(
+      enabled: isMobile,
+      onSwipeBack: _handleCancel,
+      child: Material(
+        color: AppTheme.backgroundLight,
+        child: SizedBox(
+          width: double.infinity,
+          height: double.infinity,
+          child: Column(
+          children: [
+            // Header
+            if (!isMobile)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                decoration: const BoxDecoration(
+                  color: AppTheme.darkNavy,
+                ),
+                child: Row(
+                  children: [
                 IconButton(
                   tooltip: 'Back',
                   padding: EdgeInsets.zero,
@@ -656,6 +665,7 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
           ),
         ],
       ),
+    ),
     ),
     );
   }

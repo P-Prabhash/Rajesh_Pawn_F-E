@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../config/constants.dart';
 import '../../config/theme.dart';
 import '../../models/release.dart';
+import '../../providers/mobile_title_provider.dart';
 import '../../providers/release_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
@@ -159,6 +160,14 @@ class _ReleaseHistoryScreenState
           });
         },
       );
+    }
+
+    if (MediaQuery.of(context).size.width < 600) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          context.read<MobileTitleProvider>().clearTitle();
+        }
+      });
     }
 
     final provider = context.watch<ReleaseProvider>();

@@ -9,11 +9,12 @@ import '../../config/theme.dart';
 import '../../models/gold_item.dart';
 import '../../providers/customer_provider.dart';
 import '../../providers/loan_provider.dart';
+import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/success_dialog.dart';
-import '../payments/payment_screen.dart';
+import '../../widgets/swipe_back_detector.dart';
 
 class CreateNewLoanScreen extends StatefulWidget {
   final int? preselectedCustomerId;
@@ -79,6 +80,7 @@ class _CreateNewLoanScreenState
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      context.read<MobileTitleProvider>().setTitle('New Pawn Loan');
 
       final custProvider = context.read<CustomerProvider>();
       await custProvider.fetchCustomers();
@@ -431,16 +433,19 @@ class _CreateNewLoanScreenState
 
     final customers = context.watch<CustomerProvider>().customers;
 
-    return Material(
-      color: AppTheme.backgroundLight,
-      child: SizedBox(
-        width: double.infinity,
-        height: double.infinity,
-        child: Column(
-        children: [
-          _buildHeader(isMobile),
-          Expanded(
-            child: SingleChildScrollView(
+    return SwipeBackDetector(
+      enabled: isMobile,
+      onSwipeBack: _handleBackNavigation,
+      child: Material(
+        color: AppTheme.backgroundLight,
+        child: SizedBox(
+          width: double.infinity,
+          height: double.infinity,
+          child: Column(
+          children: [
+            _buildHeader(isMobile),
+            Expanded(
+              child: SingleChildScrollView(
               padding: EdgeInsets.all(isMobile ? 14 : 24),
               child: Center(
                 child: Container(
@@ -476,6 +481,7 @@ class _CreateNewLoanScreenState
         ],
       ),
     ),
+    ),
     );
   }
 
@@ -484,6 +490,7 @@ class _CreateNewLoanScreenState
   // ============================================================
 
   Widget _buildHeader(bool isMobile) {
+    if (isMobile) return const SizedBox.shrink();
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(

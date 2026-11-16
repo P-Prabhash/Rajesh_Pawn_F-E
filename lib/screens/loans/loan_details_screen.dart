@@ -10,11 +10,13 @@ import '../../models/payment.dart';
 import '../../models/release.dart';
 import '../../models/transaction.dart';
 import '../../providers/loan_provider.dart';
+import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/common_page_header.dart';
 import '../../widgets/gold_badge.dart';
+import '../../widgets/swipe_back_detector.dart';
 import '../payments/payment_screen.dart';
 import '../releases/partial_release_screen.dart';
 import 'close_loan_screen.dart';
@@ -44,6 +46,9 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<MobileTitleProvider>().setTitle('Loan Details');
+      }
       context.read<LoanProvider>().fetchLoanDetails(widget.loanId);
     });
   }
@@ -259,34 +264,46 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
     final double remainingPledgedWeight = double.tryParse(weights['remaining_pledged_weight']?.toString() ?? '0') ?? 0.0;
     final double progress = loan.totalDue > 0 ? (loan.totalPaid / loan.totalDue).clamp(0.0, 1.0) : 0.0;
 
-    return Container(
-      color: AppTheme.backgroundLight,
-      width: double.infinity,
-      height: double.infinity,
-      child: Column(
-        children: [
-          CommonPageHeader(
-            title: 'Pawn Loan Details: ${loan.loanNo}',
-            icon: Icons.shield,
-            onBack: _handleBack,
-            actions: [
-              IconButton(
-                tooltip: 'Print A4 Loan Receipt',
-                icon: const Icon(Icons.print, color: AppTheme.goldPrimary),
-                onPressed: _printLoanReceipt,
-              ),
-              IconButton(
-                icon: const Icon(Icons.refresh, color: Colors.white70),
-                onPressed: () => provider.fetchLoanDetails(widget.loanId),
-              ),
-            ],
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
+    if (isMobile && _activeActionView == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          context.read<MobileTitleProvider>().setTitle('Loan Details');
+        }
+      });
+    }
+
+    return SwipeBackDetector(
+      enabled: isMobile,
+      onSwipeBack: _handleBack,
+      child: Container(
+        color: AppTheme.backgroundLight,
+        width: double.infinity,
+        height: double.infinity,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (!isMobile)
+              CommonPageHeader(
+                title: 'Pawn Loan Details: ${loan.loanNo}',
+                icon: Icons.shield,
+                onBack: _handleBack,
+                actions: [
+                  IconButton(
+                    tooltip: 'Print A4 Loan Receipt',
+                    icon: const Icon(Icons.print, color: AppTheme.goldPrimary),
+                    onPressed: _printLoanReceipt,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.refresh, color: Colors.white70),
+                    onPressed: () => provider.fetchLoanDetails(widget.loanId),
+                  ),
+                ],
+              ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(isMobile ? 10 : 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
             // Top Action Bar
             _buildTopActionBar(loan, isMobile),
             const SizedBox(height: 18),
@@ -369,6 +386,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
       ),
     ),
   ],
+),
 ),
 );
 }

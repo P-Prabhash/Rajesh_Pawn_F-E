@@ -9,10 +9,12 @@ import '../../config/theme.dart';
 import '../../models/customer.dart';
 import '../../providers/customer_provider.dart';
 import '../../providers/gold_provider.dart';
+import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/image_picker_widget.dart';
 import '../../widgets/success_dialog.dart';
+import '../../widgets/swipe_back_detector.dart';
 
 class AddGoldScreen extends StatefulWidget {
   final int? customerId;
@@ -101,6 +103,7 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted) {
+        context.read<MobileTitleProvider>().setTitle('Add Gold Items');
         final custProvider = context.read<CustomerProvider>();
         await custProvider.fetchCustomers();
         if (_selectedCustomerId != null && _selectedCustomerId! > 0) {
@@ -827,16 +830,19 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
     final bool isMobile = width < 600;
     final bool isTablet = width >= 600 && width < 1200;
 
-    return Material(
-      color: AppTheme.backgroundLight,
-      child: SizedBox(
-        width: double.infinity,
-        height: double.infinity,
-        child: Column(
-        children: [
-          _buildResponsiveHeader(isMobile),
-          Expanded(
-            child: SingleChildScrollView(
+    return SwipeBackDetector(
+      enabled: isMobile,
+      onSwipeBack: _handleBackNavigation,
+      child: Material(
+        color: AppTheme.backgroundLight,
+        child: SizedBox(
+          width: double.infinity,
+          height: double.infinity,
+          child: Column(
+          children: [
+            _buildResponsiveHeader(isMobile),
+            Expanded(
+              child: SingleChildScrollView(
               padding: EdgeInsets.all(isMobile ? 14 : 24),
               child: Center(
                 child: Container(
@@ -909,6 +915,7 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
         ],
       ),
     ),
+    ),
     );
   }
 
@@ -930,6 +937,7 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
   // ============================================================
 
   Widget _buildResponsiveHeader(bool mobile) {
+    if (mobile) return const SizedBox.shrink();
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(

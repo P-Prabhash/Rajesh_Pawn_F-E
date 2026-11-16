@@ -13,6 +13,7 @@ import '../../models/payment.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../widgets/app_logo.dart';
+import '../../widgets/app_notification.dart';
 
 class DashboardScreen extends StatefulWidget {
   final Function(
@@ -34,6 +35,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   static const double tabletBreakpoint = 1200;
 
   String _selectedFilter = 'This Month';
+  DateTime? _fromDate;
+  DateTime? _toDate;
+  String _selectedType = 'Today';
 
   bool isMobile(double width) {
     return width < mobileBreakpoint;
@@ -50,11 +54,231 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    final now = DateTime.now();
+    _fromDate = now;
+    _toDate = now;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<DashboardProvider>().fetchSummary();
+      _fetchFilteredDashboard();
     });
+  }
+
+  void _fetchFilteredDashboard() {
+    final startStr = _fromDate != null ? DateFormat('yyyy-MM-dd').format(_fromDate!) : null;
+    final endStr = _toDate != null ? DateFormat('yyyy-MM-dd').format(_toDate!) : null;
+    context.read<DashboardProvider>().fetchSummary(startDate: startStr, endDate: endStr);
+  }
+
+  void _onTypeChanged(String val) {
+    final now = DateTime.now();
+    setState(() {
+      _selectedType = val;
+      if (val == 'Today') {
+        _fromDate = now;
+        _toDate = now;
+      } else if (val == 'Yesterday') {
+        final yest = now.subtract(const Duration(days: 1));
+        _fromDate = yest;
+        _toDate = yest;
+      } else if (val == 'This Week') {
+        _fromDate = now.subtract(Duration(days: now.weekday - 1));
+        _toDate = now;
+      } else if (val == 'This Month') {
+        _fromDate = DateTime(now.year, now.month, 1);
+        _toDate = now;
+      } else if (val == 'This Year') {
+        _fromDate = DateTime(now.year, 1, 1);
+        _toDate = now;
+      }
+    });
+    _fetchFilteredDashboard();
+  }
+
+  Future<void> _selectFromDate(BuildContext context) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _fromDate ?? DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+      builder: (context, child) {
+        return Theme(
+          data: ThemeData.light().copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: AppTheme.darkNavy,
+              onPrimary: Colors.white,
+              surface: Colors.white,
+              onSurface: AppTheme.darkNavy,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (!mounted) return;
+    if (picked != null) {
+      if (_toDate != null && picked.isAfter(_toDate!)) {
+        AppNotification.validation(
+          context,
+          'From Date cannot be later than To Date.',
+        );
+        return;
+      }
+      setState(() {
+        _fromDate = picked;
+        _selectedType = 'Custom';
+      });
+      _fetchFilteredDashboard();
+    }
+  }
+
+  Future<void> _selectToDate(BuildContext context) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _toDate ?? DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+      builder: (context, child) {
+        return Theme(
+          data: ThemeData.light().copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: AppTheme.darkNavy,
+              onPrimary: Colors.white,
+              surface: Colors.white,
+              onSurface: AppTheme.darkNavy,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (!mounted) return;
+    if (picked != null) {
+      if (_fromDate != null && picked.isBefore(_fromDate!)) {
+        AppNotification.validation(
+          context,
+          'To Date cannot be earlier than From Date.',
+        );
+        return;
+      }
+      setState(() {
+        _toDate = picked;
+        _selectedType = 'Custom';
+      });
+      _fetchFilteredDashboard();
+    }
+  }
+
+  Widget _buildBannerDateControl({
+    required String label,
+    required DateTime? date,
+    required VoidCallback onTap,
+  }) {
+    final dateStr = date != null ? DateFormat('dd MMM yyyy').format(date) : 'Select Date';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white70,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 4),
+        InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            height: 38,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  dateStr,
+                  style: GoogleFonts.plusJakartaSans(
+                    color: AppTheme.darkNavy,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.calendar_today_outlined,
+                  size: 15,
+                  color: AppTheme.darkNavy,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBannerTypeDropdown() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'Type',
+          style: TextStyle(
+            color: Colors.white70,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Container(
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: _selectedType,
+              isDense: true,
+              icon: const Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 20,
+                color: AppTheme.darkNavy,
+              ),
+              style: GoogleFonts.plusJakartaSans(
+                color: AppTheme.darkNavy,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
+              items: const [
+                DropdownMenuItem(value: 'Today', child: Text('Today')),
+                DropdownMenuItem(value: 'Yesterday', child: Text('Yesterday')),
+                DropdownMenuItem(value: 'This Week', child: Text('This Week')),
+                DropdownMenuItem(value: 'This Month', child: Text('This Month')),
+                DropdownMenuItem(value: 'This Year', child: Text('This Year')),
+                DropdownMenuItem(value: 'Custom', child: Text('Custom')),
+              ],
+              onChanged: (val) {
+                if (val != null) {
+                  _onTypeChanged(val);
+                }
+              },
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -404,61 +628,149 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // BUSINESS OVERVIEW HEADER WITH FILTER DROPDOWN
   // ============================================================
 
+  Widget _buildMobileDateControl({
+    required String label,
+    required DateTime? date,
+    required VoidCallback onTap,
+  }) {
+    final dateStr = date != null ? DateFormat('dd MMM yyyy').format(date) : 'Select Date';
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppTheme.silverBorder),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.silverDark,
+                  ),
+                ),
+                Text(
+                  dateStr,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.darkNavy,
+                  ),
+                ),
+              ],
+            ),
+            const Icon(
+              Icons.calendar_today_outlined,
+              size: 15,
+              color: AppTheme.goldDark,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildMobileBusinessOverviewHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Container(
-              width: 5,
-              height: 20,
-              decoration: BoxDecoration(
-                color: AppTheme.goldPrimary,
-                borderRadius: BorderRadius.circular(10),
-              ),
+            Row(
+              children: [
+                Container(
+                  width: 5,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    color: AppTheme.goldPrimary,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Text(
+                  'Business Overview',
+                  style: TextStyle(
+                    color: AppTheme.darkNavy,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            const Text(
-              'Business Overview',
-              style: TextStyle(
-                color: AppTheme.darkNavy,
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.silverBorder),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: _selectedType,
+                  isDense: true,
+                  icon: const Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 18,
+                    color: AppTheme.darkNavy,
+                  ),
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.darkNavy,
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'Today', child: Text('Today')),
+                    DropdownMenuItem(value: 'Yesterday', child: Text('Yesterday')),
+                    DropdownMenuItem(value: 'This Week', child: Text('This Week')),
+                    DropdownMenuItem(value: 'This Month', child: Text('This Month')),
+                    DropdownMenuItem(value: 'This Year', child: Text('This Year')),
+                    DropdownMenuItem(value: 'Custom', child: Text('Custom')),
+                  ],
+                  onChanged: (val) {
+                    if (val != null) {
+                      _onTypeChanged(val);
+                    }
+                  },
+                ),
               ),
             ),
           ],
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppTheme.silverBorder),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: _selectedFilter,
-              isDense: true,
-              icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: AppTheme.darkNavy),
-              style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: AppTheme.darkNavy,
+        if (_selectedType == 'Custom') ...[
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _buildMobileDateControl(
+                  label: 'From Date',
+                  date: _fromDate,
+                  onTap: () => _selectFromDate(context),
+                ),
               ),
-              items: const [
-                DropdownMenuItem(value: 'This Month', child: Text('This Month')),
-                DropdownMenuItem(value: 'Today', child: Text('Today')),
-                DropdownMenuItem(value: 'All Time', child: Text('All Time')),
-              ],
-              onChanged: (val) {
-                if (val != null) {
-                  setState(() => _selectedFilter = val);
-                }
-              },
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildMobileDateControl(
+                  label: 'To Date',
+                  date: _toDate,
+                  onTap: () => _selectToDate(context),
+                ),
+              ),
+            ],
           ),
-        ),
+        ],
       ],
     );
   }
@@ -635,7 +947,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildPremiumHeader(bool mobile) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(mobile ? 14 : 20),
+      padding: EdgeInsets.symmetric(
+        horizontal: mobile ? 14 : 20,
+        vertical: mobile ? 12 : 16,
+      ),
       decoration: BoxDecoration(
         gradient: AppTheme.darkNavyGradient,
         borderRadius: BorderRadius.circular(18),
@@ -652,6 +967,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ],
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
             width: 52,
@@ -663,6 +979,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   "JAIN JEWELERS",
@@ -681,25 +998,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     fontSize: mobile ? 11 : 13,
                   ),
                 ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: Colors.green.shade700,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Text(
-                    "● Database Connected",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
+          const SizedBox(width: 16),
+          if (!mobile)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                _buildBannerDateControl(
+                  label: 'From',
+                  date: _fromDate,
+                  onTap: () => _selectFromDate(context),
+                ),
+                const SizedBox(width: 12),
+                _buildBannerDateControl(
+                  label: 'To',
+                  date: _toDate,
+                  onTap: () => _selectToDate(context),
+                ),
+                const SizedBox(width: 12),
+                _buildBannerTypeDropdown(),
+              ],
+            ),
         ],
       ),
     );
