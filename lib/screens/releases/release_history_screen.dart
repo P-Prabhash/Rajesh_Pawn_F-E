@@ -9,31 +9,34 @@ import '../../models/release.dart';
 import '../../providers/release_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
-import '../../widgets/responsive_layout.dart';
 import 'partial_release_screen.dart';
 
 class ReleaseHistoryScreen extends StatefulWidget {
-  final Function(int tab, {Map<String, dynamic>? initialParams})?
-      onNavigate;
+  final Function(int tab, {Map<String, dynamic>? initialParams})? onNavigate;
+  final Map<String, dynamic>? initialParams;
 
   const ReleaseHistoryScreen({
     super.key,
     this.onNavigate,
+    this.initialParams,
   });
 
   @override
-  State<ReleaseHistoryScreen> createState() =>
-      _ReleaseHistoryScreenState();
+  State<ReleaseHistoryScreen> createState() => _ReleaseHistoryScreenState();
 }
 
-class _ReleaseHistoryScreenState
-    extends State<ReleaseHistoryScreen> {
+class _ReleaseHistoryScreenState extends State<ReleaseHistoryScreen> {
   final ScrollController _tableScrollCtrl = ScrollController();
   final ScrollController _mobileScrollCtrl = ScrollController();
+  bool _showReleaseForm = false;
 
   @override
   void initState() {
     super.initState();
+
+    if (widget.initialParams?['action'] == 'partial_release') {
+      _showReleaseForm = true;
+    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -53,16 +56,10 @@ class _ReleaseHistoryScreenState
   // NEW PARTIAL RELEASE
   // ============================================================
 
-  Future<void> _openPartialReleaseModal() async {
-    final result = await showResponsiveDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      child: const PartialReleaseScreen(),
-    );
-
-    if (result == true && mounted) {
-      context.read<ReleaseProvider>().fetchReleases();
-    }
+  void _openPartialReleaseModal() {
+    setState(() {
+      _showReleaseForm = true;
+    });
   }
 
   // ============================================================
@@ -122,6 +119,19 @@ class _ReleaseHistoryScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (_showReleaseForm) {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: PartialReleaseScreen(
+          preselectedLoanId: widget.initialParams?['loan_id'],
+          onBack: () {
+            setState(() => _showReleaseForm = false);
+            context.read<ReleaseProvider>().fetchReleases();
+          },
+        ),
+      );
+    }
+
     final provider = context.watch<ReleaseProvider>();
     final releases = provider.releases;
 

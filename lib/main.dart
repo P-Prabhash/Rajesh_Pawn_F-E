@@ -40,7 +40,6 @@ import 'screens/dashboard/dashboard_screen.dart';
 // ============================================================================
 
 import 'screens/customers/customer_list_screen.dart';
-import 'screens/customers/new_customer_screen.dart';
 
 // ============================================================================
 // GOLD
@@ -52,9 +51,6 @@ import 'screens/gold/gold_inventory_screen.dart';
 // LOANS
 // ============================================================================
 
-import 'screens/loans/close_loan_screen.dart';
-import 'screens/loans/create_additional_loan_screen.dart';
-import 'screens/loans/create_new_loan_screen.dart';
 import 'screens/loans/loan_list_screen.dart';
 
 // ============================================================================
@@ -62,7 +58,6 @@ import 'screens/loans/loan_list_screen.dart';
 // ============================================================================
 
 import 'screens/payments/payment_history_screen.dart';
-import 'screens/payments/payment_screen.dart';
 
 // ============================================================================
 // RECEIPTS
@@ -74,7 +69,6 @@ import 'screens/receipts/receipt_view_screen.dart';
 // RELEASES
 // ============================================================================
 
-import 'screens/releases/partial_release_screen.dart';
 import 'screens/releases/release_history_screen.dart';
 
 // ============================================================================
@@ -251,7 +245,7 @@ class _MainScreenState extends State<MainScreen> {
   // ==========================================================================
 
   final List<String> _titles = [
-    'ERP Dashboard & KPIs',
+    'Dashboard',
     'Customer Management',
     'Pawn Loan Management',
     'Payment & Collection Ledger',
@@ -299,6 +293,8 @@ class _MainScreenState extends State<MainScreen> {
     }
   }
 
+  Map<String, dynamic>? _activeInitialParams;
+
   void _handleNavigation(
     int targetTab, {
     Map<String, dynamic>? initialParams,
@@ -317,50 +313,8 @@ class _MainScreenState extends State<MainScreen> {
 
     setState(() {
       _currentTabIndex = targetTab;
+      _activeInitialParams = initialParams;
     });
-
-    if (initialParams == null) {
-      return;
-    }
-
-    if (!initialParams.containsKey('action')) {
-      return;
-    }
-
-    final action =
-        initialParams['action'];
-
-    WidgetsBinding.instance
-        .addPostFrameCallback(
-      (_) {
-        if (!mounted) {
-          return;
-        }
-
-        // ================================================================
-        // NEW CUSTOMER
-        // ================================================================
-
-        if (action == 'new_customer') {
-          showResponsiveDialog(context: context, child: const NewCustomerScreen());
-        } else if (action == 'new_loan') {
-          showResponsiveDialog(context: context, child: const CreateNewLoanScreen());
-        } else if (action == 'additional_loan') {
-          showResponsiveDialog(context: context, child: const CreateAdditionalLoanScreen());
-        } else if (action == 'new_payment') {
-          showResponsiveDialog(context: context, child: const PaymentScreen());
-        } else if (action == 'partial_release') {
-          showResponsiveDialog(context: context, child: const PartialReleaseScreen());
-        } else if (action == 'close_loan' && initialParams.containsKey('loan_id')) {
-          final loanId = initialParams['loan_id'];
-          showResponsiveDialog(context: context, child: CloseLoanScreen(loanId: loanId));
-        } else if (action == 'user_management') {
-          setState(() {
-            _currentTabIndex = 9;
-          });
-        }
-      },
-    );
   }
 
   // ==========================================================================
@@ -390,15 +344,30 @@ class _MainScreenState extends State<MainScreen> {
       case 0:
         return DashboardScreen(onNavigate: _handleNavigation);
       case 1:
-        return CustomerListScreen(onNavigate: _handleNavigation);
+        return CustomerListScreen(
+          onNavigate: _handleNavigation,
+          initialParams: _activeInitialParams,
+        );
       case 2:
-        return LoanListScreen(onNavigate: _handleNavigation);
+        return LoanListScreen(
+          onNavigate: _handleNavigation,
+          initialParams: _activeInitialParams,
+        );
       case 3:
-        return PaymentHistoryScreen(onNavigate: _handleNavigation);
+        return PaymentHistoryScreen(
+          onNavigate: _handleNavigation,
+          initialParams: _activeInitialParams,
+        );
       case 4:
-        return GoldInventoryScreen(onNavigate: _handleNavigation);
+        return GoldInventoryScreen(
+          onNavigate: _handleNavigation,
+          initialParams: _activeInitialParams,
+        );
       case 5:
-        return ReleaseHistoryScreen(onNavigate: _handleNavigation);
+        return ReleaseHistoryScreen(
+          onNavigate: _handleNavigation,
+          initialParams: _activeInitialParams,
+        );
       case 6:
         return const ReceiptViewScreen();
       case 7:

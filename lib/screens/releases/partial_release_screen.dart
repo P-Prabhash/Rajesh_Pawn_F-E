@@ -9,14 +9,17 @@ import '../../providers/release_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
+import '../../widgets/module_header.dart';
 import '../../widgets/success_dialog.dart';
 
 class PartialReleaseScreen extends StatefulWidget {
   final int? preselectedLoanId;
+  final VoidCallback? onBack;
 
   const PartialReleaseScreen({
     super.key,
     this.preselectedLoanId,
+    this.onBack,
   });
 
   @override
@@ -770,119 +773,44 @@ class _PartialReleaseScreenState
   }
 
   @override
-  Widget build(
-      BuildContext context) {
-    final screenWidth =
-        MediaQuery.of(context).size.width;
-
-    final isMobile =
-        screenWidth < 600;
-
-    final horizontalPadding =
-        isMobile ? 14.0 : 24.0;
-
-    final dialogWidth =
-        screenWidth < 700
-            ? screenWidth - 20
-            : 680.0;
-
-    final screenHeight = MediaQuery.of(context).size.height;
+  Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 600;
 
     return Material(
-      color: Colors.white,
-      child: SafeArea(
-        top: isMobile,
-        bottom: isMobile,
-        child: Center(
+      color: Colors.transparent,
+      child: Center(
+        child: SingleChildScrollView(
           child: Container(
-            width: isMobile ? double.infinity : dialogWidth,
-            height: isMobile ? double.infinity : null,
-            constraints: isMobile
-                ? const BoxConstraints.expand()
-                : BoxConstraints(
-                    maxHeight: screenHeight - 24,
-                  ),
-            margin: EdgeInsets.symmetric(
-              horizontal: isMobile ? 0 : 12,
-              vertical: isMobile ? 0 : 12,
-            ),
+            constraints: const BoxConstraints(maxWidth: 950),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(isMobile ? 0 : 16),
-              boxShadow: isMobile
-                  ? null
-                  : const [
-                      BoxShadow(
-                        color: Colors.black26,
-                        blurRadius: 20,
-                        offset: Offset(0, 10),
-                      ),
-                    ],
-            ),
-            child: Column(
-              mainAxisSize: isMobile ? MainAxisSize.max : MainAxisSize.min,
-              children: [
-                // HEADER
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isMobile ? 12 : 24,
-                    vertical: isMobile ? 12 : 14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.darkNavy,
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(
-                        isMobile ? 0 : 16,
-                      ),
-                    ),
-                  ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.lock_open,
-                      color: AppTheme.goldPrimary,
-                      size: 22,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Process Partial Gold Release',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: isMobile ? 14 : 16,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 36,
-                        minHeight: 36,
-                      ),
-                      icon: const Icon(
-                        Icons.close,
-                        color: Colors.white70,
-                      ),
-                      onPressed: _isSubmitting
-                          ? null
-                          : () => Navigator.of(context).pop(),
-                    ),
-                  ],
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppTheme.silverBorder),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
                 ),
-              ),
-
-              // BODY
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.all(
-                    isMobile ? 10 : horizontalPadding,
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ModuleHeader(
+                    title: 'Gold Release Operation',
+                    subtitle: 'Release pledged gold collateral and process payment',
+                    icon: Icons.lock_open_rounded,
+                    onBack: _isSubmitting ? null : (widget.onBack ?? () => Navigator.of(context).pop()),
                   ),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
+                  Padding(
+                    padding: EdgeInsets.all(isMobile ? 14 : 24),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const SizedBox(height: 2),
@@ -951,8 +879,8 @@ class _PartialReleaseScreenState
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
