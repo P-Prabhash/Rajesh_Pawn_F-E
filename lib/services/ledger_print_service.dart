@@ -415,35 +415,23 @@ class LedgerPrintService {
       ),
 
       columnWidths: {
-        0: const pw.FlexColumnWidth(
-          1.5,
-        ),
-        1: const pw.FlexColumnWidth(
-          1.3,
-        ),
-        2: const pw.FlexColumnWidth(
-          1.5,
-        ),
-        3: const pw.FlexColumnWidth(
-          1.0,
-        ),
-        4: const pw.FlexColumnWidth(
-          1.0,
-        ),
-        5: const pw.FlexColumnWidth(
-          0.9,
-        ),
-        6: const pw.FlexColumnWidth(
-          1.3,
-        ),
-        7: const pw.FlexColumnWidth(
-          2.0,
-        ),
+        0: const pw.FlexColumnWidth(1.4),
+        1: const pw.FlexColumnWidth(1.2),
+        2: const pw.FlexColumnWidth(1.3),
+        3: const pw.FlexColumnWidth(0.9),
+        4: const pw.FlexColumnWidth(1.4),
+        5: const pw.FlexColumnWidth(1.0),
+        6: const pw.FlexColumnWidth(1.0),
+        7: const pw.FlexColumnWidth(0.9),
+        8: const pw.FlexColumnWidth(1.2),
+        9: const pw.FlexColumnWidth(1.7),
       },
 
       headers: [
         'TX CODE',
         'EVENT TYPE',
+        'STAFF NAME',
+        'STAFF ID',
         'CUSTOMER',
         'LOAN NO',
         'AMOUNT',
@@ -454,41 +442,19 @@ class LedgerPrintService {
 
       data: transactions.map(
         (t) {
-          final amount =
-              _toDouble(
-            t.amount,
-          );
-
-          final weight =
-              _toDouble(
-            t.weight,
-          );
+          final amount = _toDouble(t.amount);
+          final weight = _toDouble(t.weight);
 
           return [
             t.transactionCode,
-
-            _displayType(
-              t.transactionType,
-            ),
-
-            '${t.customerName ?? 'Customer'}\n'
-                '${t.customerCode ?? ''}',
-
+            _displayType(t.transactionType),
+            t.staffName,
+            t.staffId,
+            '${t.customerName ?? 'Customer'}\n${t.customerCode ?? ''}',
             t.loanNo ?? '-',
-
-            amount > 0
-                ? _currency(
-                    amount,
-                  )
-                : '-',
-
-            weight > 0
-                ? '${weight.toStringAsFixed(3)} g'
-                : '-',
-
-            '${AppConstants.formatDate(t.date)} '
-                '${AppConstants.formatTime(t.time)}',
-
+            amount > 0 ? _currency(amount) : '-',
+            weight > 0 ? '${weight.toStringAsFixed(3)} g' : '-',
+            '${AppConstants.formatDate(t.date)} ${AppConstants.formatTime(t.time)}',
             t.remarks ?? '-',
           ];
         },

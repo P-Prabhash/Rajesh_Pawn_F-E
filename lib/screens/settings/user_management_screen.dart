@@ -2720,194 +2720,447 @@ class _UserManagementScreenState
 
   void _showEditUserDialog(
     BuildContext context,
-    Map<String, dynamic> user,
+    Map<String, dynamic> userMap,
   ) {
     final auth = context.read<AuthProvider>();
     if (!_isLoggedInAdmin(auth)) {
       _showMessage(context, 'Only ADMIN can edit users.');
       return;
     }
-    final fullName =
-        TextEditingController(
-      text: _value(
-        user,
-        [
-          'full_name',
-          'name',
-        ],
-      ),
-    );
 
-    final mobile =
-        TextEditingController(
-      text: _value(
-        user,
-        [
-          'mobile',
-        ],
-      ),
-    );
+    final provider = context.read<UserProvider>();
 
-    final email =
-        TextEditingController(
-      text: _value(
-        user,
-        [
-          'email',
-        ],
-      ),
+    final username = TextEditingController(
+      text: _value(userMap, ['username']),
     );
+    final fullName = TextEditingController(
+      text: _value(userMap, ['full_name', 'name']),
+    );
+    final mobile = TextEditingController(
+      text: _value(userMap, ['mobile']),
+    );
+    final email = TextEditingController(
+      text: _value(userMap, ['email']),
+    );
+    final employeeId = TextEditingController(
+      text: _value(userMap, ['employee_id', 'employeeId']),
+    );
+    final department = TextEditingController(
+      text: _value(userMap, ['department']),
+    );
+    final designation = TextEditingController(
+      text: _value(userMap, ['designation']),
+    );
+    final newPassword = TextEditingController();
+    final confirmPassword = TextEditingController();
 
-    showDialog(
+    String role = _value(userMap, ['role', 'role_code', 'role_name'])
+        .toUpperCase()
+        .replaceAll('-', '_')
+        .replaceAll(' ', '_');
+    if (role.isEmpty) role = 'STAFF';
+
+    String status = _value(userMap, ['status']).toUpperCase();
+    if (status.isEmpty) status = 'ACTIVE';
+
+    bool obscurePassword = true;
+    bool obscureConfirm = true;
+    bool saving = false;
+
+    final availableRoles = provider.roles
+        .map((item) => item['role_code']?.toString() ??
+            item['role_name']?.toString() ?? '')
+        .map((value) => value
+            .trim()
+            .toUpperCase()
+            .replaceAll('-', '_')
+            .replaceAll(' ', '_'))
+        .where((value) => value.isNotEmpty && value != 'SUPER_ADMIN')
+        .toSet()
+        .toList();
+
+    if (availableRoles.isNotEmpty && !availableRoles.contains(role)) {
+      availableRoles.add(role);
+    }
+
+    final isMobile = MediaQuery.of(context).size.width < 600;
+
+    showDialog<void>(
       context: context,
+      barrierDismissible: false,
+      useSafeArea: !isMobile,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final roles = availableRoles.isNotEmpty
+                ? availableRoles
+                : const <String>[
+                    'ADMIN',
+                    'MANAGER',
+                    'LOAN_OFFICER',
+                    'CASHIER',
+                    'GOLD_APPRAISER',
+                    'STAFF',
+                    'VIEWER',
+                  ];
 
-      builder:
-          (dialogContext) {
-        return AlertDialog(
-          title:
-              const Text(
-            'Edit User',
-
-            style:
-                TextStyle(
-              fontWeight:
-                  FontWeight.w900,
-            ),
-          ),
-
-          content:
-              SingleChildScrollView(
-            child:
-                SizedBox(
-              width: 430,
-
-              child:
-                  Column(
+            return AlertDialog(
+              insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: Row(
                 children: [
-                  _dialogField(
-                    fullName,
-                    'Full Name',
-                    Icons
-                        .badge_outlined,
+                  Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: AppTheme.darkNavy,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.manage_accounts_rounded,
+                      color: AppTheme.goldPrimary,
+                      size: 21,
+                    ),
                   ),
-
-                  const SizedBox(
-                    height: 12,
-                  ),
-
-                  _dialogField(
-                    mobile,
-                    'Mobile',
-                    Icons
-                        .phone_outlined,
-                  ),
-
-                  const SizedBox(
-                    height: 12,
-                  ),
-
-                  _dialogField(
-                    email,
-                    'Email',
-                    Icons
-                        .email_outlined,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Edit Staff User / Profile',
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                        ),
+                        Text(
+                          'Username: ${username.text}',
+                          style: const TextStyle(fontSize: 11, color: AppTheme.silverDark),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
-            ),
-          ),
+              content: SingleChildScrollView(
+                child: SizedBox(
+                  width: 580,
+                  child: Column(
+                    children: [
+                      // Full Name
+                      _dialogField(
+                        fullName,
+                        'Full Name *',
+                        Icons.badge_outlined,
+                      ),
+                      const SizedBox(height: 10),
 
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(
-                  dialogContext,
-                );
-              },
+                      // Employee ID & Mobile
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _dialogField(
+                              employeeId,
+                              'Employee ID',
+                              Icons.badge,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _dialogField(
+                              mobile,
+                              'Mobile',
+                              Icons.phone_outlined,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
 
-              child:
-                  const Text(
-                'CANCEL',
+                      // Department & Designation
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _dialogField(
+                              department,
+                              'Department',
+                              Icons.account_tree_outlined,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _dialogField(
+                              designation,
+                              'Designation',
+                              Icons.work_outline,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+
+                      // Email
+                      _dialogField(
+                        email,
+                        'Email',
+                        Icons.email_outlined,
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Role & Status Row
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Assign Role *',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.darkNavy,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                                  decoration: BoxDecoration(
+                                    border: Border.all(color: AppTheme.silverBorder),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: DropdownButtonHideUnderline(
+                                    child: DropdownButton<String>(
+                                      value: roles.contains(role) ? role : roles.first,
+                                      isExpanded: true,
+                                      items: roles
+                                          .map(
+                                            (r) => DropdownMenuItem<String>(
+                                              value: r,
+                                              child: Text(
+                                                r.replaceAll('_', ' '),
+                                                style: const TextStyle(fontSize: 12.5),
+                                              ),
+                                            ),
+                                          )
+                                          .toList(),
+                                      onChanged: (value) {
+                                        if (value != null) {
+                                          setDialogState(() => role = value);
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Status *',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.darkNavy,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                                  decoration: BoxDecoration(
+                                    border: Border.all(color: AppTheme.silverBorder),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: DropdownButtonHideUnderline(
+                                    child: DropdownButton<String>(
+                                      value: ['ACTIVE', 'INACTIVE', 'LOCKED'].contains(status)
+                                          ? status
+                                          : 'ACTIVE',
+                                      isExpanded: true,
+                                      items: const [
+                                        DropdownMenuItem(value: 'ACTIVE', child: Text('ACTIVE')),
+                                        DropdownMenuItem(value: 'INACTIVE', child: Text('INACTIVE')),
+                                        DropdownMenuItem(value: 'LOCKED', child: Text('LOCKED')),
+                                      ],
+                                      onChanged: (value) {
+                                        if (value != null) {
+                                          setDialogState(() => status = value);
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Optional Password Reset
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: newPassword,
+                              obscureText: obscurePassword,
+                              decoration: InputDecoration(
+                                labelText: 'New Password (Optional)',
+                                hintText: 'Leave blank to keep current',
+                                prefixIcon: const Icon(Icons.lock_outline, size: 18),
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    obscurePassword ? Icons.visibility_off : Icons.visibility,
+                                    size: 18,
+                                  ),
+                                  onPressed: () => setDialogState(() => obscurePassword = !obscurePassword),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextField(
+                              controller: confirmPassword,
+                              obscureText: obscureConfirm,
+                              decoration: InputDecoration(
+                                labelText: 'Confirm New Password',
+                                hintText: 'Re-enter new password',
+                                prefixIcon: const Icon(Icons.lock_outline, size: 18),
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    obscureConfirm ? Icons.visibility_off : Icons.visibility,
+                                    size: 18,
+                                  ),
+                                  onPressed: () => setDialogState(() => obscureConfirm = !obscureConfirm),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
+              actions: [
+                OutlinedButton.icon(
+                  onPressed: saving
+                      ? null
+                      : () {
+                          final userId = int.tryParse('${userMap['id'] ?? ''}') ?? 0;
+                          Navigator.pop(dialogContext);
+                          if (userId > 0) {
+                            _openPermissions(context, provider, userId);
+                          }
+                        },
+                  icon: const Icon(Icons.shield_outlined, size: 16),
+                  label: const Text('PERMISSIONS'),
+                ),
+                OutlinedButton(
+                  onPressed: saving ? null : () => Navigator.pop(dialogContext),
+                  child: const Text('CANCEL'),
+                ),
+                ElevatedButton(
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          final userId = int.tryParse('${userMap['id'] ?? ''}');
+                          if (userId == null || userId <= 0) {
+                            _showMessage(context, 'Invalid user selected.');
+                            return;
+                          }
 
-            ElevatedButton(
-              onPressed: () async {
-                final userId = int.tryParse('${user['id'] ?? ''}');
-                if (userId == null || userId <= 0) {
-                  _showMessage(context, 'Invalid user selected.');
-                  return;
-                }
+                          final adminId = int.tryParse(
+                            '${ApiService.currentUser?['id'] ?? ''}',
+                          );
+                          if (adminId == null || adminId <= 0) {
+                            _showMessage(
+                              context,
+                              'Authenticated ADMIN user not found.',
+                            );
+                            return;
+                          }
 
-                final adminId = int.tryParse(
-                  '${ApiService.currentUser?['id'] ?? ''}',
-                );
-                if (adminId == null || adminId <= 0) {
-                  _showMessage(
-                    context,
-                    'Authenticated ADMIN user not found.',
-                  );
-                  return;
-                }
+                          final nameValue = fullName.text.trim();
+                          if (nameValue.isEmpty) {
+                            _showMessage(context, 'Full Name is required.');
+                            return;
+                          }
 
-                final nameValue = fullName.text.trim();
-                if (nameValue.isEmpty) {
-                  _showMessage(context, 'Full Name is required.');
-                  return;
-                }
+                          if (newPassword.text.isNotEmpty) {
+                            if (newPassword.text.length < 6) {
+                              _showMessage(context, 'New password must contain at least 6 characters.');
+                              return;
+                            }
+                            if (newPassword.text != confirmPassword.text) {
+                              _showMessage(context, 'Passwords do not match.');
+                              return;
+                            }
+                          }
 
-                final provider = context.read<UserProvider>();
-                Navigator.pop(dialogContext);
+                          setDialogState(() => saving = true);
 
-                try {
-                  await ApiService.updateUser({
-                    'user_id': userId,
-                    'full_name': nameValue,
-                    'mobile': mobile.text.trim(),
-                    'email': email.text.trim(),
-                    'admin_id': adminId,
-                  });
+                          try {
+                            final updatePayload = <String, dynamic>{
+                              'user_id': userId,
+                              'full_name': nameValue,
+                              'mobile': mobile.text.trim(),
+                              'email': email.text.trim(),
+                              'department': department.text.trim(),
+                              'designation': designation.text.trim(),
+                              'role': role,
+                              'status': status,
+                              'admin_id': adminId,
+                            };
 
-                  if (!mounted) return;
-                  await provider.fetchUsers(
-                    search: provider.search,
-                    status: provider.selectedStatus,
-                    role: provider.selectedRole,
-                    page: provider.currentPage,
-                    limit: 25,
-                  );
+                            if (newPassword.text.isNotEmpty) {
+                              updatePayload['new_password'] = newPassword.text;
+                            }
 
-                  if (!context.mounted) return;
-                  _showMessage(
-                    context,
-                    'User updated successfully.',
-                  );
-                } catch (e) {
-                  if (!context.mounted) return;
-                  _showMessage(
-                    context,
-                    e.toString().replaceFirst('Exception: ', ''),
-                  );
-                }
-              },
+                            await ApiService.updateUser(updatePayload);
 
-              style:
-                  ElevatedButton
-                      .styleFrom(
-                backgroundColor:
-                    AppTheme
-                        .darkNavy,
+                            if (!mounted) return;
+                            await provider.fetchUsers(
+                              search: provider.search,
+                              status: provider.selectedStatus,
+                              role: provider.selectedRole,
+                              page: provider.currentPage,
+                              limit: 25,
+                            );
 
-                foregroundColor:
-                    Colors.white,
-              ),
+                            Navigator.pop(dialogContext);
 
-              child:
-                  const Text(
-                'SAVE CHANGES',
-              ),
-            ),
-          ],
+                            if (!context.mounted) return;
+                            _showMessage(
+                              context,
+                              'Staff user profile updated successfully.',
+                            );
+                          } catch (e) {
+                            setDialogState(() => saving = false);
+                            if (!context.mounted) return;
+                            _showMessage(
+                              context,
+                              e.toString().replaceFirst('Exception: ', ''),
+                            );
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.darkNavy,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: saving
+                      ? const SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                        )
+                      : const Text('SAVE CHANGES'),
+                ),
+              ],
+            );
+          },
         );
       },
     );

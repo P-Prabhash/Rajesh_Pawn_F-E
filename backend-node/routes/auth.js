@@ -234,6 +234,44 @@ router.post(['/verify-otp', '/verify_otp', '/verify-otp.php', '/verify_otp.php',
 
     const token = createAuthToken(user);
 
+    // Single active device check for Admin users
+    if (['ADMIN', 'SUPER_ADMIN', 'OWNER'].includes(role)) {
+      try {
+        await db.query(`
+          CREATE TABLE IF NOT EXISTS active_admin_sessions (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            session_token VARCHAR(500) NOT NULL,
+            device_info VARCHAR(255) DEFAULT NULL,
+            is_active INT DEFAULT 1,
+            last_active_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+          )
+        `);
+
+        const [activeSessions] = await db.query(
+          `SELECT * FROM active_admin_sessions WHERE user_id = ? AND is_active = 1 AND last_active_at > NOW() - INTERVAL 12 HOUR LIMIT 1`,
+          [user.id]
+        );
+
+        if (activeSessions.length > 0) {
+          return res.status(409).json({
+            success: false,
+            code: 'ADMIN_ALREADY_LOGGED_IN',
+            message: 'Your Admin account is currently active on another device.'
+          });
+        }
+
+        await db.query(
+          `INSERT INTO active_admin_sessions (user_id, session_token, device_info, is_active) VALUES (?, ?, ?, 1)`,
+          [user.id, token, req.get('user-agent') || 'Unknown Device']
+        );
+      } catch (sessErr) {
+        console.error('[ERP AUTH SESSION ERROR]', sessErr);
+      }
+    }
+
     // Update last login
     try {
       await db.query(
@@ -366,6 +404,21 @@ router.get(['/me', '/me.php', '/auth/me', '/auth/me.php', '/api/auth/me', '/api/
 // POST /auth/logout (.php)
 // ============================================================
 router.post(['/logout', '/logout.php', '/auth/logout', '/auth/logout.php', '/api/auth/logout', '/api/auth/logout.php'], async (req, res) => {
+  const authHeader = req.headers['authorization'];
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.split(' ')[1];
+    try {
+      const jwt = require('jsonwebtoken');
+      const { JWT_SECRET } = require('../config/auth');
+      const decoded = jwt.verify(token, JWT_SECRET);
+      const db = await getPool();
+      await db.query(
+        `UPDATE active_admin_sessions SET is_active = 0 WHERE user_id = ?`,
+        [decoded.id]
+      );
+    } catch (e) {}
+  }
+
   return res.json({ success: true, message: 'Logged out successfully.' });
 });
 

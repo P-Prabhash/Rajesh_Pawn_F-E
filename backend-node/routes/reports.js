@@ -20,9 +20,19 @@ router.get(['/summary', '/summary.php'], requirePermission('report.view'), async
 
     if (startDate && endDate) {
       dateLoanFilter = ' WHERE opened_date BETWEEN ? AND ?';
-      datePmtFilter = ' WHERE payment_date BETWEEN ? AND ?';
+      datePmtFilter = ' WHERE DATE(payment_date) BETWEEN ? AND ?';
       loanParams.push(startDate, endDate);
       pmtParams.push(startDate, endDate);
+    } else if (startDate) {
+      dateLoanFilter = ' WHERE opened_date >= ?';
+      datePmtFilter = ' WHERE DATE(payment_date) >= ?';
+      loanParams.push(startDate);
+      pmtParams.push(startDate);
+    } else if (endDate) {
+      dateLoanFilter = ' WHERE opened_date <= ?';
+      datePmtFilter = ' WHERE DATE(payment_date) <= ?';
+      loanParams.push(endDate);
+      pmtParams.push(endDate);
     }
 
     // 1. Loan Disbursement Breakdown (by loan_type)

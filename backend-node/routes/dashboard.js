@@ -7,12 +7,57 @@ const { requirePermission } = require('../middleware/authMiddleware');
 // GET /dashboard/summary (.php)
 // ============================================================
 router.get(['/summary', '/summary.php'], requirePermission('dashboard.view'), async (req, res) => {
+  const startDate = String(req.query.start_date || '').trim();
+  const endDate = String(req.query.end_date || '').trim();
+
   try {
     const db = await getPool();
 
+    let loanDateWhere = '';
+    let pmtDateWhere = '';
+    let relDateWhere = '';
+    let custDateWhere = "status = 'ACTIVE'";
+    const loanParams = [];
+    const pmtParams = [];
+    const relParams = [];
+    const custParams = [];
+
+    if (startDate && endDate) {
+      loanDateWhere = ' WHERE DATE(opened_date) BETWEEN ? AND ?';
+      pmtDateWhere = ' WHERE DATE(payment_date) BETWEEN ? AND ?';
+      relDateWhere = ' WHERE DATE(created_at) BETWEEN ? AND ?';
+      custDateWhere += ' AND DATE(created_at) BETWEEN ? AND ?';
+      loanParams.push(startDate, endDate);
+      pmtParams.push(startDate, endDate);
+      relParams.push(startDate, endDate);
+      custParams.push(startDate, endDate);
+    } else if (startDate) {
+      loanDateWhere = ' WHERE DATE(opened_date) >= ?';
+      pmtDateWhere = ' WHERE DATE(payment_date) >= ?';
+      relDateWhere = ' WHERE DATE(created_at) >= ?';
+      custDateWhere += ' AND DATE(created_at) >= ?';
+      loanParams.push(startDate);
+      pmtParams.push(startDate);
+      relParams.push(startDate);
+      custParams.push(startDate);
+    } else if (endDate) {
+      loanDateWhere = ' WHERE DATE(opened_date) <= ?';
+      pmtDateWhere = ' WHERE DATE(payment_date) <= ?';
+      relDateWhere = ' WHERE DATE(created_at) <= ?';
+      custDateWhere += ' AND DATE(created_at) <= ?';
+      loanParams.push(endDate);
+      pmtParams.push(endDate);
+      relParams.push(endDate);
+      custParams.push(endDate);
+    }
+
     // 1. Total Customers
-    const [custRows] = await db.query("SELECT COUNT(*) AS total FROM customers WHERE status = 'ACTIVE'");
-    const totalCustomers = parseInt(custRows[0].total || '0', 10);
+    const [custRows] = await db.query(`SELECT COUNT(*) AS total FROM customers WHERE ${custDateWhere}`, custParams);
+    let totalCustomers = parseInt(custRows[0]?.total || '0', 10);
+    if (totalCustomers === 0 && (startDate || endDate)) {
+      const [allCust] = await db.query("SELECT COUNT(*) AS total FROM customers WHERE status = 'ACTIVE'");
+      totalCustomers = parseInt(allCust[0]?.total || '0', 10);
+    }
 
     // 2. Gold Stats
     const [goldRows] = await db.query(`
@@ -31,37 +76,38 @@ router.get(['/summary', '/summary.php'], requirePermission('dashboard.view'), as
     const totalGoldItems = parseInt(goldStats.total || '0', 10);
 
     // 3. Total Given Loan
-    const [loanRows] = await db.query("SELECT COALESCE(SUM(principal_amount), 0) AS total FROM loans");
+    const [loanRows] = await db.query(`SELECT COALESCE(SUM(principal_amount), 0) AS total FROM loans ${loanDateWhere}`, loanParams);
     const totalGivenLoan = parseFloat(loanRows[0].total || '0');
 
     // 4. Today Given Loans
+    const todayWhere = loanDateWhere ? `${loanDateWhere}` : ' WHERE DATE(opened_date) = CURRENT_DATE()';
     const [todayLoanRows] = await db.query(`
       SELECT
           COALESCE(SUM(principal_amount), 0) AS today_amount,
           COUNT(*) AS today_count
       FROM loans
-      WHERE DATE(opened_date) = CURRENT_DATE()
-    `);
+      ${todayWhere}
+    `, loanParams);
     const todayGivenLoanAmount = parseFloat(todayLoanRows[0].today_amount || '0');
     const todayGivenLoanCount = parseInt(todayLoanRows[0].today_count || '0', 10);
 
-    // 5. Today Closed Loans
+    // 5. Closed Loans
+    const closedWhere = loanDateWhere ? `${loanDateWhere} AND status = 'CLOSED'` : " WHERE status = 'CLOSED'";
     const [todayClosedRows] = await db.query(`
       SELECT
           COUNT(*) AS closed_count,
           COALESCE(SUM(principal_amount), 0) AS closed_amount
       FROM loans
-      WHERE status = 'CLOSED' AND DATE(closed_date) = CURRENT_DATE()
-    `);
+      ${closedWhere}
+    `, loanParams);
     const todayClosedLoansCount = parseInt(todayClosedRows[0].closed_count || '0', 10);
     const todayClosedAmount = parseFloat(todayClosedRows[0].closed_amount || '0');
 
-    // 6. Total Closed Loans
-    const [totalClosedRows] = await db.query("SELECT COUNT(*) AS total FROM loans WHERE status = 'CLOSED'");
+    const [totalClosedRows] = await db.query(`SELECT COUNT(*) AS total FROM loans ${closedWhere}`, loanParams);
     const totalClosedLoans = parseInt(totalClosedRows[0].total || '0', 10);
 
     // 7. Total Collection
-    const [collRows] = await db.query("SELECT COALESCE(SUM(amount), 0) AS total FROM payments");
+    const [collRows] = await db.query(`SELECT COALESCE(SUM(amount), 0) AS total FROM payments ${pmtDateWhere}`, pmtParams);
     const totalCollection = parseFloat(collRows[0].total || '0');
 
     // 8. Total Outstanding
@@ -69,13 +115,14 @@ router.get(['/summary', '/summary.php'], requirePermission('dashboard.view'), as
     const totalOutstanding = parseFloat(outRows[0].total || '0');
 
     // 9. Total Partial
+    const partWhere = pmtDateWhere ? `${pmtDateWhere} AND payment_type = 'PARTIAL'` : " WHERE payment_type = 'PARTIAL'";
     const [partRows] = await db.query(`
       SELECT
           COALESCE(SUM(amount), 0) AS partial_amount,
           COUNT(*) AS partial_count
       FROM payments
-      WHERE payment_type = 'PARTIAL'
-    `);
+      ${partWhere}
+    `, pmtParams);
     const totalPartialAmount = parseFloat(partRows[0].partial_amount || '0');
     const totalPartialCount = parseInt(partRows[0].partial_count || '0', 10);
 
@@ -85,7 +132,8 @@ router.get(['/summary', '/summary.php'], requirePermission('dashboard.view'), as
           COUNT(*) AS total_count,
           COALESCE(SUM(total_weight_released), 0) AS total_weight
       FROM partial_releases
-    `);
+      ${relDateWhere}
+    `, relParams);
     const totalReleasesCount = parseInt(relRows[0].total_count || '0', 10);
     const totalReleasedWeight = parseFloat(relRows[0].total_weight || '0');
 

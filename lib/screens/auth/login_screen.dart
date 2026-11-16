@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 
 import '../../config/theme.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/api_service.dart';
+import '../../widgets/admin_already_logged_in_dialog.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/app_notification.dart';
 import 'otp_verification_screen.dart';
@@ -80,14 +82,36 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
+      if (res['code'] == 'ADMIN_ALREADY_LOGGED_IN' ||
+          res['message']?.toString().toLowerCase().contains('active on another device') == true) {
+        AdminAlreadyLoggedInDialog.show(
+          context,
+          onOk: () {
+            _passwordController.clear();
+          },
+        );
+        return;
+      }
+
       final msg = res['message']?.toString() ?? authProvider.errorMessage ?? 'Invalid username or password';
       if (mounted) {
         AppNotification.error(context, msg);
       }
     } catch (e) {
       if (!mounted) return;
-      final msg = e.toString().replaceFirst('Exception: ', '');
-      AppNotification.error(context, msg);
+      if (e is AdminAlreadyLoggedInException ||
+          e.toString().contains('ADMIN_ALREADY_LOGGED_IN') ||
+          e.toString().toLowerCase().contains('active on another device')) {
+        AdminAlreadyLoggedInDialog.show(
+          context,
+          onOk: () {
+            _passwordController.clear();
+          },
+        );
+      } else {
+        final msg = e.toString().replaceFirst('Exception: ', '');
+        AppNotification.error(context, msg);
+      }
     } finally {
       if (mounted) {
         setState(() {

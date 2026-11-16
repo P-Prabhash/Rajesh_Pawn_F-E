@@ -15,6 +15,19 @@ import '../models/dashboard_summary.dart';
 import '../models/receipt_data.dart';
 import 'storage_service.dart';
 
+class AdminAlreadyLoggedInException implements Exception {
+  final String message;
+  final String code;
+
+  AdminAlreadyLoggedInException({
+    this.message = 'Your Admin account is currently active on another device.',
+    this.code = 'ADMIN_ALREADY_LOGGED_IN',
+  });
+
+  @override
+  String toString() => message;
+}
+
 class ApiService {
   static const String baseUrl = AppConstants.defaultApiBaseUrl;
   static String? authToken;
@@ -602,27 +615,36 @@ class ApiService {
   // ============================================================
 
   static Future<DashboardSummary> getDashboard({
+    String? startDate,
+    String? endDate,
     String? fromDate,
     String? toDate,
     String? period,
   }) async {
     final params = <String, String>{};
-    if (fromDate != null && fromDate.trim().isNotEmpty) {
-      params['from_date'] = fromDate.trim();
-      params['fromDate'] = fromDate.trim();
-      params['start_date'] = fromDate.trim();
+
+    final effectiveStartDate = startDate ?? fromDate;
+    if (effectiveStartDate != null && effectiveStartDate.trim().isNotEmpty) {
+      final normalized = _normalizeApiDate(effectiveStartDate);
+      params['start_date'] = normalized;
+      params['from_date'] = normalized;
+      params['fromDate'] = normalized;
     }
-    if (toDate != null && toDate.trim().isNotEmpty) {
-      params['to_date'] = toDate.trim();
-      params['toDate'] = toDate.trim();
-      params['end_date'] = toDate.trim();
+
+    final effectiveEndDate = endDate ?? toDate;
+    if (effectiveEndDate != null && effectiveEndDate.trim().isNotEmpty) {
+      final normalized = _normalizeApiDate(effectiveEndDate);
+      params['end_date'] = normalized;
+      params['to_date'] = normalized;
+      params['toDate'] = normalized;
     }
+
     if (period != null && period.trim().isNotEmpty) {
       params['period'] = period.trim();
     }
 
     final res = await _get(
-      'dashboard/summary',
+      'dashboard/summary.php',
       params.isNotEmpty ? params : null,
     );
 
