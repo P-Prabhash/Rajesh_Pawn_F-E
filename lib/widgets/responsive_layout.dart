@@ -15,7 +15,6 @@ import '../providers/auth_provider.dart';
 import '../providers/customer_provider.dart';
 import '../providers/gold_provider.dart';
 import '../providers/loan_provider.dart';
-import '../providers/mobile_title_provider.dart';
 import '../providers/payment_provider.dart';
 import '../providers/release_provider.dart';
 import '../providers/user_provider.dart';
@@ -94,34 +93,31 @@ class _IstClockWidgetState extends State<IstClockWidget> {
     final effectiveTimeColor = widget.timeColor ?? AppTheme.darkNavy;
     final effectiveDateColor = widget.dateColor ?? AppTheme.silverDark;
 
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: widget.crossAxisAlignment,
-        children: [
-          Text(
-            timeStr,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w800,
-              color: effectiveTimeColor,
-              height: 1.0,
-            ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: widget.crossAxisAlignment,
+      children: [
+        Text(
+          timeStr,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+            color: effectiveTimeColor,
+            height: 1.1,
           ),
-          const SizedBox(height: 1),
-          Text(
-            dateStr,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 9.5,
-              fontWeight: FontWeight.w600,
-              color: effectiveDateColor,
-              height: 1.0,
-            ),
+        ),
+        const SizedBox(height: 1),
+        Text(
+          dateStr,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            color: effectiveDateColor,
+            height: 1.1,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -1044,11 +1040,6 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
   // ==========================================================================
 
   Widget _buildMobileLayout(BuildContext context) {
-    final titleOverride = context.watch<MobileTitleProvider>().titleOverride;
-    final displayTitle = (titleOverride != null && titleOverride.isNotEmpty)
-        ? titleOverride
-        : widget.title;
-
     final bottomNavItems = _navItems.asMap().entries.where(
       (entry) {
         const mobileIndices = <int>[0, 1, 2, 3];
@@ -1070,41 +1061,29 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
       appBar: AppBar(
         titleSpacing: 0,
         title: Text(
-          displayTitle,
+          widget.title,
           style: GoogleFonts.plusJakartaSans(
-            fontSize: 15,
+            fontSize: 16,
             fontWeight: FontWeight.w700,
             color: Colors.white,
           ),
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 44),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4),
-                    child: IstClockWidget(
-                      timeColor: AppTheme.goldPrimary,
-                      dateColor: Colors.white70,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                    ),
-                  ),
-                  _buildCompactProfileBadge(context),
-                  if (widget.actions != null && widget.actions!.isNotEmpty) ...[
-                    const SizedBox(width: 4),
-                    ...widget.actions!,
-                  ],
-                  const SizedBox(width: 6),
-                ],
-              ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 6),
+            child: IstClockWidget(
+              timeColor: AppTheme.goldPrimary,
+              dateColor: Colors.white70,
+              crossAxisAlignment: CrossAxisAlignment.end,
             ),
           ),
+          _buildCompactProfileBadge(context),
+          if (widget.actions != null && widget.actions!.isNotEmpty) ...[
+            const SizedBox(width: 4),
+            ...widget.actions!,
+          ],
+          const SizedBox(width: 8),
         ],
       ),
 
@@ -1121,16 +1100,6 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                   ? bottomCurrentPosition
                   : 0,
               type: BottomNavigationBarType.fixed,
-              backgroundColor: AppTheme.darkNavy,
-              selectedItemColor: AppTheme.goldPrimary,
-              unselectedItemColor: const Color(0xFF94A3B8),
-              selectedLabelStyle: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 11,
-              ),
-              unselectedLabelStyle: const TextStyle(
-                fontSize: 10,
-              ),
               onTap: (visibleIndex) {
                 if (visibleIndex < 0 || visibleIndex >= bottomNavItems.length) {
                   return;

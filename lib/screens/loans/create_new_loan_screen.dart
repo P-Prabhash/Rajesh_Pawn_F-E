@@ -9,27 +9,20 @@ import '../../config/theme.dart';
 import '../../models/gold_item.dart';
 import '../../providers/customer_provider.dart';
 import '../../providers/loan_provider.dart';
-import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/success_dialog.dart';
-import '../../widgets/swipe_back_detector.dart';
+import '../payments/payment_screen.dart';
 
 class CreateNewLoanScreen extends StatefulWidget {
   final int? preselectedCustomerId;
   final List<int>? preselectedGoldItemIds;
-  final VoidCallback? onBack;
-  final VoidCallback? onSuccess;
-  final Function(int targetTab, {Map<String, dynamic>? initialParams})? onNavigate;
 
   const CreateNewLoanScreen({
     super.key,
     this.preselectedCustomerId,
     this.preselectedGoldItemIds,
-    this.onBack,
-    this.onSuccess,
-    this.onNavigate,
   });
 
   @override
@@ -41,7 +34,6 @@ class _CreateNewLoanScreenState
     extends State<CreateNewLoanScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  Map<String, dynamic>? _activeReceiptData;
   int? _selectedCustomerId;
 
   final TextEditingController _customerSearchCtrl =
@@ -80,7 +72,6 @@ class _CreateNewLoanScreenState
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      context.read<MobileTitleProvider>().setTitle('New Pawn Loan');
 
       final custProvider = context.read<CustomerProvider>();
       await custProvider.fetchCustomers();
@@ -327,47 +318,40 @@ class _CreateNewLoanScreenState
           title: 'Pawn Loan Created Successfully',
           message: 'The pawn loan has been saved successfully.',
           onOk: () {
-            if (widget.onSuccess != null) {
-              widget.onSuccess!();
-            } else if (widget.onBack != null) {
-              widget.onBack!();
-            }
+            Navigator.of(context).pop(true);
           },
           nextLabel: 'Process Payment',
           onNext: () {
-            final targetLoanId = loanId is int ? loanId : int.tryParse(loanId?.toString() ?? '');
-            final targetLoanData = loanData is Map<String, dynamic>
-                ? loanData
-                : (loanData is Map ? Map<String, dynamic>.from(loanData) : null);
-
-            if (widget.onNavigate != null) {
-              widget.onNavigate!(3, initialParams: {
-                'action': 'new_payment',
-                'preselectedLoanId': targetLoanId,
-                'initialLoanData': targetLoanData,
-              });
-            } else if (widget.onSuccess != null) {
-              widget.onSuccess!();
-            } else if (widget.onBack != null) {
-              widget.onBack!();
-            }
+            Navigator.of(context).pop(true);
+            showDialog(
+              context: context,
+              builder: (_) {
+                return PaymentScreen(
+                  preselectedLoanId: loanId is int ? loanId : int.tryParse(loanId?.toString() ?? ''),
+                  initialLoanData: loanData is Map<String, dynamic>
+                      ? loanData
+                      : (loanData is Map ? Map<String, dynamic>.from(loanData) : null),
+                );
+              },
+            );
           },
           printLabel: 'Print Receipt',
           onPrint: () {
-            final receiptData = receipt is Map<String, dynamic>
-                ? receipt
-                : (receipt is Map ? Map<String, dynamic>.from(receipt) : null);
-
-            if (receiptData != null) {
-              if (widget.onNavigate != null) {
-                widget.onNavigate!(6, initialParams: {'receiptData': receiptData});
-              } else {
-                setState(() {
-                  _activeReceiptData = receiptData;
-                });
-              }
-            } else if (widget.onSuccess != null) {
-              widget.onSuccess!();
+            Navigator.of(context).pop(true);
+            if (receipt != null) {
+              showDialog(
+                context: context,
+                builder: (_) {
+                  return Dialog(
+                    insetPadding: const EdgeInsets.all(10),
+                    child: A4ReceiptViewer(
+                      receiptData: receipt is Map<String, dynamic>
+                          ? receipt
+                          : Map<String, dynamic>.from(receipt as Map),
+                    ),
+                  );
+                },
+              );
             }
           },
         );
@@ -392,15 +376,11 @@ class _CreateNewLoanScreenState
   void _handleBackNavigation() {
     if (_isSubmitting) return;
 
-    if (widget.onBack != null) {
-      widget.onBack!();
-    } else if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop({
-        'action': 'back',
-        'customerId': _selectedCustomerId,
-        'goldItemIds': _selectedGoldItemIds.toList(),
-      });
-    }
+    Navigator.of(context).pop({
+      'action': 'back',
+      'customerId': _selectedCustomerId,
+      'goldItemIds': _selectedGoldItemIds.toList(),
+    });
   }
 
   // ============================================================
@@ -409,96 +389,119 @@ class _CreateNewLoanScreenState
 
   @override
   Widget build(BuildContext context) {
-    if (_activeReceiptData != null) {
-      return A4ReceiptViewer(
-        receiptData: _activeReceiptData!,
-        onClose: () {
-          if (widget.onSuccess != null) {
-            widget.onSuccess!();
-          } else if (widget.onBack != null) {
-            widget.onBack!();
-          } else {
-            setState(() {
-              _activeReceiptData = null;
-            });
-          }
-        },
-      );
-    }
+    final width =
+        MediaQuery.of(context).size.width;
 
-    final width = MediaQuery.of(context).size.width;
     final isMobile = width < 600;
-    final isTablet = width >= 600 && width < 1200;
-    final isDesktop = width >= 1200;
 
-    final customers = context.watch<CustomerProvider>().customers;
+    final isTablet =
+        width >= 600 && width < 1200;
 
-    return SwipeBackDetector(
-      enabled: isMobile,
-      onSwipeBack: _handleBackNavigation,
+    final isDesktop =
+        width >= 1200;
+
+    final customers =
+        context
+            .watch<CustomerProvider>()
+            .customers;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _handleBackNavigation();
+      },
       child: Material(
-        color: AppTheme.backgroundLight,
-        child: SizedBox(
-          width: double.infinity,
-          height: double.infinity,
-          child: Column(
-          children: [
-            _buildHeader(isMobile),
-            Expanded(
-              child: SingleChildScrollView(
-              padding: EdgeInsets.all(isMobile ? 14 : 24),
-              child: Center(
-                child: Container(
-                  constraints: const BoxConstraints(maxWidth: 1050),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppTheme.silverBorder,
-                      width: 0.8,
+        color: Colors.transparent,
+        child: Center(
+          child: Container(
+          width: isDesktop
+              ? 1050
+              : isTablet
+                  ? 850
+                  : double.infinity,
+          constraints: BoxConstraints(
+            maxHeight: isMobile
+                ? double.infinity
+                : MediaQuery.of(context).size.height * 0.94,
+          ),
+          margin: EdgeInsets.symmetric(
+            horizontal: isMobile ? 0 : 20,
+            vertical: isMobile ? 0 : 20,
+          ),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(
+              isMobile ? 0 : 18,
+            ),
+            boxShadow: isMobile
+                ? null
+                : const [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 25,
+                      offset: Offset(0, 12),
                     ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x05000000),
-                        blurRadius: 10,
-                        offset: Offset(0, 4),
-                      ),
-                    ],
+                  ],
+          ),
+          child: Column(
+            children: [
+              _buildHeader(
+                isMobile,
+              ),
+
+              Expanded(
+                child: SingleChildScrollView(
+                  padding:
+                      EdgeInsets.all(
+                    isMobile
+                        ? 14
+                        : isTablet
+                            ? 20
+                            : 26,
                   ),
-                  padding: EdgeInsets.all(isMobile ? 14 : 24),
                   child: Form(
                     key: _formKey,
                     child: isDesktop
-                        ? _buildDesktopForm(customers)
+                        ? _buildDesktopForm(
+                            customers,
+                          )
                         : isTablet
-                            ? _buildTabletForm(customers)
-                            : _buildMobileForm(customers),
+                            ? _buildTabletForm(
+                                customers,
+                              )
+                            : _buildMobileForm(
+                                customers,
+                              ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     ),
-    ),
-    );
-  }
+  );
+}
 
   // ============================================================
   // HEADER
   // ============================================================
 
-  Widget _buildHeader(bool isMobile) {
-    if (isMobile) return const SizedBox.shrink();
+  Widget _buildHeader(
+    bool isMobile,
+  ) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 12 : 24,
+        horizontal: isMobile ? 12 : 20,
         vertical: isMobile ? 12 : 16,
       ),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppTheme.darkNavy,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(isMobile ? 0 : 18),
+        ),
       ),
       child: Row(
         children: [

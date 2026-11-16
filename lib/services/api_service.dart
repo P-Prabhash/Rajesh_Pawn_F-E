@@ -233,21 +233,6 @@ class ApiService {
       );
     }
 
-    if (decoded is Map<String, dynamic>) {
-      final code = decoded['code']?.toString() ?? '';
-      final msg = decoded['message']?.toString() ?? '';
-      if (code == 'ADMIN_ALREADY_LOGGED_IN' ||
-          msg.toLowerCase().contains('active on another device') ||
-          msg.toLowerCase().contains('already logged in on another device')) {
-        throw AdminAlreadyLoggedInException(
-          message: msg.isNotEmpty
-              ? msg
-              : 'Your Admin account is currently active on another device.',
-          code: code.isNotEmpty ? code : 'ADMIN_ALREADY_LOGGED_IN',
-        );
-      }
-    }
-
     if (response.statusCode >= 200 &&
         response.statusCode < 300) {
       if (decoded is Map<String, dynamic> &&

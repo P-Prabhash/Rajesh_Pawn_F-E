@@ -9,26 +9,19 @@ import '../../config/theme.dart';
 import '../../models/gold_item.dart';
 import '../../models/loan.dart';
 import '../../providers/loan_provider.dart';
-import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/gold_badge.dart';
 import '../../widgets/success_dialog.dart';
-import '../../widgets/swipe_back_detector.dart';
+import '../payments/payment_screen.dart';
 
 class CreateAdditionalLoanScreen extends StatefulWidget {
   final int? preselectedCustomerId;
-  final VoidCallback? onBack;
-  final VoidCallback? onSuccess;
-  final Function(int targetTab, {Map<String, dynamic>? initialParams})? onNavigate;
 
   const CreateAdditionalLoanScreen({
     super.key,
     this.preselectedCustomerId,
-    this.onBack,
-    this.onSuccess,
-    this.onNavigate,
   });
 
   @override
@@ -39,7 +32,6 @@ class CreateAdditionalLoanScreen extends StatefulWidget {
 class _CreateAdditionalLoanScreenState
     extends State<CreateAdditionalLoanScreen> {
   final _formKey = GlobalKey<FormState>();
-  Map<String, dynamic>? _activeReceiptData;
 
   // ============================================================
   // ADDITIONAL LOAN TYPES
@@ -128,16 +120,13 @@ class _CreateAdditionalLoanScreenState
   void initState() {
     super.initState();
 
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (mounted) {
-        context.read<MobileTitleProvider>().setTitle('Additional Loan');
-      }
-      if (widget.preselectedCustomerId != null) {
+    if (widget.preselectedCustomerId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
         await _loadCustomerById(
           widget.preselectedCustomerId!,
         );
-      }
-    });
+      });
+    }
   }
 
   @override
@@ -477,47 +466,33 @@ class _CreateAdditionalLoanScreenState
           title: 'Additional Loan Created Successfully',
           message: 'Additional pawn loan has been saved successfully.',
           onOk: () {
-            if (widget.onSuccess != null) {
-              widget.onSuccess!();
-            } else if (widget.onBack != null) {
-              widget.onBack!();
-            }
+            Navigator.of(context).pop(true);
           },
           nextLabel: 'Process Payment',
           onNext: () {
-            final targetLoanId = loanId is int ? loanId : int.tryParse(loanId?.toString() ?? '');
-            final targetLoanData = loanData is Map<String, dynamic>
-                ? loanData
-                : (loanData is Map ? Map<String, dynamic>.from(loanData) : null);
-
-            if (widget.onNavigate != null) {
-              widget.onNavigate!(3, initialParams: {
-                'action': 'new_payment',
-                'preselectedLoanId': targetLoanId,
-                'initialLoanData': targetLoanData,
-              });
-            } else if (widget.onSuccess != null) {
-              widget.onSuccess!();
-            } else if (widget.onBack != null) {
-              widget.onBack!();
-            }
+            Navigator.of(context).pop(true);
+            showDialog(
+              context: context,
+              builder: (_) => PaymentScreen(
+                preselectedLoanId: loanId is int ? loanId : int.tryParse(loanId?.toString() ?? ''),
+                initialLoanData: loanData is Map<String, dynamic>
+                    ? loanData
+                    : (loanData is Map ? Map<String, dynamic>.from(loanData) : null),
+              ),
+            );
           },
           printLabel: 'Print Receipt',
           onPrint: () {
-            final receiptData = receipt is Map<String, dynamic>
-                ? receipt
-                : (receipt is Map ? Map<String, dynamic>.from(receipt) : null);
-
-            if (receiptData != null) {
-              if (widget.onNavigate != null) {
-                widget.onNavigate!(6, initialParams: {'receiptData': receiptData});
-              } else {
-                setState(() {
-                  _activeReceiptData = receiptData;
-                });
-              }
-            } else if (widget.onSuccess != null) {
-              widget.onSuccess!();
+            Navigator.of(context).pop(true);
+            if (receipt != null) {
+              showDialog(
+                context: context,
+                builder: (_) => A4ReceiptViewer(
+                  receiptData: receipt is Map<String, dynamic>
+                      ? receipt
+                      : Map<String, dynamic>.from(receipt as Map),
+                ),
+              );
             }
           },
         );
@@ -959,15 +934,6 @@ class _CreateAdditionalLoanScreenState
     );
   }
 
-  void _handleCancel() {
-    if (_isSubmitting) return;
-    if (widget.onBack != null) {
-      widget.onBack!();
-    } else if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    }
-  }
-
   // ============================================================
   // BUILD
   // ============================================================
@@ -976,105 +942,120 @@ class _CreateAdditionalLoanScreenState
   Widget build(
     BuildContext context,
   ) {
-    if (_activeReceiptData != null) {
-      return A4ReceiptViewer(
-        receiptData: _activeReceiptData!,
-        onClose: () {
-          if (widget.onSuccess != null) {
-            widget.onSuccess!();
-          } else if (widget.onBack != null) {
-            widget.onBack!();
-          } else {
-            setState(() {
-              _activeReceiptData = null;
-            });
-          }
-        },
-      );
-    }
+    return LayoutBuilder(
+      builder:
+          (context, constraints) {
+        final screenWidth =
+            MediaQuery.of(context)
+                .size
+                .width;
 
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isMobile = screenWidth < 600;
+        final isMobile =
+            screenWidth < 600;
 
-    return SwipeBackDetector(
-      enabled: isMobile,
-      onSwipeBack: _handleCancel,
-      child: Material(
-        color: AppTheme.backgroundLight,
-        child: SizedBox(
-          width: double.infinity,
-          height: double.infinity,
+        final maxWidth =
+            screenWidth >= 1200
+                ? 850.0
+                : screenWidth >= 600
+                    ? 760.0
+                    : screenWidth - 20;
+
+        return Container(
+          width: isMobile ? double.infinity : maxWidth,
+          constraints: BoxConstraints(
+            maxHeight: isMobile
+                ? double.infinity
+                : MediaQuery.of(context).size.height * 0.94,
+          ),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(
+              isMobile ? 0 : 16,
+            ),
+            boxShadow: isMobile
+                ? null
+                : const [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 20,
+                      offset: Offset(0, 10),
+                    ),
+                  ],
+          ),
           child: Column(
-          children: [
-            // HEADER
-            if (!isMobile)
+            mainAxisSize:
+                MainAxisSize.min,
+            children: [
+              // HEADER
               Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 16,
+                padding:
+                    EdgeInsets.symmetric(
+                  horizontal:
+                      isMobile ? 16 : 24,
+                  vertical:
+                      isMobile ? 13 : 16,
                 ),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppTheme.darkNavy,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(isMobile ? 0 : 16),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    IconButton(
-                      tooltip: 'Back',
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 36,
-                        minHeight: 36,
-                      ),
-                      icon: const Icon(
-                        Icons.arrow_back,
-                        color: Colors.white,
-                      ),
-                      onPressed: _handleCancel,
+                    const Icon(
+                      Icons.add_card,
+                      color:
+                          AppTheme.goldPrimary,
+                      size: 22,
                     ),
-                    const SizedBox(width: 6),
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: AppTheme.goldPrimary.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      child: const Icon(
-                        Icons.add_card,
-                        color: AppTheme.goldPrimary,
-                        size: 20,
-                      ),
+                    const SizedBox(
+                      width: 10,
                     ),
-                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Additional Loan',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                        style:
+                            GoogleFonts
+                                .plusJakartaSans(
+                          color:
+                              Colors.white,
+                          fontWeight:
+                              FontWeight.bold,
+                          fontSize:
+                              isMobile
+                                  ? 14
+                                  : 16,
                         ),
                       ),
+                    ),
+                    IconButton(
+                      icon:
+                          const Icon(
+                        Icons.close,
+                        color:
+                            Colors.white70,
+                      ),
+                      onPressed:
+                          _isSubmitting
+                              ? null
+                              : () =>
+                                  Navigator.of(
+                                    context,
+                                  ).pop(),
                     ),
                   ],
                 ),
               ),
 
-          // BODY
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.all(isMobile ? 14 : 24),
-              child: Center(
-                child: Container(
-                  constraints: const BoxConstraints(maxWidth: 850),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.silverBorder, width: 0.8),
-                    boxShadow: const [BoxShadow(color: Color(0x05000000), blurRadius: 10, offset: Offset(0, 4))],
+              // BODY
+              Flexible(
+                child:
+                    SingleChildScrollView(
+                  padding:
+                      EdgeInsets.all(
+                    isMobile ? 14 : 24,
                   ),
-                  padding: EdgeInsets.all(isMobile ? 16 : 24),
                   child: Form(
                     key: _formKey,
                     child: Column(
@@ -2118,7 +2099,10 @@ class _CreateAdditionalLoanScreenState
                                   onPressed:
                                       _isSubmitting
                                           ? null
-                                          : _handleCancel,
+                                          : () =>
+                                              Navigator.of(
+                                                context,
+                                              ).pop(),
                                   child:
                                       const Text(
                                     'Cancel',
@@ -2162,12 +2146,10 @@ class _CreateAdditionalLoanScreenState
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
-    ),
-    ),
+        );
+      },
     );
   }
 }

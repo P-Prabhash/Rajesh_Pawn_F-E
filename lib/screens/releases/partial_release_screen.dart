@@ -5,26 +5,18 @@ import 'package:provider/provider.dart';
 import '../../config/constants.dart';
 import '../../config/theme.dart';
 import '../../models/loan.dart';
-import '../../providers/mobile_title_provider.dart';
 import '../../providers/release_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/success_dialog.dart';
-import '../../widgets/swipe_back_detector.dart';
 
 class PartialReleaseScreen extends StatefulWidget {
   final int? preselectedLoanId;
-  final VoidCallback? onBack;
-  final VoidCallback? onSuccess;
-  final Function(int targetTab, {Map<String, dynamic>? initialParams})? onNavigate;
 
   const PartialReleaseScreen({
     super.key,
     this.preselectedLoanId,
-    this.onBack,
-    this.onSuccess,
-    this.onNavigate,
   });
 
   @override
@@ -35,7 +27,6 @@ class PartialReleaseScreen extends StatefulWidget {
 class _PartialReleaseScreenState
     extends State<PartialReleaseScreen> {
   final _formKey = GlobalKey<FormState>();
-  Map<String, dynamic>? _activeReceiptData;
 
   int? _selectedLoanId;
 
@@ -74,9 +65,6 @@ class _PartialReleaseScreenState
     _selectedLoanId = widget.preselectedLoanId;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        context.read<MobileTitleProvider>().setTitle('Releases');
-      }
       _fetchActiveLoans();
     });
   }
@@ -328,28 +316,20 @@ class _PartialReleaseScreenState
           title: 'Partial Release Successful',
           message: 'Partial release transaction has been processed successfully.',
           onOk: () {
-            if (widget.onSuccess != null) {
-              widget.onSuccess!();
-            } else if (widget.onBack != null) {
-              widget.onBack!();
-            }
+            Navigator.of(context).pop(true);
           },
           printLabel: 'Print Receipt',
           onPrint: () {
-            final receiptData = receipt is Map<String, dynamic>
-                ? receipt
-                : (receipt is Map ? Map<String, dynamic>.from(receipt) : null);
-
-            if (receiptData != null) {
-              if (widget.onNavigate != null) {
-                widget.onNavigate!(6, initialParams: {'receiptData': receiptData});
-              } else {
-                setState(() {
-                  _activeReceiptData = receiptData;
-                });
-              }
-            } else if (widget.onSuccess != null) {
-              widget.onSuccess!();
+            Navigator.of(context).pop(true);
+            if (receipt != null) {
+              showDialog(
+                context: context,
+                builder: (_) => A4ReceiptViewer(
+                  receiptData: receipt is Map<String, dynamic>
+                      ? receipt
+                      : Map<String, dynamic>.from(receipt as Map),
+                ),
+              );
             }
           },
         );
@@ -789,86 +769,79 @@ class _PartialReleaseScreenState
     );
   }
 
-  void _handleCancel() {
-    if (_isSubmitting) return;
-    if (widget.onBack != null) {
-      widget.onBack!();
-    } else if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    }
-  }
-
   @override
-  Widget build(BuildContext context) {
-    if (_activeReceiptData != null) {
-      return A4ReceiptViewer(
-        receiptData: _activeReceiptData!,
-        onClose: () {
-          if (widget.onSuccess != null) {
-            widget.onSuccess!();
-          } else if (widget.onBack != null) {
-            widget.onBack!();
-          } else {
-            setState(() {
-              _activeReceiptData = null;
-            });
-          }
-        },
-      );
-    }
+  Widget build(
+      BuildContext context) {
+    final screenWidth =
+        MediaQuery.of(context).size.width;
 
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isMobile = screenWidth < 600;
+    final isMobile =
+        screenWidth < 600;
 
-    return SwipeBackDetector(
-      enabled: isMobile,
-      onSwipeBack: _handleCancel,
-      child: Material(
-        color: AppTheme.backgroundLight,
-        child: SizedBox(
-          width: double.infinity,
-          height: double.infinity,
-          child: Column(
-          children: [
-            // HEADER
-            if (!isMobile)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 16,
-                ),
-                decoration: const BoxDecoration(
-                  color: AppTheme.darkNavy,
-                ),
+    final horizontalPadding =
+        isMobile ? 14.0 : 24.0;
+
+    final dialogWidth =
+        screenWidth < 700
+            ? screenWidth - 20
+            : 680.0;
+
+    final screenHeight = MediaQuery.of(context).size.height;
+
+    return Material(
+      color: Colors.white,
+      child: SafeArea(
+        top: isMobile,
+        bottom: isMobile,
+        child: Center(
+          child: Container(
+            width: isMobile ? double.infinity : dialogWidth,
+            height: isMobile ? double.infinity : null,
+            constraints: isMobile
+                ? const BoxConstraints.expand()
+                : BoxConstraints(
+                    maxHeight: screenHeight - 24,
+                  ),
+            margin: EdgeInsets.symmetric(
+              horizontal: isMobile ? 0 : 12,
+              vertical: isMobile ? 0 : 12,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(isMobile ? 0 : 16),
+              boxShadow: isMobile
+                  ? null
+                  : const [
+                      BoxShadow(
+                        color: Colors.black26,
+                        blurRadius: 20,
+                        offset: Offset(0, 10),
+                      ),
+                    ],
+            ),
+            child: Column(
+              mainAxisSize: isMobile ? MainAxisSize.max : MainAxisSize.min,
+              children: [
+                // HEADER
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isMobile ? 12 : 24,
+                    vertical: isMobile ? 12 : 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.darkNavy,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(
+                        isMobile ? 0 : 16,
+                      ),
+                    ),
+                  ),
                 child: Row(
                   children: [
-                    IconButton(
-                      tooltip: 'Back',
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 36,
-                        minHeight: 36,
-                      ),
-                      icon: const Icon(
-                        Icons.arrow_back,
-                        color: Colors.white,
-                      ),
-                      onPressed: _handleCancel,
-                    ),
-                    const SizedBox(width: 6),
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: AppTheme.goldPrimary.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      child: const Icon(
-                        Icons.lock_open,
-                        color: AppTheme.goldPrimary,
-                        size: 20,
-                      ),
+                    const Icon(
+                      Icons.lock_open,
+                      color: AppTheme.goldPrimary,
+                      size: 22,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -879,26 +852,34 @@ class _PartialReleaseScreenState
                         style: GoogleFonts.plusJakartaSans(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                          fontSize: isMobile ? 14 : 16,
                         ),
                       ),
+                    ),
+                    IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 36,
+                        minHeight: 36,
+                      ),
+                      icon: const Icon(
+                        Icons.close,
+                        color: Colors.white70,
+                      ),
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
                     ),
                   ],
                 ),
               ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.all(isMobile ? 14 : 24),
-              child: Center(
-                child: Container(
-                  constraints: const BoxConstraints(maxWidth: 850),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.silverBorder, width: 0.8),
-                    boxShadow: const [BoxShadow(color: Color(0x05000000), blurRadius: 10, offset: Offset(0, 4))],
+
+              // BODY
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(
+                    isMobile ? 10 : horizontalPadding,
                   ),
-                  padding: EdgeInsets.all(isMobile ? 16 : 24),
                   child: Form(
                     key: _formKey,
                     child: Column(
@@ -971,12 +952,11 @@ class _PartialReleaseScreenState
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     ),
-    ),
-    );
-  }
+  );
+}
 }

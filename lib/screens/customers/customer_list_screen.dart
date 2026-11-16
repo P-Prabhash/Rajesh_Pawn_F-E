@@ -8,21 +8,19 @@ import '../../config/constants.dart';
 import '../../config/theme.dart';
 import '../../models/customer.dart';
 import '../../providers/customer_provider.dart';
-import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/gold_badge.dart';
+import '../../widgets/responsive_layout.dart';
 import 'new_customer_screen.dart';
 import 'customer_profile_screen.dart';
 
 class CustomerListScreen extends StatefulWidget {
   final Function(int tab, {Map<String, dynamic>? initialParams})?
       onNavigate;
-  final Map<String, dynamic>? initialParams;
 
   const CustomerListScreen({
     super.key,
     this.onNavigate,
-    this.initialParams,
   });
 
   @override
@@ -34,16 +32,10 @@ class _CustomerListScreenState
     extends State<CustomerListScreen> {
   final TextEditingController _searchCtrl =
       TextEditingController();
-  bool _isCreatingCustomer = false;
 
   @override
   void initState() {
     super.initState();
-
-    if (widget.initialParams != null &&
-        widget.initialParams!['action'] == 'new_customer') {
-      _isCreatingCustomer = true;
-    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -52,18 +44,6 @@ class _CustomerListScreenState
             .fetchCustomers();
       }
     });
-  }
-
-  @override
-  void didUpdateWidget(covariant CustomerListScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.initialParams != null &&
-        widget.initialParams!['action'] == 'new_customer' &&
-        oldWidget.initialParams?['action'] != 'new_customer') {
-      setState(() {
-        _isCreatingCustomer = true;
-      });
-    }
   }
 
   @override
@@ -128,20 +108,17 @@ class _CustomerListScreenState
   // NEW CUSTOMER
   // ============================================================
 
-  int? _selectedProfileCustomerId;
-  bool _autoOpenAddGoldForProfile = false;
+  void _openNewCustomerModal() async {
+    final result = await showResponsiveDialog<bool>(
+      context: context,
+      child: const NewCustomerScreen(),
+    );
 
-  void _openNewCustomerScreen() {
-    setState(() {
-      _isCreatingCustomer = true;
-    });
-  }
-
-  void _openCustomerProfile(int customerId, {bool autoOpenAddGold = false}) {
-    setState(() {
-      _selectedProfileCustomerId = customerId;
-      _autoOpenAddGoldForProfile = autoOpenAddGold;
-    });
+    if (result == true && mounted) {
+      context
+          .read<CustomerProvider>()
+          .fetchCustomers();
+    }
   }
 
   // ============================================================
@@ -150,52 +127,6 @@ class _CustomerListScreenState
 
   @override
   Widget build(BuildContext context) {
-    if (_isCreatingCustomer) {
-      return NewCustomerScreen(
-        onBack: () {
-          setState(() {
-            _isCreatingCustomer = false;
-          });
-        },
-        onSuccess: () {
-          context.read<CustomerProvider>().fetchCustomers();
-          setState(() {
-            _isCreatingCustomer = false;
-          });
-        },
-        onSuccessNext: (newCust) {
-          context.read<CustomerProvider>().fetchCustomers();
-          setState(() {
-            _isCreatingCustomer = false;
-            _selectedProfileCustomerId = newCust.id;
-            _autoOpenAddGoldForProfile = true;
-          });
-        },
-      );
-    }
-
-    if (_selectedProfileCustomerId != null) {
-      return CustomerProfileScreen(
-        customerId: _selectedProfileCustomerId!,
-        autoOpenAddGold: _autoOpenAddGoldForProfile,
-        onBack: () {
-          setState(() {
-            _selectedProfileCustomerId = null;
-            _autoOpenAddGoldForProfile = false;
-          });
-        },
-        onNavigate: widget.onNavigate,
-      );
-    }
-
-    if (MediaQuery.of(context).size.width < 600) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          context.read<MobileTitleProvider>().clearTitle();
-        }
-      });
-    }
-
     final provider =
         context.watch<CustomerProvider>();
 
@@ -289,7 +220,7 @@ class _CustomerListScreenState
                   // NEW CUSTOMER
                   ElevatedButton.icon(
                     onPressed:
-                        _openNewCustomerScreen,
+                        _openNewCustomerModal,
                     icon: const Icon(
                       Icons.person_add,
                       size: 18,
@@ -369,7 +300,7 @@ class _CustomerListScreenState
 
                               ElevatedButton(
                                 onPressed:
-                                    _openNewCustomerScreen,
+                                    _openNewCustomerModal,
                                 child: const Text(
                                   'Create First Customer',
                                 ),
@@ -795,7 +726,20 @@ class _CustomerListScreenState
                               DataCell(
                                 OutlinedButton(
                                   onPressed: () {
-                                    _openCustomerProfile(c.id);
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder:
+                                            (_) =>
+                                                CustomerProfileScreen(
+                                          customerId:
+                                              c.id,
+                                          onNavigate:
+                                              widget
+                                                  .onNavigate,
+                                        ),
+                                      ),
+                                    );
                                   },
                                   style:
                                       OutlinedButton
@@ -861,7 +805,17 @@ class _CustomerListScreenState
             ),
             child: InkWell(
               onTap: () {
-                _openCustomerProfile(c.id);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        CustomerProfileScreen(
+                      customerId: c.id,
+                      onNavigate:
+                          widget.onNavigate,
+                    ),
+                  ),
+                );
               },
               borderRadius:
                   BorderRadius.circular(

@@ -9,25 +9,18 @@ import '../../config/theme.dart';
 import '../../models/customer.dart';
 import '../../providers/customer_provider.dart';
 import '../../providers/gold_provider.dart';
-import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/app_notification.dart';
 import '../../widgets/image_picker_widget.dart';
 import '../../widgets/success_dialog.dart';
-import '../../widgets/swipe_back_detector.dart';
+import '../customers/customer_profile_screen.dart';
 
 class AddGoldScreen extends StatefulWidget {
   final int? customerId;
-  final VoidCallback? onBack;
-  final VoidCallback? onSuccess;
-  final void Function(int customerId, List<int> goldItemIds)? onCreateLoanNext;
 
   const AddGoldScreen({
     super.key,
     this.customerId,
-    this.onBack,
-    this.onSuccess,
-    this.onCreateLoanNext,
   });
 
   @override
@@ -103,7 +96,6 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted) {
-        context.read<MobileTitleProvider>().setTitle('Add Gold Items');
         final custProvider = context.read<CustomerProvider>();
         await custProvider.fetchCustomers();
         if (_selectedCustomerId != null && _selectedCustomerId! > 0) {
@@ -407,20 +399,35 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
         message: 'Gold items have been saved successfully. What would you like to do next?',
         okLabel: 'OK',
         onOk: () {
-          if (widget.onSuccess != null) {
-            widget.onSuccess!();
-          } else if (widget.onBack != null) {
-            widget.onBack!();
+          if (widget.customerId != null && widget.customerId! > 0) {
+            Navigator.of(context).pop({
+              'action': 'saved',
+              'goldItemIds': savedIds,
+              'customerId': _selectedCustomerId,
+            });
+          } else {
+            Navigator.of(context).pop(true);
           }
         },
         nextLabel: 'Create Loan',
         onNext: () {
-          if (widget.onCreateLoanNext != null && _selectedCustomerId != null && _selectedCustomerId! > 0) {
-            widget.onCreateLoanNext!(_selectedCustomerId!, savedIds);
-          } else if (widget.onSuccess != null) {
-            widget.onSuccess!();
-          } else if (widget.onBack != null) {
-            widget.onBack!();
+          if (widget.customerId != null && widget.customerId! > 0) {
+            Navigator.of(context).pop({
+              'action': 'next',
+              'goldItemIds': savedIds,
+              'customerId': _selectedCustomerId,
+            });
+          } else if (_selectedCustomerId != null && _selectedCustomerId! > 0) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                builder: (_) => CustomerProfileScreen(
+                  customerId: _selectedCustomerId!,
+                  autoOpenNewLoanWithGoldIds: savedIds,
+                ),
+              ),
+            );
+          } else {
+            Navigator.of(context).pop(true);
           }
         },
       );
@@ -463,20 +470,35 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
         message: 'Gold items have been saved successfully. Proceeding to create loan.',
         okLabel: 'OK',
         onOk: () {
-          if (widget.onSuccess != null) {
-            widget.onSuccess!();
-          } else if (widget.onBack != null) {
-            widget.onBack!();
+          if (widget.customerId != null && widget.customerId! > 0) {
+            Navigator.of(context).pop({
+              'action': 'saved',
+              'goldItemIds': savedIds,
+              'customerId': _selectedCustomerId,
+            });
+          } else {
+            Navigator.of(context).pop(true);
           }
         },
         nextLabel: 'Create Loan',
         onNext: () {
-          if (widget.onCreateLoanNext != null && _selectedCustomerId != null && _selectedCustomerId! > 0) {
-            widget.onCreateLoanNext!(_selectedCustomerId!, savedIds);
-          } else if (widget.onSuccess != null) {
-            widget.onSuccess!();
-          } else if (widget.onBack != null) {
-            widget.onBack!();
+          if (widget.customerId != null && widget.customerId! > 0) {
+            Navigator.of(context).pop({
+              'action': 'next',
+              'goldItemIds': savedIds,
+              'customerId': _selectedCustomerId,
+            });
+          } else if (_selectedCustomerId != null && _selectedCustomerId! > 0) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                builder: (_) => CustomerProfileScreen(
+                  customerId: _selectedCustomerId!,
+                  autoOpenNewLoanWithGoldIds: savedIds,
+                ),
+              ),
+            );
+          } else {
+            Navigator.of(context).pop(true);
           }
         },
       );
@@ -830,114 +852,139 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
     final bool isMobile = width < 600;
     final bool isTablet = width >= 600 && width < 1200;
 
-    return SwipeBackDetector(
-      enabled: isMobile,
-      onSwipeBack: _handleBackNavigation,
+    final double maxWidth = isMobile
+        ? double.infinity
+        : isTablet
+            ? 760
+            : 1050;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _handleBackNavigation();
+      },
       child: Material(
-        color: AppTheme.backgroundLight,
-        child: SizedBox(
-          width: double.infinity,
-          height: double.infinity,
-          child: Column(
+        color: Colors.transparent,
+        child: Center(
+          child: Container(
+        width: double.infinity,
+        constraints: BoxConstraints(
+          maxWidth: maxWidth,
+          maxHeight: isMobile ? double.infinity : MediaQuery.of(context).size.height * 0.94,
+        ),
+        margin: EdgeInsets.symmetric(
+          horizontal: isMobile ? 0 : 12,
+          vertical: isMobile ? 0 : 12,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(
+            isMobile ? 0 : 16,
+          ),
+          boxShadow: isMobile
+              ? const []
+              : const [
+                  BoxShadow(
+                    color: Colors.black26,
+                    blurRadius: 20,
+                    offset: Offset(0, 10),
+                  ),
+                ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             _buildResponsiveHeader(isMobile),
-            Expanded(
+
+            Flexible(
               child: SingleChildScrollView(
-              padding: EdgeInsets.all(isMobile ? 14 : 24),
-              child: Center(
-                child: Container(
-                  constraints: const BoxConstraints(maxWidth: 1050),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.silverBorder, width: 0.8),
-                    boxShadow: const [BoxShadow(color: Color(0x05000000), blurRadius: 10, offset: Offset(0, 4))],
-                  ),
-                  padding: EdgeInsets.all(isMobile ? 14 : 24),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (widget.customerId == null)
-                          _buildCustomerSearchResponsive(
-                            isMobile,
-                          ),
-
-                        if (widget.customerId == null)
-                          const SizedBox(height: 14),
-
-                        if (_selectedCustomerId != null)
-                          _buildSelectedCustomerResponsive(
-                            isMobile,
-                          ),
-
-                        if (isMobile)
-                          _buildMobileGoldForm()
-                        else if (isTablet)
-                          _buildTabletGoldForm()
-                        else
-                          _buildDesktopGoldForm(),
-
-                        const SizedBox(height: 18),
-
-                        _buildPendingGoldItems(),
-
-                        if (_pendingGoldItems.isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          _buildTotalSection(isMobile),
-                        ],
-
-                        const SizedBox(height: 20),
-
-                        _buildFinalButtons(
+                padding: EdgeInsets.all(
+                  isMobile
+                      ? 14
+                      : isTablet
+                          ? 20
+                          : 24,
+                ),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment:
+                        CrossAxisAlignment.stretch,
+                    children: [
+                      if (widget.customerId == null)
+                        _buildCustomerSearchResponsive(
                           isMobile,
-                          isTablet,
                         ),
 
-                        const SizedBox(height: 8),
+                      if (widget.customerId == null)
+                        const SizedBox(height: 14),
 
-                        const Text(
-                          'Add all gold items first. They will be saved together when you tap SAVE ALL GOLD.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.silverDark,
-                          ),
+                      if (_selectedCustomerId != null)
+                        _buildSelectedCustomerResponsive(
+                          isMobile,
                         ),
+
+                      if (isMobile)
+                        _buildMobileGoldForm()
+                      else if (isTablet)
+                        _buildTabletGoldForm()
+                      else
+                        _buildDesktopGoldForm(),
+
+                      const SizedBox(height: 18),
+
+                      _buildPendingGoldItems(),
+
+                      if (_pendingGoldItems.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        _buildTotalSection(isMobile),
                       ],
-                    ),
+
+                      const SizedBox(height: 20),
+
+                      _buildFinalButtons(
+                        isMobile,
+                        isTablet,
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      const Text(
+                        'Add all gold items first. They will be saved together when you tap SAVE ALL GOLD.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.silverDark,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
-    ),
-    );
-  }
+  ),
+);
+}
 
   // ============================================================
   void _handleBackNavigation() {
     if (_isSubmitting) return;
 
-    if (widget.onBack != null) {
-      widget.onBack!();
-    } else if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop({
-        'action': 'back',
-        'customerId': _selectedCustomerId,
-      });
-    }
+    Navigator.of(context).pop({
+      'action': 'back',
+      'customerId': _selectedCustomerId,
+    });
   }
 
   // HEADER
   // ============================================================
 
   Widget _buildResponsiveHeader(bool mobile) {
-    if (mobile) return const SizedBox.shrink();
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(
@@ -1362,21 +1409,18 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
                 separatorBuilder: (_, __) => const Divider(height: 1, color: AppTheme.silverBorder),
                 itemBuilder: (BuildContext context, int index) {
                   final option = options.elementAt(index);
-                  return Material(
-                    color: Colors.transparent,
-                    child: ListTile(
-                      dense: true,
-                      visualDensity: VisualDensity.compact,
-                      title: Text(
-                        option,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.darkNavy,
-                        ),
+                  return ListTile(
+                    dense: true,
+                    visualDensity: VisualDensity.compact,
+                    title: Text(
+                      option,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.darkNavy,
                       ),
-                      onTap: () => onSelected(option),
                     ),
+                    onTap: () => onSelected(option),
                   );
                 },
               ),

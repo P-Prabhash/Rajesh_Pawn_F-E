@@ -7,10 +7,10 @@ import '../../config/constants.dart';
 import '../../config/theme.dart';
 import '../../models/loan.dart';
 import '../../providers/loan_provider.dart';
-import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/gold_badge.dart';
+import '../../widgets/responsive_layout.dart';
 
 import 'create_new_loan_screen.dart';
 import 'create_existing_loan_screen.dart';
@@ -26,12 +26,10 @@ class LoanListScreen extends StatefulWidget {
     int tab, {
     Map<String, dynamic>? initialParams,
   })? onNavigate;
-  final Map<String, dynamic>? initialParams;
 
   const LoanListScreen({
     super.key,
     this.onNavigate,
-    this.initialParams,
   });
 
   @override
@@ -46,11 +44,6 @@ class _LoanListScreenState
 
   String _selectedStatusFilter = 'ALL';
   String _selectedTypeFilter = 'ALL';
-  String? _activeView;
-  int? _activeCloseLoanId;
-  Loan? _activePaymentLoan;
-  int? _activeReleaseLoanId;
-  Map<String, dynamic>? _activeReceiptData;
 
   // ============================================================
   // INIT
@@ -60,38 +53,11 @@ class _LoanListScreenState
   void initState() {
     super.initState();
 
-    _parseInitialParams(widget.initialParams);
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
 
       context.read<LoanProvider>().fetchLoans();
     });
-  }
-
-  @override
-  void didUpdateWidget(covariant LoanListScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.initialParams != oldWidget.initialParams) {
-      _parseInitialParams(widget.initialParams);
-    }
-  }
-
-  void _parseInitialParams(Map<String, dynamic>? params) {
-    if (params == null) return;
-    final action = params['action'];
-    if (action == 'new_loan') {
-      _activeView = 'new_loan';
-    } else if (action == 'additional_loan') {
-      _activeView = 'additional_loan';
-    } else if (action == 'close_loan' && params.containsKey('loan_id')) {
-      final rawId = params['loan_id'];
-      final id = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');
-      if (id != null) {
-        _activeView = 'close_loan';
-        _activeCloseLoanId = id;
-      }
-    }
   }
 
   @override
@@ -243,30 +209,48 @@ class _LoanListScreenState
   // NEW LOAN
   // ============================================================
 
-  void _openNewLoanModal() {
-    setState(() {
-      _activeView = 'new_loan';
-    });
+  Future<void> _openNewLoanModal() async {
+    final result = await showResponsiveDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      child: const CreateNewLoanScreen(),
+    );
+
+    if (result == true && mounted) {
+      context.read<LoanProvider>().fetchLoans();
+    }
   }
 
   // ============================================================
   // EXISTING LOAN
   // ============================================================
 
-  void _openExistingLoanModal() {
-    setState(() {
-      _activeView = 'existing_loan';
-    });
+  Future<void> _openExistingLoanModal() async {
+    final result = await showResponsiveDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      child: const CreateExistingLoanScreen(),
+    );
+
+    if (result == true && mounted) {
+      context.read<LoanProvider>().fetchLoans();
+    }
   }
 
   // ============================================================
   // ADDITIONAL LOAN
   // ============================================================
 
-  void _openAdditionalLoanModal() {
-    setState(() {
-      _activeView = 'additional_loan';
-    });
+  Future<void> _openAdditionalLoanModal() async {
+    final result = await showResponsiveDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      child: const CreateAdditionalLoanScreen(),
+    );
+
+    if (result == true && mounted) {
+      context.read<LoanProvider>().fetchLoans();
+    }
   }
 
   // ============================================================
@@ -287,9 +271,18 @@ class _LoanListScreenState
 
       if (!mounted) return;
 
-      setState(() {
-        _activeReceiptData = receipt.rawData;
-      });
+      showDialog(
+        context: context,
+        builder: (_) {
+          return Dialog(
+            insetPadding:
+                const EdgeInsets.all(10),
+            child: A4ReceiptViewer(
+              receiptData: receipt.rawData,
+            ),
+          );
+        },
+      );
     } catch (e) {
       if (!mounted) return;
 
@@ -307,45 +300,110 @@ class _LoanListScreenState
   // VIEW DETAILS
   // ============================================================
 
-  int? _selectedLoanIdForDetails;
+  Future<void> _viewDetails(
+    Loan loan,
+  ) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            LoanDetailsScreen(
+          loanId: loan.id,
+          onNavigate: widget.onNavigate,
+        ),
+      ),
+    );
 
-  void _viewDetails(Loan loan) {
-    setState(() {
-      _selectedLoanIdForDetails = loan.id;
-    });
+    if (mounted) {
+      context
+          .read<LoanProvider>()
+          .fetchLoans();
+    }
   }
 
   // ============================================================
   // PAYMENT
   // ============================================================
 
-  void _openPayment(Loan loan) {
-    setState(() {
-      _activeView = 'payment';
-      _activePaymentLoan = loan;
-    });
+  Future<void> _openPayment(
+    Loan loan,
+  ) async {
+    final result =
+        await showDialog<bool>(
+      context: context,
+      builder: (_) {
+        return Dialog(
+          insetPadding:
+              const EdgeInsets.all(12),
+          child: PaymentScreen(
+            preselectedLoanId: loan.id,
+          ),
+        );
+      },
+    );
+
+    if (result == true && mounted) {
+      context
+          .read<LoanProvider>()
+          .fetchLoans();
+    }
   }
 
   // ============================================================
   // PARTIAL RELEASE
   // ============================================================
 
-  void _openPartialRelease(Loan loan) {
-    setState(() {
-      _activeView = 'partial_release';
-      _activeReleaseLoanId = loan.id;
-    });
+  Future<void> _openPartialRelease(
+    Loan loan,
+  ) async {
+    final result =
+        await showDialog<bool>(
+      context: context,
+      builder: (_) {
+        return Dialog(
+          insetPadding:
+              const EdgeInsets.all(12),
+          child:
+              PartialReleaseScreen(
+            preselectedLoanId: loan.id,
+          ),
+        );
+      },
+    );
+
+    if (result == true && mounted) {
+      context
+          .read<LoanProvider>()
+          .fetchLoans();
+    }
   }
 
   // ============================================================
   // CLOSE LOAN
   // ============================================================
 
-  void _closeLoan(Loan loan) {
-    setState(() {
-      _activeView = 'close_loan';
-      _activeCloseLoanId = loan.id;
-    });
+  Future<void> _closeLoan(
+    Loan loan,
+  ) async {
+    final result =
+        await showDialog<bool>(
+      context: context,
+      builder: (_) {
+        return Dialog(
+          insetPadding:
+              const EdgeInsets.all(12),
+          child: CloseLoanScreen(
+            loanId: loan.id,
+          ),
+        );
+      },
+    );
+
+    if (result == true && mounted) {
+      context
+          .read<LoanProvider>()
+          .fetchLoans();
+    }
   }
 
   // ============================================================
@@ -354,102 +412,6 @@ class _LoanListScreenState
 
   @override
   Widget build(BuildContext context) {
-    if (_activeReceiptData != null) {
-      return A4ReceiptViewer(
-        receiptData: _activeReceiptData!,
-        onClose: () {
-          setState(() {
-            _activeReceiptData = null;
-          });
-        },
-      );
-    }
-
-    if (_activeView == 'new_loan') {
-      return CreateNewLoanScreen(
-        onNavigate: widget.onNavigate,
-        onBack: () => setState(() => _activeView = null),
-        onSuccess: () {
-          context.read<LoanProvider>().fetchLoans();
-          setState(() => _activeView = null);
-        },
-      );
-    }
-
-    if (_activeView == 'additional_loan') {
-      return CreateAdditionalLoanScreen(
-        onNavigate: widget.onNavigate,
-        onBack: () => setState(() => _activeView = null),
-        onSuccess: () {
-          context.read<LoanProvider>().fetchLoans();
-          setState(() => _activeView = null);
-        },
-      );
-    }
-
-    if (_activeView == 'existing_loan') {
-      return CreateExistingLoanScreen(
-        onNavigate: widget.onNavigate,
-        onBack: () => setState(() => _activeView = null),
-        onSuccess: () {
-          context.read<LoanProvider>().fetchLoans();
-          setState(() => _activeView = null);
-        },
-      );
-    }
-
-    if (_activeView == 'close_loan' && _activeCloseLoanId != null) {
-      return CloseLoanScreen(
-        loanId: _activeCloseLoanId!,
-        onNavigate: widget.onNavigate,
-        onBack: () => setState(() => _activeView = null),
-        onSuccess: () {
-          context.read<LoanProvider>().fetchLoans();
-          setState(() => _activeView = null);
-        },
-      );
-    }
-
-    if (_activeView == 'payment') {
-      return PaymentScreen(
-        preselectedLoanId: _activePaymentLoan?.id,
-        initialLoan: _activePaymentLoan,
-        onNavigate: widget.onNavigate,
-        onBack: () => setState(() => _activeView = null),
-        onSuccess: () {
-          context.read<LoanProvider>().fetchLoans();
-          setState(() => _activeView = null);
-        },
-      );
-    }
-
-    if (_activeView == 'partial_release') {
-      return PartialReleaseScreen(
-        preselectedLoanId: _activeReleaseLoanId,
-        onBack: () => setState(() => _activeView = null),
-        onSuccess: () {
-          context.read<LoanProvider>().fetchLoans();
-          setState(() => _activeView = null);
-        },
-      );
-    }
-
-    if (_selectedLoanIdForDetails != null) {
-      return LoanDetailsScreen(
-        loanId: _selectedLoanIdForDetails!,
-        onBack: () => setState(() => _selectedLoanIdForDetails = null),
-        onNavigate: widget.onNavigate,
-      );
-    }
-
-    if (MediaQuery.of(context).size.width < 600) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          context.read<MobileTitleProvider>().clearTitle();
-        }
-      });
-    }
-
     final provider =
         context.watch<LoanProvider>();
 
