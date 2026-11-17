@@ -192,9 +192,11 @@ router.get(['/staff-list', '/staff-list.php'], requirePermission('report.view'),
 router.get(['/central-ledger', '/central-ledger.php'], requirePermission('report.view'), async (req, res) => {
   const search = String(req.query.search || '').trim();
   const staffId = String(req.query.staffId || req.query.staff_id || 'ALL').trim();
+  const moduleName = String(req.query.moduleName || req.query.module || 'ALL').trim();
   const eventType = String(req.query.eventType || req.query.event_type || req.query.type || 'ALL').trim().toUpperCase();
   const fromDate = String(req.query.fromDate || req.query.from_date || req.query.start_date || '').trim();
   const toDate = String(req.query.toDate || req.query.to_date || req.query.end_date || '').trim();
+  const sort = String(req.query.sort || 'latest').trim().toLowerCase();
   const page = Math.max(1, parseInt(req.query.page || '1', 10));
   const limit = Math.min(100, Math.max(1, parseInt(req.query.limit || '20', 10)));
   const offset = (page - 1) * limit;
@@ -205,8 +207,8 @@ router.get(['/central-ledger', '/central-ledger.php'], requirePermission('report
     const unionSql = `
       SELECT
         CONCAT('TXN-CUST-', c.id) AS transaction_code,
-        c.id AS customer_id,
-        0 AS loan_id,
+        c.id AS original_record_id,
+        'Customers' AS module_name,
         'CUSTOMER_CREATED' AS transaction_type,
         0.00 AS amount,
         0.000 AS weight,
@@ -216,20 +218,23 @@ router.get(['/central-ledger', '/central-ledger.php'], requirePermission('report
         'Admin' AS created_by,
         CONCAT('Customer ', c.name, ' (', c.customer_code, ') registered') AS remarks,
         c.created_at,
+        c.id AS customer_id,
         c.name AS customer_name,
         c.customer_code,
         c.mobile AS customer_mobile,
+        0 AS loan_id,
         '-' AS loan_no,
         '' AS loan_type,
-        'ACTIVE' AS loan_status
+        'ACTIVE' AS loan_status,
+        'CASH' AS payment_mode
       FROM customers c
 
       UNION ALL
 
       SELECT
         CONCAT('TXN-GOLD-', g.id) AS transaction_code,
-        g.customer_id,
-        0 AS loan_id,
+        g.id AS original_record_id,
+        'Gold' AS module_name,
         'GOLD_ITEM_ADDED' AS transaction_type,
         0.00 AS amount,
         g.weight AS weight,
@@ -239,12 +244,15 @@ router.get(['/central-ledger', '/central-ledger.php'], requirePermission('report
         'Admin' AS created_by,
         CONCAT('Gold item ', g.item_name, ' (', g.purity, ', ', g.weight, 'g) added') AS remarks,
         g.created_at,
+        g.customer_id,
         c.name AS customer_name,
         c.customer_code,
         c.mobile AS customer_mobile,
+        0 AS loan_id,
         '-' AS loan_no,
         '' AS loan_type,
-        g.status AS loan_status
+        g.status AS loan_status,
+        'CASH' AS payment_mode
       FROM gold_items g
       JOIN customers c ON g.customer_id = c.id
 
@@ -252,8 +260,8 @@ router.get(['/central-ledger', '/central-ledger.php'], requirePermission('report
 
       SELECT
         CONCAT('TXN-LOAN-', l.id) AS transaction_code,
-        l.customer_id,
-        l.id AS loan_id,
+        l.id AS original_record_id,
+        'Loans' AS module_name,
         IF(l.loan_type = 'EXISTING_LOAN', 'EXISTING_LOAN_CREATED', IF(l.loan_type = 'ADDITIONAL_LOAN', 'ADDITIONAL_LOAN', 'LOAN_CREATED')) AS transaction_type,
         l.principal_amount AS amount,
         0.000 AS weight,
@@ -263,21 +271,52 @@ router.get(['/central-ledger', '/central-ledger.php'], requirePermission('report
         'Admin' AS created_by,
         CONCAT('Pawn Loan ', l.loan_no, ' created for Rs ', l.principal_amount) AS remarks,
         l.created_at,
+        l.customer_id,
         c.name AS customer_name,
         c.customer_code,
         c.mobile AS customer_mobile,
+        l.id AS loan_id,
         l.loan_no,
         l.loan_type,
-        l.status AS loan_status
+        l.status AS loan_status,
+        'CASH' AS payment_mode
       FROM loans l
       JOIN customers c ON l.customer_id = c.id
 
       UNION ALL
 
       SELECT
+        CONCAT('TXN-CLOSE-', l.id) AS transaction_code,
+        l.id AS original_record_id,
+        'Loans' AS module_name,
+        'LOAN_CLOSED' AS transaction_type,
+        l.total_paid AS amount,
+        0.000 AS weight,
+        l.loan_no AS reference_id,
+        COALESCE(l.closed_date, DATE(l.updated_at)) AS date,
+        '17:00:00' AS time,
+        'Admin' AS created_by,
+        CONCAT('Pawn Loan ', l.loan_no, ' settled and closed') AS remarks,
+        l.updated_at AS created_at,
+        l.customer_id,
+        c.name AS customer_name,
+        c.customer_code,
+        c.mobile AS customer_mobile,
+        l.id AS loan_id,
+        l.loan_no,
+        l.loan_type,
+        l.status AS loan_status,
+        'CASH' AS payment_mode
+      FROM loans l
+      JOIN customers c ON l.customer_id = c.id
+      WHERE l.status = 'CLOSED'
+
+      UNION ALL
+
+      SELECT
         CONCAT('TXN-PMT-', p.id) AS transaction_code,
-        p.customer_id,
-        p.loan_id,
+        p.id AS original_record_id,
+        'Payments' AS module_name,
         IF(p.payment_type = 'PARTIAL', 'PARTIAL_PAYMENT', IF(p.payment_type = 'FINAL_SETTLEMENT', 'FINAL_SETTLEMENT', 'PAYMENT')) AS transaction_type,
         p.amount,
         0.000 AS weight,
@@ -287,12 +326,15 @@ router.get(['/central-ledger', '/central-ledger.php'], requirePermission('report
         COALESCE(p.created_by, 'Admin') AS created_by,
         CONCAT('Payment of Rs ', p.amount, ' received via ', p.payment_mode, ' (Receipt ', p.receipt_no, ')') AS remarks,
         p.created_at,
+        p.customer_id,
         c.name AS customer_name,
         c.customer_code,
         c.mobile AS customer_mobile,
+        p.loan_id,
         l.loan_no,
         l.loan_type,
-        l.status AS loan_status
+        l.status AS loan_status,
+        p.payment_mode
       FROM payments p
       JOIN customers c ON p.customer_id = c.id
       JOIN loans l ON p.loan_id = l.id
@@ -301,8 +343,8 @@ router.get(['/central-ledger', '/central-ledger.php'], requirePermission('report
 
       SELECT
         CONCAT('TXN-REL-', r.id) AS transaction_code,
-        r.customer_id,
-        r.loan_id,
+        r.id AS original_record_id,
+        'Releases' AS module_name,
         'PARTIAL_RELEASE' AS transaction_type,
         0.00 AS amount,
         r.total_weight_released AS weight,
@@ -312,12 +354,15 @@ router.get(['/central-ledger', '/central-ledger.php'], requirePermission('report
         COALESCE(r.created_by, 'Admin') AS created_by,
         CONCAT('Gold release of ', r.total_weight_released, 'g processed (Release No ', r.release_no, ')') AS remarks,
         r.created_at,
+        r.customer_id,
         c.name AS customer_name,
         c.customer_code,
         c.mobile AS customer_mobile,
+        r.loan_id,
         l.loan_no,
         l.loan_type,
-        l.status AS loan_status
+        l.status AS loan_status,
+        'CASH' AS payment_mode
       FROM partial_releases r
       JOIN customers c ON r.customer_id = c.id
       JOIN loans l ON r.loan_id = l.id
@@ -325,9 +370,63 @@ router.get(['/central-ledger', '/central-ledger.php'], requirePermission('report
       UNION ALL
 
       SELECT
+        CONCAT('TXN-RCPT-', r.id) AS transaction_code,
+        r.id AS original_record_id,
+        'Receipts' AS module_name,
+        CONCAT(r.receipt_type, '_RECEIPT') AS transaction_type,
+        0.00 AS amount,
+        0.000 AS weight,
+        r.receipt_no AS reference_id,
+        DATE(r.generated_at) AS date,
+        TIME(r.generated_at) AS time,
+        'Admin' AS created_by,
+        CONCAT('Official A4 Receipt ', r.receipt_no, ' (', r.receipt_type, ') generated') AS remarks,
+        r.generated_at AS created_at,
+        r.customer_id,
+        c.name AS customer_name,
+        c.customer_code,
+        c.mobile AS customer_mobile,
+        r.loan_id,
+        l.loan_no,
+        l.loan_type,
+        l.status AS loan_status,
+        'CASH' AS payment_mode
+      FROM receipts r
+      JOIN customers c ON r.customer_id = c.id
+      JOIN loans l ON r.loan_id = l.id
+
+      UNION ALL
+
+      SELECT
+        CONCAT('TXN-USER-', u.id) AS transaction_code,
+        u.id AS original_record_id,
+        'User Management' AS module_name,
+        'USER_CREATED' AS transaction_type,
+        0.00 AS amount,
+        0.000 AS weight,
+        COALESCE(u.employee_id, CONCAT('USER-', u.id)) AS reference_id,
+        DATE(u.created_at) AS date,
+        TIME(u.created_at) AS time,
+        'Admin' AS created_by,
+        CONCAT('Staff user ', u.full_name, ' (', u.role, ') registered') AS remarks,
+        u.created_at,
+        0 AS customer_id,
+        'System Staff Account' AS customer_name,
+        u.employee_id AS customer_code,
+        u.mobile AS customer_mobile,
+        0 AS loan_id,
+        '-' AS loan_no,
+        '' AS loan_type,
+        u.status AS loan_status,
+        'CASH' AS payment_mode
+      FROM users u
+
+      UNION ALL
+
+      SELECT
         t.transaction_code,
-        t.customer_id,
-        t.loan_id,
+        t.id AS original_record_id,
+        'Loans' AS module_name,
         t.transaction_type,
         t.amount,
         t.weight,
@@ -337,12 +436,15 @@ router.get(['/central-ledger', '/central-ledger.php'], requirePermission('report
         t.created_by,
         t.remarks,
         t.created_at,
+        t.customer_id,
         c.name AS customer_name,
         c.customer_code,
         c.mobile AS customer_mobile,
+        t.loan_id,
         COALESCE(l.loan_no, '-') AS loan_no,
         COALESCE(l.loan_type, '') AS loan_type,
-        COALESCE(l.status, 'ACTIVE') AS loan_status
+        COALESCE(l.status, 'ACTIVE') AS loan_status,
+        'CASH' AS payment_mode
       FROM loan_transactions t
       LEFT JOIN customers c ON t.customer_id = c.id
       LEFT JOIN loans l ON t.loan_id = l.id
@@ -360,10 +462,17 @@ router.get(['/central-ledger', '/central-ledger.php'], requirePermission('report
         t.customer_code LIKE ? OR
         t.customer_mobile LIKE ? OR
         t.created_by LIKE ? OR
+        t.module_name LIKE ? OR
         t.remarks LIKE ?
       )`;
       const term = `%${search}%`;
-      params.push(term, term, term, term, term, term, term);
+      params.push(term, term, term, term, term, term, term, term);
+    }
+
+    // Module Filter
+    if (moduleName && moduleName !== 'ALL' && moduleName !== 'all') {
+      whereClause += ` AND UPPER(t.module_name) = ?`;
+      params.push(moduleName.toUpperCase());
     }
 
     // Staff Filter
@@ -394,6 +503,16 @@ router.get(['/central-ledger', '/central-ledger.php'], requirePermission('report
       params.push(toDate);
     }
 
+    // Order By
+    let orderBy = 'ORDER BY t.created_at DESC, t.transaction_code DESC';
+    if (sort === 'oldest') {
+      orderBy = 'ORDER BY t.created_at ASC, t.transaction_code ASC';
+    } else if (sort === 'amount_high') {
+      orderBy = 'ORDER BY t.amount DESC, t.created_at DESC';
+    } else if (sort === 'amount_low') {
+      orderBy = 'ORDER BY t.amount ASC, t.created_at DESC';
+    }
+
     // 1. Total Records Count
     const countSql = `SELECT COUNT(*) AS total FROM (${unionSql}) t ${whereClause}`;
     const [countRows] = await db.query(countSql, params);
@@ -401,7 +520,7 @@ router.get(['/central-ledger', '/central-ledger.php'], requirePermission('report
     const totalPages = Math.ceil(totalRecords / limit);
 
     // 2. Fetch Transactions Page
-    const dataSql = `SELECT * FROM (${unionSql}) t ${whereClause} ORDER BY t.created_at DESC, t.transaction_code DESC LIMIT ? OFFSET ?`;
+    const dataSql = `SELECT * FROM (${unionSql}) t ${whereClause} ${orderBy} LIMIT ? OFFSET ?`;
     const dataParams = [...params, limit, offset];
     const [txRows] = await db.query(dataSql, dataParams);
 

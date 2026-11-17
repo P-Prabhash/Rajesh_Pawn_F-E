@@ -47,9 +47,11 @@ class ReportProvider extends ChangeNotifier {
   Future<void> fetchCentralLedger({
     String? search,
     String? staffId,
+    String? moduleName,
     String? eventType,
     String? startDate,
     String? endDate,
+    String? sort,
     int page = 1,
     int limit = 20,
   }) async {
@@ -61,9 +63,11 @@ class ReportProvider extends ChangeNotifier {
       final response = await ApiService.getCentralLedger(
         search: search,
         staffId: staffId,
+        moduleName: moduleName,
         eventType: eventType,
         startDate: startDate,
         endDate: endDate,
+        sort: sort,
         page: page,
         limit: limit,
       );

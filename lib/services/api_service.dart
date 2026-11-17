@@ -1264,9 +1264,11 @@ class ApiService {
   static Future<Map<String, dynamic>> getCentralLedger({
     String? search,
     String? staffId,
+    String? moduleName,
     String? eventType,
     String? startDate,
     String? endDate,
+    String? sort,
     int page = 1,
     int limit = 20,
   }) async {
@@ -1282,6 +1284,10 @@ class ApiService {
       params['staffId'] = staffId.trim();
       params['staff_id'] = staffId.trim();
     }
+    if (moduleName != null && moduleName.trim().isNotEmpty) {
+      params['moduleName'] = moduleName.trim();
+      params['module'] = moduleName.trim();
+    }
     if (eventType != null && eventType.trim().isNotEmpty) {
       params['eventType'] = eventType.trim();
       params['type'] = eventType.trim();
@@ -1295,6 +1301,9 @@ class ApiService {
       final normalized = _normalizeApiDate(endDate);
       params['toDate'] = normalized;
       params['end_date'] = normalized;
+    }
+    if (sort != null && sort.trim().isNotEmpty) {
+      params['sort'] = sort.trim();
     }
 
     final res = await _get(

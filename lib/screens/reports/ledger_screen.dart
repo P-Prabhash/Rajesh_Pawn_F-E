@@ -32,6 +32,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
   final ScrollController _verticalController = ScrollController();
 
   String _selectedStaff = 'ALL';
+  String _selectedModule = 'ALL';
   String _selectedEventType = 'ALL';
   DateTime? _fromDate;
   DateTime? _toDate;
@@ -50,6 +51,18 @@ class _LedgerScreenState extends State<LedgerScreen> {
     {'name': 'Rakesh K', 'id': 'STF-005', 'role': 'Cashier'},
   ];
 
+  // Modules list for filter
+  static const List<Map<String, String>> _modulesList = [
+    {'label': 'All Modules', 'value': 'ALL'},
+    {'label': 'Customers', 'value': 'Customers'},
+    {'label': 'Gold Inventory', 'value': 'Gold'},
+    {'label': 'Pawn Loans', 'value': 'Loans'},
+    {'label': 'Payments', 'value': 'Payments'},
+    {'label': 'Releases', 'value': 'Releases'},
+    {'label': 'Receipts', 'value': 'Receipts'},
+    {'label': 'User Management', 'value': 'User Management'},
+  ];
+
   // Event Types list for filter
   static const List<Map<String, String>> _eventTypes = [
     {'label': 'All Event Types', 'value': 'ALL'},
@@ -63,6 +76,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
     {'label': 'Full Payment', 'value': 'FULL_PAYMENT'},
     {'label': 'Final Settlement', 'value': 'FINAL_SETTLEMENT'},
     {'label': 'Gold Released', 'value': 'FULL_RELEASE'},
+    {'label': 'User Created', 'value': 'USER_CREATED'},
     {'label': 'Manual Ledger Entry', 'value': 'MANUAL_LEDGER_ENTRY'},
   ];
 
@@ -105,6 +119,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
     context.read<ReportProvider>().fetchCentralLedger(
           search: _searchCtrl.text.trim().isEmpty ? null : _searchCtrl.text.trim(),
           staffId: _selectedStaff == 'ALL' ? null : _selectedStaff,
+          moduleName: _selectedModule == 'ALL' ? null : _selectedModule,
           eventType: _selectedEventType == 'ALL' ? null : _selectedEventType,
           startDate: fromStr,
           endDate: toStr,
@@ -465,6 +480,55 @@ class _LedgerScreenState extends State<LedgerScreen> {
       ),
     );
 
+    final moduleDropdown = Container(
+      height: 42,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppTheme.silverBorder),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: _selectedModule,
+          isExpanded: true,
+          icon: const Icon(Icons.keyboard_arrow_down, color: AppTheme.darkNavy, size: 20),
+          items: _modulesList.map((m) {
+            return DropdownMenuItem<String>(
+              value: m['value'],
+              child: Row(
+                children: [
+                  const Icon(Icons.folder_outlined, size: 16, color: AppTheme.goldDark),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      m['label']!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.darkNavy,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }).toList(),
+          onChanged: (val) {
+            if (val != null) {
+              setState(() {
+                _selectedModule = val;
+                _currentPage = 1;
+              });
+              _fetchLedgerData();
+            }
+          },
+        ),
+      ),
+    );
+
     final eventDropdown = Container(
       height: 42,
       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -627,25 +691,27 @@ class _LedgerScreenState extends State<LedgerScreen> {
                   children: [
                     Expanded(child: staffDropdown),
                     const SizedBox(width: 8),
+                    Expanded(child: moduleDropdown),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
                     Expanded(child: eventDropdown),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
+                    const SizedBox(width: 8),
                     Expanded(child: fromDateBtn),
-                    const SizedBox(width: 8),
-                    Expanded(child: toDateBtn),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Expanded(child: printBtn),
+                    Expanded(child: toDateBtn),
                     const SizedBox(width: 8),
-                    exportBtn,
+                    Expanded(child: printBtn),
                   ],
                 ),
+                const SizedBox(height: 8),
+                exportBtn,
               ],
             )
           : Wrap(
@@ -653,9 +719,10 @@ class _LedgerScreenState extends State<LedgerScreen> {
               runSpacing: 10,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 280), child: searchInput),
-                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 185), child: staffDropdown),
-                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 185), child: eventDropdown),
+                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 240), child: searchInput),
+                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 160), child: staffDropdown),
+                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 160), child: moduleDropdown),
+                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 160), child: eventDropdown),
                 fromDateBtn,
                 toDateBtn,
                 printBtn,
@@ -1054,6 +1121,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
     } else if (type.contains('GOLD') || type.contains('ITEM')) {
       bg = const Color(0xFFFEF3C7);
       fg = const Color(0xFFB45309);
+    } else if (type.contains('CUSTOMER')) {
+      bg = const Color(0xFFF0FDF4);
+      fg = const Color(0xFF15803D);
+    } else if (type.contains('USER')) {
+      bg = const Color(0xFFEFF6FF);
+      fg = const Color(0xFF1D4ED8);
     }
 
     return Container(
@@ -1113,7 +1186,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top Row: Tx Code & Event Type
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -1128,7 +1200,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
               ),
               const SizedBox(height: 8),
 
-              // Staff Info Badge
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(
@@ -1160,7 +1231,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
               ),
               const SizedBox(height: 8),
 
-              // Customer & Loan Info
               Row(
                 children: [
                   Expanded(
@@ -1171,7 +1241,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
               ),
               const SizedBox(height: 6),
 
-              // Amounts & Action
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -1382,7 +1451,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
             ),
             const SizedBox(height: 6),
             const Text(
-              'Try adjusting the search query, staff filter, or date range.',
+              'Try adjusting the search query, staff filter, module filter, or date range.',
               style: TextStyle(fontSize: 12, color: AppTheme.silverDark),
             ),
           ],
@@ -1407,7 +1476,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Header
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: const BoxDecoration(
@@ -1441,13 +1509,11 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 ),
               ),
 
-              // Content Body
               Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Staff Card
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
@@ -1490,7 +1556,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
 
                     const SizedBox(height: 16),
 
-                    // Details Grid
                     _detailGridRow('Event Type', t.humanReadableType, 'Payment Mode', t.paymentMode),
                     const Divider(height: 16),
                     _detailGridRow('Customer Name', t.customerName ?? '-', 'Customer Code', t.customerCode ?? '-'),
@@ -1510,7 +1575,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
 
                     const SizedBox(height: 16),
 
-                    // Remarks
                     const Text('Audit Remarks:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.darkNavy)),
                     const SizedBox(height: 4),
                     Container(
@@ -1530,7 +1594,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 ),
               ),
 
-              // Footer
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 decoration: const BoxDecoration(
