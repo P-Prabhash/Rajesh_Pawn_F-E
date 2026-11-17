@@ -754,11 +754,11 @@ router.post(['/close', '/close.php'], requirePermission('loan.close'), async (re
     }
 
     const totalInterest = existingTotalInterest + manualFinalInterest;
-    const totalDue = currentPrincipal + totalInterest;
+    const newTotalDue = currentPrincipal + totalInterest;
 
     await conn.query(
       `UPDATE loans SET manual_final_interest = ?, total_interest = ?, total_due = ?, total_paid = ?, remaining_balance = ?, status = ?, closed_date = ? WHERE id = ?`,
-      [newManualInterest, totalInterest, totalDue, newTotalPaid, newRemainingBalance, loanStatus, closedDate, loanId]
+      [newManualInterest, totalInterest, newTotalDue, newTotalPaid, newRemainingBalance, loanStatus, closedDate, loanId]
     );
 
     await conn.commit();
@@ -779,7 +779,6 @@ router.post(['/close', '/close.php'], requirePermission('loan.close'), async (re
         manual_final_interest: newManualInterest,
         receipt: receiptData
       }
-    });
     });
 
   } catch (err) {

@@ -67,7 +67,7 @@ class LoanTransaction {
   ];
 
   factory LoanTransaction.fromJson(Map<String, dynamic> json) {
-    final int idVal = int.tryParse(json['id']?.toString() ?? '0') ?? 0;
+    final int idVal = int.tryParse(json['id']?.toString() ?? json['original_record_id']?.toString() ?? '0') ?? 0;
     final String rawCreatedBy = (json['created_by'] ?? json['createdBy'] ?? json['staff_name'] ?? json['staffName'] ?? '').toString().trim();
     final String rawStaffId = (json['staff_id'] ?? json['staffId'] ?? json['employee_id'] ?? json['employeeId'] ?? '').toString().trim();
     final String rawStaffRole = (json['staff_role'] ?? json['staffRole'] ?? json['user_role'] ?? json['role'] ?? '').toString().trim();
