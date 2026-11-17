@@ -1,8 +1,61 @@
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
+const nodemailer = require('nodemailer');
 const { getPool } = require('../config/database');
 const { createAuthToken, normalizeRole, getUserPermissionCodes } = require('../config/auth');
+
+// ============================================================
+// Helper: Send Mail OTP via SMTP
+// ============================================================
+async function sendMailOtp(recipientEmail, otpCode, username) {
+  const host = process.env.SMTP_HOST || 'smtp.gmail.com';
+  const port = parseInt(process.env.SMTP_PORT || '465', 10);
+  const user = process.env.SMTP_USER || '';
+  const pass = process.env.SMTP_PASS || '';
+  const targetEmail = (recipientEmail && recipientEmail.trim().length > 0) ? recipientEmail.trim() : user;
+  const from = process.env.SMTP_FROM || `"Jain Gold & Pawn ERP" <${user}>`;
+
+  if (!user || !pass) {
+    console.log(`[SMTP CONFIG NOTICE] SMTP_USER / SMTP_PASS not configured in .env file.`);
+    console.log(`[ERP LOGIN OTP] Generated OTP for ${username} (${targetEmail || 'no-email'}): ${otpCode}`);
+    return false;
+  }
+
+  try {
+    const transporter = nodemailer.createTransport({
+      host,
+      port,
+      secure: port === 465,
+      auth: { user, pass },
+    });
+
+    await transporter.sendMail({
+      from,
+      to: targetEmail,
+      subject: `Your ERP Verification Code: ${otpCode}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; padding: 20px; background-color: #f4f6f9; color: #172033;">
+          <div style="max-width: 500px; margin: 0 auto; background: #ffffff; padding: 24px; border-radius: 10px; border: 1px solid #d5dfec;">
+            <h2 style="color: #10192d; margin-top: 0;">Jain Gold & Pawn ERP</h2>
+            <p style="font-size: 14px; color: #475569;">Hello <strong>${username}</strong>,</p>
+            <p style="font-size: 14px; color: #475569;">Your 4-digit security verification code for ERP login is:</p>
+            <div style="text-align: center; margin: 24px 0;">
+              <span style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #ddb52e; background: #0b101d; padding: 12px 24px; border-radius: 8px; display: inline-block;">${otpCode}</span>
+            </div>
+            <p style="font-size: 12px; color: #94a3b8;">This code is valid for 5 minutes. If you did not request this code, please ignore this email.</p>
+          </div>
+        </div>
+      `
+    });
+
+    console.log(`[SMTP SUCCESS] Sent OTP ${otpCode} to ${targetEmail}`);
+    return true;
+  } catch (err) {
+    console.error(`[SMTP ERROR] Failed to send email to ${targetEmail}:`, err.message);
+    return false;
+  }
+}
 
 // ============================================================
 // GET /auth/admin_status (.php)
@@ -119,7 +172,7 @@ router.post(['/login', '/login.php', '/auth/login', '/auth/login.php', '/api/aut
       [challengeId, user.id, otp, expiresAt]
     );
 
-    console.log(`[ERP LOGIN OTP] Sent 4-digit OTP for ${user.username}: ${otp}`);
+    await sendMailOtp(user.email, otp, user.username);
 
     return res.json({
       success: true,
