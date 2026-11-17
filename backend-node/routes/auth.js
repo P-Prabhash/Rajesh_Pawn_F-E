@@ -309,18 +309,10 @@ router.post(['/verify-otp', '/verify_otp', '/verify-otp.php', '/verify_otp.php',
           )
         `);
 
-        const [activeSessions] = await db.query(
-          `SELECT * FROM active_admin_sessions WHERE user_id = ? AND is_active = 1 AND last_active_at > NOW() - INTERVAL 12 HOUR LIMIT 1`,
+        await db.query(
+          `UPDATE active_admin_sessions SET is_active = 0 WHERE user_id = ?`,
           [user.id]
         );
-
-        if (activeSessions.length > 0) {
-          return res.status(409).json({
-            success: false,
-            code: 'ADMIN_ALREADY_LOGGED_IN',
-            message: 'Your Admin account is currently active on another device.'
-          });
-        }
 
         await db.query(
           `INSERT INTO active_admin_sessions (user_id, session_token, device_info, is_active) VALUES (?, ?, ?, 1)`,
