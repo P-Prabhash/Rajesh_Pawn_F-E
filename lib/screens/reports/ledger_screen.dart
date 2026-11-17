@@ -39,8 +39,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
   int _currentPage = 1;
   int _rowsPerPage = 10;
 
-  // Staff Members list for filter
-  static const List<Map<String, String>> _staffList = [
+  // Fallback Staff Members list for filter
+  static const List<Map<String, String>> _fallbackStaffList = [
     {'name': 'All Staff', 'id': 'ALL', 'role': ''},
     {'name': 'Admin', 'id': 'ADM-001', 'role': 'Administrator'},
     {'name': 'Ramesh S', 'id': 'STF-001', 'role': 'Loan Officer'},
@@ -85,6 +85,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<MobileTitleProvider>().setTitle('Central Ledger');
+      context.read<ReportProvider>().fetchStaffList();
       _fetchLedgerData();
     });
   }
@@ -101,18 +102,20 @@ class _LedgerScreenState extends State<LedgerScreen> {
     final fromStr = _fromDate != null ? DateFormat('yyyy-MM-dd').format(_fromDate!) : null;
     final toStr = _toDate != null ? DateFormat('yyyy-MM-dd').format(_toDate!) : null;
 
-    context.read<ReportProvider>().fetchLedger(
-          type: _selectedEventType == 'ALL' ? null : _selectedEventType,
+    context.read<ReportProvider>().fetchCentralLedger(
+          search: _searchCtrl.text.trim().isEmpty ? null : _searchCtrl.text.trim(),
+          staffId: _selectedStaff == 'ALL' ? null : _selectedStaff,
+          eventType: _selectedEventType == 'ALL' ? null : _selectedEventType,
           startDate: fromStr,
           endDate: toStr,
-          search: _searchCtrl.text.trim().isEmpty ? null : _searchCtrl.text.trim(),
+          page: _currentPage,
+          limit: _rowsPerPage,
         );
   }
 
-  // Filter local transactions based on Staff dropdown, Event Type dropdown, Search, and Date Range
+  // Filter local transactions if needed as client fallback
   List<LoanTransaction> _getFilteredTransactions(List<LoanTransaction> all) {
     return all.where((t) {
-      // 1. Staff Filter
       if (_selectedStaff != 'ALL') {
         final staffMatch = t.staffId == _selectedStaff ||
             t.staffName.toLowerCase().contains(_selectedStaff.toLowerCase()) ||
@@ -120,14 +123,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
         if (!staffMatch) return false;
       }
 
-      // 2. Event Type Filter
       if (_selectedEventType != 'ALL') {
         if (t.transactionType.toUpperCase() != _selectedEventType.toUpperCase()) {
           return false;
         }
       }
 
-      // 3. Search Filter
       final query = _searchCtrl.text.trim().toLowerCase();
       if (query.isNotEmpty) {
         final matchTx = t.transactionCode.toLowerCase().contains(query);
@@ -141,7 +142,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
         }
       }
 
-      // 4. Date Range Filter
       if (_fromDate != null || _toDate != null) {
         DateTime? txDate = DateTime.tryParse(t.date);
         if (txDate != null) {
@@ -220,20 +220,26 @@ class _LedgerScreenState extends State<LedgerScreen> {
     final provider = context.watch<ReportProvider>();
     final rawTransactions = provider.ledgerTransactions;
     final filteredTransactions = _getFilteredTransactions(rawTransactions);
+    final pagination = provider.ledgerPagination;
+    final summaryData = provider.ledgerSummary;
 
     final width = MediaQuery.of(context).size.width;
     final mobile = _isMobile(width);
     final tablet = _isTablet(width);
 
-    // Calculate Pagination
-    final totalRecords = filteredTransactions.length;
-    final maxPages = (totalRecords / _rowsPerPage).ceil().clamp(1, double.infinity).toInt();
-    final safePage = _currentPage.clamp(1, maxPages);
+    // Pagination calculations from backend or local list
+    final totalRecords = int.tryParse(pagination['totalRecords']?.toString() ?? '') ?? filteredTransactions.length;
+    final totalPages = int.tryParse(pagination['totalPages']?.toString() ?? '') ?? ((totalRecords / _rowsPerPage).ceil().clamp(1, 9999));
+    final safePage = _currentPage.clamp(1, totalPages > 0 ? totalPages : 1);
     final startIndex = (safePage - 1) * _rowsPerPage;
     final endIndex = (startIndex + _rowsPerPage).clamp(0, totalRecords);
-    final paginatedList = (startIndex < totalRecords)
-        ? filteredTransactions.sublist(startIndex, endIndex)
-        : <LoanTransaction>[];
+
+    // Paginated items
+    final paginatedList = (pagination['page'] != null && rawTransactions.length <= _rowsPerPage)
+        ? filteredTransactions
+        : (startIndex < filteredTransactions.length
+            ? filteredTransactions.sublist(startIndex, (startIndex + _rowsPerPage).clamp(0, filteredTransactions.length))
+            : filteredTransactions);
 
     return SwipeBackDetector(
       enabled: mobile,
@@ -246,62 +252,62 @@ class _LedgerScreenState extends State<LedgerScreen> {
               // TOP TITLE BANNER
               _buildHeaderBanner(context, mobile: mobile),
 
-            // WORKSPACE CONTENT
-            Expanded(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(mobile ? 10 : (tablet ? 14 : 20)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 1. FILTERS ROW
-                    _buildFiltersSection(context, filteredTransactions, mobile: mobile, tablet: tablet),
+              // WORKSPACE CONTENT
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(mobile ? 10 : (tablet ? 14 : 20)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 1. FILTERS ROW
+                      _buildFiltersSection(context, filteredTransactions, mobile: mobile, tablet: tablet),
 
-                    const SizedBox(height: 14),
+                      const SizedBox(height: 14),
 
-                    // 2. STAFF MONITORING KPI CARDS
-                    _buildStaffKpiGrid(filteredTransactions, mobile: mobile, tablet: tablet),
+                      // 2. STAFF MONITORING KPI CARDS
+                      _buildStaffKpiGrid(filteredTransactions, summaryData, mobile: mobile, tablet: tablet),
 
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 16),
 
-                    // 3. MAIN TRANSACTION TABLE / CARDS
-                    if (provider.isLoading)
-                      const Padding(
-                        padding: EdgeInsets.all(60),
-                        child: Center(
-                          child: CircularProgressIndicator(color: AppTheme.goldPrimary),
-                        ),
-                      )
-                    else if (filteredTransactions.isEmpty)
-                      _buildEmptyState()
-                    else
-                      Column(
-                        children: [
-                          if (mobile || tablet)
-                            _buildMobileCardList(paginatedList, tablet: tablet)
-                          else
-                            _buildDesktopTable(paginatedList),
-
-                          const SizedBox(height: 12),
-
-                          // 4. PAGINATION FOOTER
-                          _buildPaginationFooter(
-                            totalRecords: totalRecords,
-                            startIndex: startIndex,
-                            endIndex: endIndex,
-                            currentPage: safePage,
-                            maxPages: maxPages,
-                            mobile: mobile,
+                      // 3. MAIN TRANSACTION TABLE / CARDS
+                      if (provider.isLoading)
+                        const Padding(
+                          padding: EdgeInsets.all(60),
+                          child: Center(
+                            child: CircularProgressIndicator(color: AppTheme.goldPrimary),
                           ),
-                        ],
-                      ),
-                  ],
+                        )
+                      else if (filteredTransactions.isEmpty)
+                        _buildEmptyState()
+                      else
+                        Column(
+                          children: [
+                            if (mobile || tablet)
+                              _buildMobileCardList(paginatedList, tablet: tablet)
+                            else
+                              _buildDesktopTable(paginatedList),
+
+                            const SizedBox(height: 12),
+
+                            // 4. PAGINATION FOOTER
+                            _buildPaginationFooter(
+                              totalRecords: totalRecords,
+                              startIndex: startIndex,
+                              endIndex: endIndex,
+                              currentPage: safePage,
+                              maxPages: totalPages,
+                              mobile: mobile,
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
     );
   }
 
@@ -392,6 +398,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
     required bool mobile,
     required bool tablet,
   }) {
+    final providerStaffList = context.watch<ReportProvider>().staffList;
+    final staffDropdownItems = providerStaffList.isNotEmpty ? providerStaffList : _fallbackStaffList;
+
     final searchInput = TextField(
       controller: _searchCtrl,
       maxLines: 1,
@@ -417,10 +426,10 @@ class _LedgerScreenState extends State<LedgerScreen> {
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
-          value: _selectedStaff,
+          value: staffDropdownItems.any((s) => s['id'] == _selectedStaff) ? _selectedStaff : 'ALL',
           isExpanded: true,
           icon: const Icon(Icons.keyboard_arrow_down, color: AppTheme.darkNavy, size: 20),
-          items: _staffList.map((s) {
+          items: staffDropdownItems.map((s) {
             return DropdownMenuItem<String>(
               value: s['id'],
               child: Row(
@@ -449,6 +458,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 _selectedStaff = val;
                 _currentPage = 1;
               });
+              _fetchLedgerData();
             }
           },
         ),
@@ -660,35 +670,44 @@ class _LedgerScreenState extends State<LedgerScreen> {
   // ============================================================
 
   Widget _buildStaffKpiGrid(
-    List<LoanTransaction> filtered, {
+    List<LoanTransaction> filtered,
+    Map<String, dynamic> summaryData, {
     required bool mobile,
     required bool tablet,
   }) {
-    int loansCreated = 0;
-    int loansClosed = 0;
-    int customersAdded = 0;
-    double amountDisbursed = 0.0;
-    double totalCollection = 0.0;
+    int loansCreated = int.tryParse(summaryData['loansCreated']?.toString() ?? '') ?? 0;
+    int loansClosed = int.tryParse(summaryData['loansClosed']?.toString() ?? '') ?? 0;
+    int customersAdded = int.tryParse(summaryData['customersCreated']?.toString() ?? '') ?? 0;
+    int activeStaffCount = int.tryParse(summaryData['activeStaff']?.toString() ?? '') ?? 0;
+    double amountDisbursed = _toNum(summaryData['amountDisbursed']).toDouble();
+    double totalCollection = _toNum(summaryData['totalCollection']).toDouble();
 
-    final Set<String> uniqueStaff = {};
+    if (summaryData.isEmpty) {
+      final Set<String> uniqueStaff = {};
+      loansCreated = 0;
+      loansClosed = 0;
+      customersAdded = 0;
+      amountDisbursed = 0.0;
+      totalCollection = 0.0;
 
-    for (final t in filtered) {
-      uniqueStaff.add(t.staffId);
+      for (final t in filtered) {
+        uniqueStaff.add(t.staffId);
 
-      final type = t.transactionType.toUpperCase();
-      if (type == 'LOAN_CREATED' || type == 'NEW_LOAN' || type == 'EXISTING_LOAN_CREATED' || type == 'ADDITIONAL_LOAN') {
-        loansCreated++;
-        amountDisbursed += _toNum(t.amount).toDouble();
-      } else if (type == 'LOAN_CLOSED' || type == 'CLOSURE') {
-        loansClosed++;
-      } else if (type == 'CUSTOMER_CREATED') {
-        customersAdded++;
-      } else if (type == 'PAYMENT' || type == 'FULL_PAYMENT' || type == 'PARTIAL_PAYMENT' || type == 'FINAL_SETTLEMENT' || type == 'FINAL_MANUAL_INTEREST') {
-        totalCollection += _toNum(t.amount).toDouble();
+        final type = t.transactionType.toUpperCase();
+        if (type == 'LOAN_CREATED' || type == 'NEW_LOAN' || type == 'EXISTING_LOAN_CREATED' || type == 'ADDITIONAL_LOAN') {
+          loansCreated++;
+          amountDisbursed += _toNum(t.amount).toDouble();
+        } else if (type == 'LOAN_CLOSED' || type == 'CLOSURE') {
+          loansClosed++;
+        } else if (type == 'CUSTOMER_CREATED') {
+          customersAdded++;
+        } else if (type == 'PAYMENT' || type == 'FULL_PAYMENT' || type == 'PARTIAL_PAYMENT' || type == 'FINAL_SETTLEMENT' || type == 'FINAL_MANUAL_INTEREST') {
+          totalCollection += _toNum(t.amount).toDouble();
+        }
       }
-    }
 
-    final int activeStaffCount = _selectedStaff == 'ALL' ? uniqueStaff.length.clamp(1, 99) : 1;
+      activeStaffCount = _selectedStaff == 'ALL' ? uniqueStaff.length.clamp(1, 99) : 1;
+    }
 
     final kpis = [
       _StaffKpiData('Active Staff', '$activeStaffCount', Icons.group_rounded, const Color(0xFF2563EB), const Color(0xFFEFF6FF), const Color(0xFF3B82F6)),
@@ -1227,6 +1246,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                     _rowsPerPage = val;
                     _currentPage = 1;
                   });
+                  _fetchLedgerData();
                 }
               },
             ),
@@ -1250,11 +1270,11 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _pageNavBtn('«', currentPage > 1 ? () => setState(() => _currentPage = 1) : null),
-                    _pageNavBtn('<', currentPage > 1 ? () => setState(() => _currentPage--) : null),
+                    _pageNavBtn('«', currentPage > 1 ? () => _changePage(1) : null),
+                    _pageNavBtn('<', currentPage > 1 ? () => _changePage(currentPage - 1) : null),
                     Text('Page $currentPage of $maxPages', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                    _pageNavBtn('>', currentPage < maxPages ? () => setState(() => _currentPage++) : null),
-                    _pageNavBtn('»', currentPage < maxPages ? () => setState(() => _currentPage = maxPages) : null),
+                    _pageNavBtn('>', currentPage < maxPages ? () => _changePage(currentPage + 1) : null),
+                    _pageNavBtn('»', currentPage < maxPages ? () => _changePage(maxPages) : null),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -1267,9 +1287,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 Text(showingText, style: GoogleFonts.plusJakartaSans(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.darkNavy)),
                 Row(
                   children: [
-                    _pageNavBtn('«', currentPage > 1 ? () => setState(() => _currentPage = 1) : null),
+                    _pageNavBtn('«', currentPage > 1 ? () => _changePage(1) : null),
                     const SizedBox(width: 4),
-                    _pageNavBtn('<', currentPage > 1 ? () => setState(() => _currentPage--) : null),
+                    _pageNavBtn('<', currentPage > 1 ? () => _changePage(currentPage - 1) : null),
                     const SizedBox(width: 6),
                     ...List.generate(maxPages > 5 ? 5 : maxPages, (idx) {
                       int pageNum = idx + 1;
@@ -1281,7 +1301,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                       return Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 2),
                         child: InkWell(
-                          onTap: () => setState(() => _currentPage = pageNum),
+                          onTap: () => _changePage(pageNum),
                           child: Container(
                             width: 28,
                             height: 28,
@@ -1304,15 +1324,22 @@ class _LedgerScreenState extends State<LedgerScreen> {
                       );
                     }),
                     const SizedBox(width: 6),
-                    _pageNavBtn('>', currentPage < maxPages ? () => setState(() => _currentPage++) : null),
+                    _pageNavBtn('>', currentPage < maxPages ? () => _changePage(currentPage + 1) : null),
                     const SizedBox(width: 4),
-                    _pageNavBtn('»', currentPage < maxPages ? () => setState(() => _currentPage = maxPages) : null),
+                    _pageNavBtn('»', currentPage < maxPages ? () => _changePage(maxPages) : null),
                   ],
                 ),
                 rowsDropdown,
               ],
             ),
     );
+  }
+
+  void _changePage(int page) {
+    setState(() {
+      _currentPage = page;
+    });
+    _fetchLedgerData();
   }
 
   Widget _pageNavBtn(String label, VoidCallback? onTap) {

@@ -156,4 +156,191 @@ router.get(['/summary', '/summary.php'], requirePermission('report.view'), async
   }
 });
 
+// ============================================================
+// GET /reports/staff-list (.php)
+// ============================================================
+router.get(['/staff-list', '/staff-list.php'], requirePermission('report.view'), async (req, res) => {
+  try {
+    const db = await getPool();
+    const [users] = await db.query(`
+      SELECT id, username, full_name, employee_id, role, status
+      FROM users
+      ORDER BY id ASC
+    `);
+
+    const staffList = [
+      { id: 'ALL', name: 'All Staff', role: '' },
+      ...users.map(u => ({
+        id: u.employee_id || `STF-00${u.id}`,
+        name: u.full_name || u.username,
+        role: u.role || 'Staff',
+      }))
+    ];
+
+    return res.json({
+      success: true,
+      data: staffList
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'Failed to load staff list.', error: err.message });
+  }
+});
+
+// ============================================================
+// GET /reports/central-ledger (.php)
+// ============================================================
+router.get(['/central-ledger', '/central-ledger.php'], requirePermission('report.view'), async (req, res) => {
+  const search = String(req.query.search || '').trim();
+  const staffId = String(req.query.staffId || req.query.staff_id || 'ALL').trim();
+  const eventType = String(req.query.eventType || req.query.event_type || req.query.type || 'ALL').trim().toUpperCase();
+  const fromDate = String(req.query.fromDate || req.query.from_date || req.query.start_date || '').trim();
+  const toDate = String(req.query.toDate || req.query.to_date || req.query.end_date || '').trim();
+  const page = Math.max(1, parseInt(req.query.page || '1', 10));
+  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit || '20', 10)));
+  const offset = (page - 1) * limit;
+
+  try {
+    const db = await getPool();
+
+    let whereClause = ' WHERE 1=1';
+    const params = [];
+
+    // Search filter
+    if (search) {
+      whereClause += ` AND (
+        t.transaction_code LIKE ? OR
+        l.loan_no LIKE ? OR
+        c.name LIKE ? OR
+        c.customer_code LIKE ? OR
+        c.mobile LIKE ? OR
+        t.created_by LIKE ? OR
+        t.remarks LIKE ?
+      )`;
+      const term = `%${search}%`;
+      params.push(term, term, term, term, term, term, term);
+    }
+
+    // Staff Filter
+    if (staffId && staffId !== 'ALL' && staffId !== 'all') {
+      if (staffId === 'ADM-001' || staffId.toLowerCase().includes('admin')) {
+        whereClause += ` AND (t.created_by LIKE '%Admin%' OR t.created_by LIKE '%ADM%')`;
+      } else {
+        whereClause += ` AND (t.created_by LIKE ? OR t.created_by LIKE ?)`;
+        params.push(`%${staffId}%`, `%${staffId.replace('STF-00', '').replace('STF-0', '')}%`);
+      }
+    }
+
+    // Event Type Filter
+    if (eventType && eventType !== 'ALL' && eventType !== 'all') {
+      whereClause += ` AND UPPER(t.transaction_type) = ?`;
+      params.push(eventType);
+    }
+
+    // Date Range Filter
+    if (fromDate && toDate) {
+      whereClause += ` AND DATE(t.date) BETWEEN ? AND ?`;
+      params.push(fromDate, toDate);
+    } else if (fromDate) {
+      whereClause += ` AND DATE(t.date) >= ?`;
+      params.push(fromDate);
+    } else if (toDate) {
+      whereClause += ` AND DATE(t.date) <= ?`;
+      params.push(toDate);
+    }
+
+    // 1. Total Records Count
+    const countSql = `
+      SELECT COUNT(*) AS total
+      FROM loan_transactions t
+      LEFT JOIN customers c ON t.customer_id = c.id
+      LEFT JOIN loans l ON t.loan_id = l.id
+      ${whereClause}
+    `;
+    const [countRows] = await db.query(countSql, params);
+    const totalRecords = parseInt(countRows[0]?.total || '0', 10);
+    const totalPages = Math.ceil(totalRecords / limit);
+
+    // 2. Fetch Transactions Page
+    const dataSql = `
+      SELECT t.*,
+             c.name AS customer_name,
+             c.customer_code,
+             c.mobile AS customer_mobile,
+             l.loan_no,
+             l.loan_type,
+             l.status AS loan_status
+      FROM loan_transactions t
+      LEFT JOIN customers c ON t.customer_id = c.id
+      LEFT JOIN loans l ON t.loan_id = l.id
+      ${whereClause}
+      ORDER BY t.id DESC
+      LIMIT ? OFFSET ?
+    `;
+    const dataParams = [...params, limit, offset];
+    const [txRows] = await db.query(dataSql, dataParams);
+
+    // 3. Dynamic Summary Metrics
+    let summaryDateWhere = '';
+    const summaryParams = [];
+    if (fromDate && toDate) {
+      summaryDateWhere = ' WHERE DATE(created_at) BETWEEN ? AND ?';
+      summaryParams.push(fromDate, toDate);
+    } else if (fromDate) {
+      summaryDateWhere = ' WHERE DATE(created_at) >= ?';
+      summaryParams.push(fromDate);
+    } else if (toDate) {
+      summaryDateWhere = ' WHERE DATE(created_at) <= ?';
+      summaryParams.push(toDate);
+    }
+
+    const [staffCountRows] = await db.query("SELECT COUNT(*) AS total FROM users WHERE status = 'ACTIVE'");
+    const activeStaff = parseInt(staffCountRows[0]?.total || '0', 10);
+
+    const custDateWhere = summaryDateWhere ? ` WHERE DATE(created_at) BETWEEN ? AND ?` : '';
+    const [custAgg] = await db.query(`SELECT COUNT(*) AS total FROM customers ${custDateWhere}`, summaryParams);
+    const customersCreated = parseInt(custAgg[0]?.total || '0', 10);
+
+    const loanDateWhere = summaryDateWhere ? ` WHERE DATE(opened_date) BETWEEN ? AND ?` : '';
+    const [loanAgg] = await db.query(`
+      SELECT
+        COUNT(*) AS loans_created,
+        COALESCE(SUM(principal_amount), 0) AS amount_disbursed
+      FROM loans ${loanDateWhere}
+    `, summaryParams);
+    const loansCreated = parseInt(loanAgg[0]?.loans_created || '0', 10);
+    const amountDisbursed = parseFloat(loanAgg[0]?.amount_disbursed || '0');
+
+    const closedDateWhere = summaryDateWhere ? `${summaryDateWhere} AND status = 'CLOSED'` : " WHERE status = 'CLOSED'";
+    const [closedAgg] = await db.query(`SELECT COUNT(*) AS total FROM loans ${closedDateWhere}`, summaryParams);
+    const loansClosed = parseInt(closedAgg[0]?.total || '0', 10);
+
+    const pmtDateWhere = summaryDateWhere ? ` WHERE DATE(payment_date) BETWEEN ? AND ?` : '';
+    const [pmtAgg] = await db.query(`SELECT COALESCE(SUM(amount), 0) AS total FROM payments ${pmtDateWhere}`, summaryParams);
+    const totalCollection = parseFloat(pmtAgg[0]?.total || '0');
+
+    return res.json({
+      success: true,
+      data: {
+        transactions: txRows,
+        pagination: {
+          page,
+          limit,
+          totalRecords,
+          totalPages,
+        },
+        summary: {
+          activeStaff,
+          customersCreated,
+          loansCreated,
+          loansClosed,
+          amountDisbursed,
+          totalCollection,
+        }
+      }
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'Failed to load central ledger.', error: err.message });
+  }
+});
+
 module.exports = router;

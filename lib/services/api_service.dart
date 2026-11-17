@@ -1261,6 +1261,75 @@ class ApiService {
         .toList();
   }
 
+  static Future<Map<String, dynamic>> getCentralLedger({
+    String? search,
+    String? staffId,
+    String? eventType,
+    String? startDate,
+    String? endDate,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    final params = <String, String>{
+      'page': page.toString(),
+      'limit': limit.toString(),
+    };
+
+    if (search != null && search.trim().isNotEmpty) {
+      params['search'] = search.trim();
+    }
+    if (staffId != null && staffId.trim().isNotEmpty) {
+      params['staffId'] = staffId.trim();
+      params['staff_id'] = staffId.trim();
+    }
+    if (eventType != null && eventType.trim().isNotEmpty) {
+      params['eventType'] = eventType.trim();
+      params['type'] = eventType.trim();
+    }
+    if (startDate != null && startDate.trim().isNotEmpty) {
+      final normalized = _normalizeApiDate(startDate);
+      params['fromDate'] = normalized;
+      params['start_date'] = normalized;
+    }
+    if (endDate != null && endDate.trim().isNotEmpty) {
+      final normalized = _normalizeApiDate(endDate);
+      params['toDate'] = normalized;
+      params['end_date'] = normalized;
+    }
+
+    final res = await _get(
+      'reports/central-ledger.php',
+      params,
+    );
+
+    return Map<String, dynamic>.from(res['data'] ?? res);
+  }
+
+  static Future<List<Map<String, String>>> getStaffList() async {
+    try {
+      final res = await _get('reports/staff-list.php');
+      final list = res['data'] as List? ?? [];
+      return list.map((item) {
+        final map = item is Map ? Map<String, dynamic>.from(item) : <String, dynamic>{};
+        return <String, String>{
+          'id': map['id']?.toString() ?? 'ALL',
+          'name': map['name']?.toString() ?? 'All Staff',
+          'role': map['role']?.toString() ?? '',
+        };
+      }).toList();
+    } catch (_) {
+      return const [
+        {'name': 'All Staff', 'id': 'ALL', 'role': ''},
+        {'name': 'Admin', 'id': 'ADM-001', 'role': 'Administrator'},
+        {'name': 'Ramesh S', 'id': 'STF-001', 'role': 'Loan Officer'},
+        {'name': 'Karthik M', 'id': 'STF-002', 'role': 'Cashier'},
+        {'name': 'Priya R', 'id': 'STF-003', 'role': 'Manager'},
+        {'name': 'Suresh V', 'id': 'STF-004', 'role': 'Loan Officer'},
+        {'name': 'Rakesh K', 'id': 'STF-005', 'role': 'Cashier'},
+      ];
+    }
+  }
+
   // ============================================================
   // RECEIPTS
   // ============================================================
