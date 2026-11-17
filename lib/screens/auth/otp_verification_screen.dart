@@ -18,14 +18,12 @@ class OtpVerificationScreen extends StatefulWidget {
   final String challengeId;
   final String? email;
   final String? username;
-  final String? debugOtp;
 
   const OtpVerificationScreen({
     super.key,
     required this.challengeId,
     this.email,
     this.username,
-    this.debugOtp,
   });
 
   @override
@@ -56,17 +54,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
     _startExpireTimer();
     _startResendTimer();
-
-    if (widget.debugOtp != null && widget.debugOtp!.trim().length == 4) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final code = widget.debugOtp!.trim();
-        for (int i = 0; i < 4; i++) {
-          _controllers[i].text = code[i];
-        }
-        setState(() {});
-      });
-    }
   }
 
   @override
@@ -227,15 +214,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         }
 
         _clearOtpFields();
-
-        final String? resendDebugOtp = (res['debug_otp'] ?? res['debugOtp'] ?? res['otp'])?.toString();
-        if (resendDebugOtp != null && resendDebugOtp.trim().length == 4) {
-          final code = resendDebugOtp.trim();
-          for (int i = 0; i < 4; i++) {
-            _controllers[i].text = code[i];
-          }
-        }
-
         _startExpireTimer();
         _startResendTimer();
 
