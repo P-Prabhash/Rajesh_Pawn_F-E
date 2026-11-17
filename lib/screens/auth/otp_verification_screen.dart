@@ -56,16 +56,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
     _startExpireTimer();
     _startResendTimer();
-
-    // Auto-fill debug OTP if provided
-    if (widget.debugOtp != null && widget.debugOtp!.length == 4) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        for (int i = 0; i < 4; i++) {
-          _controllers[i].text = widget.debugOtp![i];
-        }
-        setState(() {});
-      });
-    }
   }
 
   @override
@@ -226,14 +216,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         }
 
         _clearOtpFields();
-
-        if (res['debug_otp'] != null && res['debug_otp'].toString().length == 4) {
-          final debugOtpStr = res['debug_otp'].toString();
-          for (int i = 0; i < 4; i++) {
-            _controllers[i].text = debugOtpStr[i];
-          }
-        }
-
         _startExpireTimer();
         _startResendTimer();
 

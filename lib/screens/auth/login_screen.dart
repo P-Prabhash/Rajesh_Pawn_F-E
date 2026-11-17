@@ -63,7 +63,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (res['success'] == true) {
         final String challengeId = (res['challengeId'] ?? res['challenge_id'] ?? '').toString();
-        final String? debugOtp = res['debug_otp']?.toString();
 
         AppNotification.info(
           context,
@@ -75,7 +74,6 @@ class _LoginScreenState extends State<LoginScreen> {
             builder: (_) => OtpVerificationScreen(
               challengeId: challengeId,
               username: _usernameController.text.trim(),
-              debugOtp: debugOtp,
             ),
           ),
         );

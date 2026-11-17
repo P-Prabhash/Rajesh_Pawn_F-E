@@ -130,8 +130,7 @@ router.post(['/login', '/login.php', '/auth/login', '/auth/login.php', '/api/aut
       challengeId: challengeId,
       username: user.username,
       expires_in_seconds: 300,
-      resend_after_seconds: 60,
-      debug_otp: otp
+      resend_after_seconds: 60
     });
 
   } catch (err) {
@@ -347,8 +346,7 @@ router.post(['/resend-otp', '/resend_otp', '/resend-otp.php', '/resend_otp.php',
       challenge_id: newChallengeId,
       challengeId: newChallengeId,
       expires_in_seconds: 300,
-      resend_after_seconds: 60,
-      debug_otp: newOtp
+      resend_after_seconds: 60
     });
 
   } catch (err) {
@@ -470,8 +468,7 @@ router.post(['/admin_registration', '/admin_registration.php', '/auth/admin_regi
         success: true,
         message: 'OTP sent successfully to your email address.',
         expires_in_seconds: 600,
-        resend_after_seconds: 60,
-        debug_otp: otp
+        resend_after_seconds: 60
       });
     }
 
