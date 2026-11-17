@@ -63,10 +63,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (res['success'] == true) {
         final String challengeId = (res['challengeId'] ?? res['challenge_id'] ?? '').toString();
+        final String? debugOtp = (res['debug_otp'] ?? res['debugOtp'] ?? res['otp'])?.toString();
+        final String apiMsg = (res['message'] ?? 'A 4-digit verification code has been sent to your registered email address.').toString();
 
         AppNotification.info(
           context,
-          'A 4-digit verification code has been sent to your registered email address.',
+          apiMsg,
         );
 
         Navigator.of(context).push(
@@ -74,6 +76,7 @@ class _LoginScreenState extends State<LoginScreen> {
             builder: (_) => OtpVerificationScreen(
               challengeId: challengeId,
               username: _usernameController.text.trim(),
+              debugOtp: debugOtp,
             ),
           ),
         );
