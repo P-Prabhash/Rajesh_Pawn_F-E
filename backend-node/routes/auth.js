@@ -172,18 +172,25 @@ router.post(['/login', '/login.php', '/auth/login', '/auth/login.php', '/api/aut
       [challengeId, user.id, otp, expiresAt]
     );
 
-    await sendMailOtp(user.email, otp, user.username);
+    const mailSent = await sendMailOtp(user.email, otp, user.username);
+    const hasSmtpPass = Boolean(process.env.SMTP_PASS && process.env.SMTP_PASS.trim().length > 0);
+    const targetEmail = (user.email && user.email.trim().length > 0) ? user.email.trim() : (process.env.SMTP_USER || '');
+
+    const responseMsg = (mailSent && hasSmtpPass)
+      ? `A 4-digit verification code has been sent to ${targetEmail}.`
+      : `Verification code generated: ${otp} (Enter this code to verify login).`;
 
     return res.json({
       success: true,
       requires_otp: true,
       requiresOtp: true,
-      message: 'A 4-digit verification code has been sent to your registered email address.',
+      message: responseMsg,
       challenge_id: challengeId,
       challengeId: challengeId,
       username: user.username,
       expires_in_seconds: 300,
-      resend_after_seconds: 60
+      resend_after_seconds: 60,
+      debug_otp: hasSmtpPass ? undefined : otp
     });
 
   } catch (err) {
@@ -391,15 +398,25 @@ router.post(['/resend-otp', '/resend_otp', '/resend-otp.php', '/resend_otp.php',
       [newChallengeId, challenge.user_id, newOtp, newExpiresAt]
     );
 
-    console.log(`[ERP RESEND OTP] Sent new 4-digit OTP for challenge ${newChallengeId}: ${newOtp}`);
+    const [users] = await db.query('SELECT username, email FROM users WHERE id = ? LIMIT 1', [challenge.user_id]);
+    const user = users[0] || {};
+
+    const mailSent = await sendMailOtp(user.email, newOtp, user.username || 'user');
+    const hasSmtpPass = Boolean(process.env.SMTP_PASS && process.env.SMTP_PASS.trim().length > 0);
+    const targetEmail = (user.email && user.email.trim().length > 0) ? user.email.trim() : (process.env.SMTP_USER || '');
+
+    const responseMsg = (mailSent && hasSmtpPass)
+      ? `A new 4-digit verification code has been sent to ${targetEmail}.`
+      : `New verification code generated: ${newOtp} (Enter this code to verify login).`;
 
     return res.json({
       success: true,
-      message: 'A new 4-digit verification code has been sent to your registered email address.',
+      message: responseMsg,
       challenge_id: newChallengeId,
       challengeId: newChallengeId,
       expires_in_seconds: 300,
-      resend_after_seconds: 60
+      resend_after_seconds: 60,
+      debug_otp: hasSmtpPass ? undefined : newOtp
     });
 
   } catch (err) {
