@@ -202,6 +202,152 @@ router.get(['/central-ledger', '/central-ledger.php'], requirePermission('report
   try {
     const db = await getPool();
 
+    const unionSql = `
+      SELECT
+        CONCAT('TXN-CUST-', c.id) AS transaction_code,
+        c.id AS customer_id,
+        0 AS loan_id,
+        'CUSTOMER_CREATED' AS transaction_type,
+        0.00 AS amount,
+        0.000 AS weight,
+        c.customer_code AS reference_id,
+        DATE(c.created_at) AS date,
+        TIME(c.created_at) AS time,
+        'Admin' AS created_by,
+        CONCAT('Customer ', c.name, ' (', c.customer_code, ') registered') AS remarks,
+        c.created_at,
+        c.name AS customer_name,
+        c.customer_code,
+        c.mobile AS customer_mobile,
+        '-' AS loan_no,
+        '' AS loan_type,
+        'ACTIVE' AS loan_status
+      FROM customers c
+
+      UNION ALL
+
+      SELECT
+        CONCAT('TXN-GOLD-', g.id) AS transaction_code,
+        g.customer_id,
+        0 AS loan_id,
+        'GOLD_ITEM_ADDED' AS transaction_type,
+        0.00 AS amount,
+        g.weight AS weight,
+        CONCAT('GOLD-', g.id) AS reference_id,
+        DATE(g.created_at) AS date,
+        TIME(g.created_at) AS time,
+        'Admin' AS created_by,
+        CONCAT('Gold item ', g.item_name, ' (', g.purity, ', ', g.weight, 'g) added') AS remarks,
+        g.created_at,
+        c.name AS customer_name,
+        c.customer_code,
+        c.mobile AS customer_mobile,
+        '-' AS loan_no,
+        '' AS loan_type,
+        g.status AS loan_status
+      FROM gold_items g
+      JOIN customers c ON g.customer_id = c.id
+
+      UNION ALL
+
+      SELECT
+        CONCAT('TXN-LOAN-', l.id) AS transaction_code,
+        l.customer_id,
+        l.id AS loan_id,
+        IF(l.loan_type = 'EXISTING_LOAN', 'EXISTING_LOAN_CREATED', IF(l.loan_type = 'ADDITIONAL_LOAN', 'ADDITIONAL_LOAN', 'LOAN_CREATED')) AS transaction_type,
+        l.principal_amount AS amount,
+        0.000 AS weight,
+        l.loan_no AS reference_id,
+        l.opened_date AS date,
+        '10:00:00' AS time,
+        'Admin' AS created_by,
+        CONCAT('Pawn Loan ', l.loan_no, ' created for Rs ', l.principal_amount) AS remarks,
+        l.created_at,
+        c.name AS customer_name,
+        c.customer_code,
+        c.mobile AS customer_mobile,
+        l.loan_no,
+        l.loan_type,
+        l.status AS loan_status
+      FROM loans l
+      JOIN customers c ON l.customer_id = c.id
+
+      UNION ALL
+
+      SELECT
+        CONCAT('TXN-PMT-', p.id) AS transaction_code,
+        p.customer_id,
+        p.loan_id,
+        IF(p.payment_type = 'PARTIAL', 'PARTIAL_PAYMENT', IF(p.payment_type = 'FINAL_SETTLEMENT', 'FINAL_SETTLEMENT', 'PAYMENT')) AS transaction_type,
+        p.amount,
+        0.000 AS weight,
+        p.receipt_no AS reference_id,
+        p.payment_date AS date,
+        p.payment_time AS time,
+        COALESCE(p.created_by, 'Admin') AS created_by,
+        CONCAT('Payment of Rs ', p.amount, ' received via ', p.payment_mode, ' (Receipt ', p.receipt_no, ')') AS remarks,
+        p.created_at,
+        c.name AS customer_name,
+        c.customer_code,
+        c.mobile AS customer_mobile,
+        l.loan_no,
+        l.loan_type,
+        l.status AS loan_status
+      FROM payments p
+      JOIN customers c ON p.customer_id = c.id
+      JOIN loans l ON p.loan_id = l.id
+
+      UNION ALL
+
+      SELECT
+        CONCAT('TXN-REL-', r.id) AS transaction_code,
+        r.customer_id,
+        r.loan_id,
+        'PARTIAL_RELEASE' AS transaction_type,
+        0.00 AS amount,
+        r.total_weight_released AS weight,
+        r.release_no AS reference_id,
+        r.release_date AS date,
+        r.release_time AS time,
+        COALESCE(r.created_by, 'Admin') AS created_by,
+        CONCAT('Gold release of ', r.total_weight_released, 'g processed (Release No ', r.release_no, ')') AS remarks,
+        r.created_at,
+        c.name AS customer_name,
+        c.customer_code,
+        c.mobile AS customer_mobile,
+        l.loan_no,
+        l.loan_type,
+        l.status AS loan_status
+      FROM partial_releases r
+      JOIN customers c ON r.customer_id = c.id
+      JOIN loans l ON r.loan_id = l.id
+
+      UNION ALL
+
+      SELECT
+        t.transaction_code,
+        t.customer_id,
+        t.loan_id,
+        t.transaction_type,
+        t.amount,
+        t.weight,
+        t.reference_id,
+        t.date,
+        t.time,
+        t.created_by,
+        t.remarks,
+        t.created_at,
+        c.name AS customer_name,
+        c.customer_code,
+        c.mobile AS customer_mobile,
+        COALESCE(l.loan_no, '-') AS loan_no,
+        COALESCE(l.loan_type, '') AS loan_type,
+        COALESCE(l.status, 'ACTIVE') AS loan_status
+      FROM loan_transactions t
+      LEFT JOIN customers c ON t.customer_id = c.id
+      LEFT JOIN loans l ON t.loan_id = l.id
+    `;
+
     let whereClause = ' WHERE 1=1';
     const params = [];
 
@@ -209,10 +355,10 @@ router.get(['/central-ledger', '/central-ledger.php'], requirePermission('report
     if (search) {
       whereClause += ` AND (
         t.transaction_code LIKE ? OR
-        l.loan_no LIKE ? OR
-        c.name LIKE ? OR
-        c.customer_code LIKE ? OR
-        c.mobile LIKE ? OR
+        t.loan_no LIKE ? OR
+        t.customer_name LIKE ? OR
+        t.customer_code LIKE ? OR
+        t.customer_mobile LIKE ? OR
         t.created_by LIKE ? OR
         t.remarks LIKE ?
       )`;
@@ -249,33 +395,13 @@ router.get(['/central-ledger', '/central-ledger.php'], requirePermission('report
     }
 
     // 1. Total Records Count
-    const countSql = `
-      SELECT COUNT(*) AS total
-      FROM loan_transactions t
-      LEFT JOIN customers c ON t.customer_id = c.id
-      LEFT JOIN loans l ON t.loan_id = l.id
-      ${whereClause}
-    `;
+    const countSql = `SELECT COUNT(*) AS total FROM (${unionSql}) t ${whereClause}`;
     const [countRows] = await db.query(countSql, params);
     const totalRecords = parseInt(countRows[0]?.total || '0', 10);
     const totalPages = Math.ceil(totalRecords / limit);
 
     // 2. Fetch Transactions Page
-    const dataSql = `
-      SELECT t.*,
-             c.name AS customer_name,
-             c.customer_code,
-             c.mobile AS customer_mobile,
-             l.loan_no,
-             l.loan_type,
-             l.status AS loan_status
-      FROM loan_transactions t
-      LEFT JOIN customers c ON t.customer_id = c.id
-      LEFT JOIN loans l ON t.loan_id = l.id
-      ${whereClause}
-      ORDER BY t.id DESC
-      LIMIT ? OFFSET ?
-    `;
+    const dataSql = `SELECT * FROM (${unionSql}) t ${whereClause} ORDER BY t.created_at DESC, t.transaction_code DESC LIMIT ? OFFSET ?`;
     const dataParams = [...params, limit, offset];
     const [txRows] = await db.query(dataSql, dataParams);
 
