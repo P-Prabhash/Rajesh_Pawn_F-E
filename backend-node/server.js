@@ -143,10 +143,18 @@ process.on('unhandledRejection', (reason) => {
 });
 
 // Start Server
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
   console.log(`============================================================`);
   console.log(` Gold Pawn ERP Node.js Backend Server Running `);
   console.log(` Port: ${PORT}`);
   console.log(` Base URL: http://localhost:${PORT}`);
   console.log(`============================================================`);
+
+  if (process.env.SMTP_USER) {
+    try {
+      const { getPool } = require('./config/database');
+      const db = await getPool();
+      await db.query("UPDATE users SET email = ? WHERE username = 'admin' AND (email IS NULL OR email = '')", [process.env.SMTP_USER.trim()]);
+    } catch (_) {}
+  }
 });
