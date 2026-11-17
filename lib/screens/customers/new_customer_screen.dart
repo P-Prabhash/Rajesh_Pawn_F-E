@@ -127,312 +127,298 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < 600;
 
+    final nameField = TextFormField(
+      controller: _nameCtrl,
+      textInputAction: TextInputAction.next,
+      decoration: const InputDecoration(
+        labelText: 'Customer Full Name *',
+        hintText: 'Enter customer full name',
+        prefixIcon: Icon(
+          Icons.person_outlined,
+          color: AppTheme.goldDark,
+        ),
+      ),
+      validator: (val) => (val == null || val.trim().isEmpty)
+          ? 'Customer name is required'
+          : null,
+    );
+
+    final mobileField = TextFormField(
+      controller: _mobileCtrl,
+      keyboardType: TextInputType.phone,
+      textInputAction: TextInputAction.next,
+      decoration: const InputDecoration(
+        labelText: 'Mobile Number *',
+        hintText: 'Enter mobile number',
+        prefixIcon: Icon(
+          Icons.phone_outlined,
+          color: AppTheme.goldDark,
+        ),
+      ),
+      validator: (val) {
+        if (val == null || val.trim().isEmpty) {
+          return 'Mobile number is required';
+        }
+        final cleaned = val.trim().replaceAll(RegExp(r'[\s\-+]'), '');
+        if (!RegExp(r'^[0-9]{10}$').hasMatch(cleaned)) {
+          return 'Enter valid 10-digit mobile number';
+        }
+        return null;
+      },
+    );
+
+    final addressField = TextFormField(
+      controller: _addressCtrl,
+      maxLines: 2,
+      textInputAction: TextInputAction.next,
+      decoration: const InputDecoration(
+        labelText: 'Full Residential Address *',
+        hintText: 'Enter full residential address',
+        prefixIcon: Icon(
+          Icons.home_outlined,
+          color: AppTheme.goldDark,
+        ),
+        alignLabelWithHint: true,
+      ),
+      validator: (val) => (val == null || val.trim().isEmpty)
+          ? 'Address is required'
+          : null,
+    );
+
+    final aadhaarField = TextFormField(
+      controller: _aadhaarCtrl,
+      keyboardType: TextInputType.number,
+      textInputAction: TextInputAction.next,
+      decoration: const InputDecoration(
+        labelText: 'Aadhaar (Opt)',
+        hintText: 'Enter Aadhaar number',
+        prefixIcon: Icon(
+          Icons.credit_card_outlined,
+          color: AppTheme.silverDark,
+        ),
+      ),
+      validator: (val) {
+        if (val == null || val.trim().isEmpty) return null;
+        final cleaned = val.trim().replaceAll(RegExp(r'[\s\-]'), '');
+        if (!RegExp(r'^[0-9]{12}$').hasMatch(cleaned)) {
+          return 'Must be 12 digits';
+        }
+        return null;
+      },
+    );
+
+    final panField = TextFormField(
+      controller: _panCtrl,
+      textCapitalization: TextCapitalization.characters,
+      textInputAction: TextInputAction.done,
+      decoration: const InputDecoration(
+        labelText: 'PAN (Opt)',
+        hintText: 'Enter PAN number',
+        prefixIcon: Icon(
+          Icons.work_outline,
+          color: AppTheme.silverDark,
+        ),
+      ),
+      validator: (val) {
+        if (val == null || val.trim().isEmpty) return null;
+        final cleaned = val.trim().toUpperCase();
+        if (!RegExp(r'^[A-Z]{5}[0-9]{4}[A-Z]$').hasMatch(cleaned)) {
+          return 'Invalid PAN';
+        }
+        return null;
+      },
+    );
+
     return SwipeBackDetector(
       enabled: isMobile,
       onSwipeBack: _handleCancel,
-      child: Material(
-        color: AppTheme.backgroundLight,
-        child: SizedBox(
-          width: double.infinity,
-          height: double.infinity,
+      child: Scaffold(
+        backgroundColor: AppTheme.backgroundLight,
+        body: SafeArea(
           child: Column(
-          children: [
-            _buildHeader(isMobile),
-            Expanded(
-              child: SingleChildScrollView(
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.all(isMobile ? 14 : 24),
-              child: Center(
-                child: Container(
-                  constraints: const BoxConstraints(maxWidth: 960),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppTheme.silverBorder,
-                      width: 0.8,
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x05000000),
-                        blurRadius: 10,
-                        offset: Offset(0, 4),
+            children: [
+              _buildHeader(isMobile),
+              Expanded(
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: EdgeInsets.all(isMobile ? 12 : 20),
+                  child: Center(
+                    child: Container(
+                      width: double.infinity,
+                      constraints: const BoxConstraints(maxWidth: 1200),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: AppTheme.silverBorder,
+                          width: 0.8,
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x05000000),
+                            blurRadius: 10,
+                            offset: Offset(0, 4),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  padding: EdgeInsets.all(isMobile ? 16 : 24),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Customer photograph
-                        ImagePickerWidget(
-                          uploadType: 'customers',
-                          label: 'Customer Photograph (Camera / Gallery)',
-                          onImageUploaded: (url) {
-                            setState(() => _uploadedPhotoUrl = url);
-                          },
-                        ),
-
-                        SizedBox(height: isMobile ? 12 : 20),
-
-                        TextFormField(
-                          controller: _nameCtrl,
-                          textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(
-                            labelText: 'Customer Full Name *',
-                            hintText: 'e.g. Ravi Kumar',
-                            prefixIcon: Icon(
-                              Icons.person,
-                              color: AppTheme.goldDark,
-                            ),
-                          ),
-                          validator: (val) => (val == null || val.trim().isEmpty)
-                              ? 'Customer name is required'
-                              : null,
-                        ),
-                        SizedBox(height: isMobile ? 10 : 16),
-
-                        TextFormField(
-                          controller: _mobileCtrl,
-                          keyboardType: TextInputType.phone,
-                          textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(
-                            labelText: 'Mobile Number *',
-                            hintText: 'e.g. 9876543210',
-                            prefixIcon: Icon(
-                              Icons.phone,
-                              color: AppTheme.goldDark,
-                            ),
-                          ),
-                          validator: (val) {
-                            if (val == null || val.trim().isEmpty) {
-                              return 'Mobile number is required';
-                            }
-                            final cleaned = val.trim().replaceAll(RegExp(r'[\s\-+]'), '');
-                            if (!RegExp(r'^[0-9]{10}$').hasMatch(cleaned)) {
-                              return 'Enter valid 10-digit mobile number';
-                            }
-                            return null;
-                          },
-                        ),
-                        SizedBox(height: isMobile ? 10 : 16),
-
-                        TextFormField(
-                          controller: _addressCtrl,
-                          maxLines: 2,
-                          textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(
-                            labelText: 'Full Residential Address *',
-                            hintText: 'Door No, Street Name, City, Pincode',
-                            prefixIcon: Icon(
-                              Icons.home,
-                              color: AppTheme.goldDark,
-                            ),
-                            alignLabelWithHint: true,
-                          ),
-                          validator: (val) => (val == null || val.trim().isEmpty)
-                              ? 'Address is required'
-                              : null,
-                        ),
-                        SizedBox(height: isMobile ? 10 : 16),
-
-                        if (isMobile) ...[
-                          TextFormField(
-                            controller: _aadhaarCtrl,
-                            keyboardType: TextInputType.number,
-                            textInputAction: TextInputAction.next,
-                            decoration: const InputDecoration(
-                              labelText: 'Aadhaar (Opt)',
-                              hintText: '12-digit no',
-                              prefixIcon: Icon(
-                                Icons.credit_card,
-                                color: AppTheme.silverDark,
-                              ),
-                            ),
-                            validator: (val) {
-                              if (val == null || val.trim().isEmpty) return null;
-                              final cleaned = val.trim().replaceAll(RegExp(r'[\s\-]'), '');
-                              if (!RegExp(r'^[0-9]{12}$').hasMatch(cleaned)) {
-                                return 'Must be 12 digits';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 10),
-                          TextFormField(
-                            controller: _panCtrl,
-                            textCapitalization: TextCapitalization.characters,
-                            textInputAction: TextInputAction.done,
-                            decoration: const InputDecoration(
-                              labelText: 'PAN (Opt)',
-                              hintText: 'ABCDE1234F',
-                              prefixIcon: Icon(
-                                Icons.badge,
-                                color: AppTheme.silverDark,
-                              ),
-                            ),
-                            validator: (val) {
-                              if (val == null || val.trim().isEmpty) return null;
-                              final cleaned = val.trim().toUpperCase();
-                              if (!RegExp(r'^[A-Z]{5}[0-9]{4}[A-Z]$').hasMatch(cleaned)) {
-                                return 'Invalid PAN';
-                              }
-                              return null;
-                            },
-                          ),
-                        ] else
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: TextFormField(
-                                  controller: _aadhaarCtrl,
-                                  keyboardType: TextInputType.number,
-                                  textInputAction: TextInputAction.next,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Aadhaar (Opt)',
-                                    hintText: '12-digit no',
-                                    prefixIcon: Icon(
-                                      Icons.credit_card,
-                                      color: AppTheme.silverDark,
-                                    ),
-                                  ),
-                                  validator: (val) {
-                                    if (val == null || val.trim().isEmpty) return null;
-                                    final cleaned = val.trim().replaceAll(RegExp(r'[\s\-]'), '');
-                                    if (!RegExp(r'^[0-9]{12}$').hasMatch(cleaned)) {
-                                      return 'Must be 12 digits';
-                                    }
-                                    return null;
-                                  },
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: TextFormField(
-                                  controller: _panCtrl,
-                                  textCapitalization: TextCapitalization.characters,
-                                  textInputAction: TextInputAction.done,
-                                  decoration: const InputDecoration(
-                                    labelText: 'PAN (Opt)',
-                                    hintText: 'ABCDE1234F',
-                                    prefixIcon: Icon(
-                                      Icons.badge,
-                                      color: AppTheme.silverDark,
-                                    ),
-                                  ),
-                                  validator: (val) {
-                                    if (val == null || val.trim().isEmpty) return null;
-                                    final cleaned = val.trim().toUpperCase();
-                                    if (!RegExp(r'^[A-Z]{5}[0-9]{4}[A-Z]$').hasMatch(cleaned)) {
-                                      return 'Invalid PAN';
-                                    }
-                                    return null;
-                                  },
-                                ),
-                              ),
-                            ],
-                          ),
-
-                        SizedBox(height: isMobile ? 16 : 24),
-
-                        Row(
-                          mainAxisAlignment: isMobile
-                              ? MainAxisAlignment.spaceBetween
-                              : MainAxisAlignment.end,
+                      padding: EdgeInsets.all(isMobile ? 16 : 24),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            // 1. Photograph Section
+                            ImagePickerWidget(
+                              uploadType: 'customers',
+                              label: 'Customer Photograph (Camera / Gallery)',
+                              onImageUploaded: (url) {
+                                setState(() => _uploadedPhotoUrl = url);
+                              },
+                            ),
+
+                            SizedBox(height: isMobile ? 14 : 22),
+
+                            // 2. Name & Mobile Row
                             if (isMobile) ...[
-                              Expanded(
-                                child: OutlinedButton(
-                                  onPressed: _isSubmitting ? null : _handleCancel,
-                                  style: OutlinedButton.styleFrom(
-                                    minimumSize: const Size.fromHeight(44),
-                                  ),
-                                  child: const Text('CANCEL'),
-                                ),
+                              nameField,
+                              const SizedBox(height: 12),
+                              mobileField,
+                            ] else
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(child: nameField),
+                                  const SizedBox(width: 18),
+                                  Expanded(child: mobileField),
+                                ],
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: ElevatedButton(
-                                  onPressed: _isSubmitting ? null : _handleSubmit,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppTheme.goldPrimary,
-                                    foregroundColor: AppTheme.darkNavy,
-                                    minimumSize: const Size.fromHeight(44),
-                                  ),
-                                  child: _isSubmitting
-                                      ? const SizedBox(
-                                          height: 18,
-                                          width: 18,
-                                          child: CircularProgressIndicator(
-                                            color: AppTheme.darkNavy,
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                      : const Text(
-                                          'SAVE CUSTOMER',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                ),
+
+                            SizedBox(height: isMobile ? 12 : 18),
+
+                            // 3. Address Row
+                            addressField,
+
+                            SizedBox(height: isMobile ? 12 : 18),
+
+                            // 4. Aadhaar & PAN Row
+                            if (isMobile) ...[
+                              aadhaarField,
+                              const SizedBox(height: 12),
+                              panField,
+                            ] else
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(child: aadhaarField),
+                                  const SizedBox(width: 18),
+                                  Expanded(child: panField),
+                                ],
                               ),
-                            ] else ...[
-                              OutlinedButton(
-                                onPressed: _isSubmitting ? null : _handleCancel,
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 24,
-                                    vertical: 16,
-                                  ),
-                                ),
-                                child: const Text('CANCEL'),
-                              ),
-                              const SizedBox(width: 14),
-                              ElevatedButton(
-                                onPressed: _isSubmitting ? null : _handleSubmit,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppTheme.goldPrimary,
-                                  foregroundColor: AppTheme.darkNavy,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 28,
-                                    vertical: 16,
-                                  ),
-                                ),
-                                child: _isSubmitting
-                                    ? const SizedBox(
-                                        height: 20,
-                                        width: 20,
-                                        child: CircularProgressIndicator(
-                                          color: AppTheme.darkNavy,
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : const Text(
-                                        'SAVE CUSTOMER',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
-                                        ),
+
+                            SizedBox(height: isMobile ? 20 : 28),
+
+                            // 5. Bottom Action Buttons
+                            Row(
+                              mainAxisAlignment: isMobile
+                                  ? MainAxisAlignment.spaceBetween
+                                  : MainAxisAlignment.end,
+                              children: [
+                                if (isMobile) ...[
+                                  Expanded(
+                                    child: OutlinedButton(
+                                      onPressed: _isSubmitting ? null : _handleCancel,
+                                      style: OutlinedButton.styleFrom(
+                                        minimumSize: const Size.fromHeight(44),
+                                        side: const BorderSide(color: AppTheme.silverBorder),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                       ),
-                              ),
-                            ],
+                                      child: const Text('CANCEL', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.darkNavy)),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      onPressed: _isSubmitting ? null : _handleSubmit,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppTheme.goldPrimary,
+                                        foregroundColor: AppTheme.darkNavy,
+                                        minimumSize: const Size.fromHeight(44),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                      ),
+                                      child: _isSubmitting
+                                          ? const SizedBox(
+                                              height: 18,
+                                              width: 18,
+                                              child: CircularProgressIndicator(
+                                                color: AppTheme.darkNavy,
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          : const Text(
+                                              'SAVE CUSTOMER',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                    ),
+                                  ),
+                                ] else ...[
+                                  OutlinedButton(
+                                    onPressed: _isSubmitting ? null : _handleCancel,
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 28,
+                                        vertical: 16,
+                                      ),
+                                      side: const BorderSide(color: AppTheme.silverBorder),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                    ),
+                                    child: const Text('CANCEL', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.darkNavy)),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  ElevatedButton(
+                                    onPressed: _isSubmitting ? null : _handleSubmit,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppTheme.goldPrimary,
+                                      foregroundColor: AppTheme.darkNavy,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 32,
+                                        vertical: 16,
+                                      ),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                    ),
+                                    child: _isSubmitting
+                                        ? const SizedBox(
+                                            height: 20,
+                                            width: 20,
+                                            child: CircularProgressIndicator(
+                                              color: AppTheme.darkNavy,
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : const Text(
+                                            'SAVE CUSTOMER',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
-    ),
-    ),
     );
   }
 
@@ -441,8 +427,8 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(
-        horizontal: 24,
-        vertical: 16,
+        horizontal: 20,
+        vertical: 14,
       ),
       decoration: const BoxDecoration(
         color: AppTheme.darkNavy,
@@ -464,16 +450,16 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
           ),
           const SizedBox(width: 6),
           Container(
-            width: isMobile ? 32 : 36,
-            height: isMobile ? 32 : 36,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
-              color: AppTheme.goldPrimary.withValues(alpha: 0.15),
+              color: AppTheme.goldPrimary.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(9),
             ),
-            child: Icon(
-              Icons.person_add,
+            child: const Icon(
+              Icons.person_add_alt_1_rounded,
               color: AppTheme.goldPrimary,
-              size: isMobile ? 18 : 20,
+              size: 20,
             ),
           ),
           const SizedBox(width: 12),
@@ -485,7 +471,7 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
               style: GoogleFonts.plusJakartaSans(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
-                fontSize: isMobile ? 15 : 18,
+                fontSize: 17,
               ),
             ),
           ),

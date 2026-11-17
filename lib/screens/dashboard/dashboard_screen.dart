@@ -34,10 +34,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   static const double mobileBreakpoint = 600;
   static const double tabletBreakpoint = 1200;
 
-  String _selectedFilter = 'This Month';
   DateTime? _fromDate;
   DateTime? _toDate;
-  String _selectedType = 'Today';
+  String _selectedType = 'This Month';
 
   bool isMobile(double width) {
     return width < mobileBreakpoint;
@@ -54,9 +53,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    _fromDate = now;
-    _toDate = now;
+    final provider = context.read<DashboardProvider>();
+
+    _selectedType = provider.filterType.isNotEmpty ? provider.filterType : 'This Month';
+    _fromDate = provider.fromDate;
+    _toDate = provider.toDate;
+
+    if (_fromDate == null || _toDate == null) {
+      _calculateDatesForPreset(_selectedType);
+    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -64,34 +69,60 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
   }
 
+  void _calculateDatesForPreset(String val) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    if (val == 'Today') {
+      _fromDate = today;
+      _toDate = today;
+    } else if (val == 'Yesterday') {
+      final yest = today.subtract(const Duration(days: 1));
+      _fromDate = yest;
+      _toDate = yest;
+    } else if (val == 'This Week') {
+      final monday = today.subtract(Duration(days: today.weekday - 1));
+      _fromDate = monday;
+      _toDate = today;
+    } else if (val == 'Last Week') {
+      final lastMonday = today.subtract(Duration(days: today.weekday + 6));
+      final lastSunday = lastMonday.add(const Duration(days: 6));
+      _fromDate = lastMonday;
+      _toDate = lastSunday;
+    } else if (val == 'This Month') {
+      _fromDate = DateTime(today.year, today.month, 1);
+      _toDate = today;
+    } else if (val == 'Last Month') {
+      _fromDate = DateTime(today.year, today.month - 1, 1);
+      _toDate = DateTime(today.year, today.month, 0);
+    } else if (val == 'This Year') {
+      _fromDate = DateTime(today.year, 1, 1);
+      _toDate = today;
+    }
+  }
+
   void _fetchFilteredDashboard() {
     final startStr = _fromDate != null ? DateFormat('yyyy-MM-dd').format(_fromDate!) : null;
     final endStr = _toDate != null ? DateFormat('yyyy-MM-dd').format(_toDate!) : null;
-    context.read<DashboardProvider>().fetchSummary(startDate: startStr, endDate: endStr);
+
+    final provider = context.read<DashboardProvider>();
+    provider.setFilterState(type: _selectedType, from: _fromDate, to: _toDate);
+
+    provider.fetchSummary(
+      startDate: startStr,
+      endDate: endStr,
+      type: _selectedType.toLowerCase().replaceAll(' ', '_'),
+    );
   }
 
   void _onTypeChanged(String val) {
-    final now = DateTime.now();
     setState(() {
       _selectedType = val;
-      if (val == 'Today') {
-        _fromDate = now;
-        _toDate = now;
-      } else if (val == 'Yesterday') {
-        final yest = now.subtract(const Duration(days: 1));
-        _fromDate = yest;
-        _toDate = yest;
-      } else if (val == 'This Week') {
-        _fromDate = now.subtract(Duration(days: now.weekday - 1));
-        _toDate = now;
-      } else if (val == 'This Month') {
-        _fromDate = DateTime(now.year, now.month, 1);
-        _toDate = now;
-      } else if (val == 'This Year') {
-        _fromDate = DateTime(now.year, 1, 1);
-        _toDate = now;
+      if (val != 'Custom') {
+        _calculateDatesForPreset(val);
       }
     });
+
     _fetchFilteredDashboard();
   }
 
@@ -101,7 +132,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       initialDate: _fromDate ?? DateTime.now(),
       firstDate: DateTime(2020),
       lastDate: DateTime(2035),
-      builder: (context, child) {
+      builder: (ctx, child) {
         return Theme(
           data: ThemeData.light().copyWith(
             colorScheme: const ColorScheme.light(
@@ -139,7 +170,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       initialDate: _toDate ?? DateTime.now(),
       firstDate: DateTime(2020),
       lastDate: DateTime(2035),
-      builder: (context, child) {
+      builder: (ctx, child) {
         return Theme(
           data: ThemeData.light().copyWith(
             colorScheme: const ColorScheme.light(
@@ -265,7 +296,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 DropdownMenuItem(value: 'Today', child: Text('Today')),
                 DropdownMenuItem(value: 'Yesterday', child: Text('Yesterday')),
                 DropdownMenuItem(value: 'This Week', child: Text('This Week')),
+                DropdownMenuItem(value: 'Last Week', child: Text('Last Week')),
                 DropdownMenuItem(value: 'This Month', child: Text('This Month')),
+                DropdownMenuItem(value: 'Last Month', child: Text('Last Month')),
                 DropdownMenuItem(value: 'This Year', child: Text('This Year')),
                 DropdownMenuItem(value: 'Custom', child: Text('Custom')),
               ],
@@ -295,7 +328,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       backgroundColor: AppTheme.backgroundLight,
       body: RefreshIndicator(
         color: AppTheme.goldPrimary,
-        onRefresh: () => dashboard.fetchSummary(),
+        onRefresh: () async => _fetchFilteredDashboard(),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.all(mobile ? 10 : (tablet ? 14 : 20)),
@@ -308,7 +341,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     const SizedBox(height: 20),
                     _buildSectionTitle("BUSINESS OVERVIEW"),
                     const SizedBox(height: 10),
-                    _buildKpiSection(summary, mobile, tablet, desktop),
+                    if (dashboard.isLoading)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 40),
+                        child: Center(
+                          child: CircularProgressIndicator(color: AppTheme.goldPrimary),
+                        ),
+                      )
+                    else if (dashboard.errorMessage != null && summary.totalCustomers == 0)
+                      _buildErrorWidget(dashboard)
+                    else
+                      _buildKpiSection(summary, mobile, tablet, desktop),
                     const SizedBox(height: 22),
                     _buildSectionTitle("QUICK OPERATIONS"),
                     const SizedBox(height: 10),
@@ -321,6 +364,49 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ],
                 ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildErrorWidget(DashboardProvider dashboard) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      margin: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.statusDanger.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.error_outline_rounded, color: AppTheme.statusDanger, size: 48),
+          const SizedBox(height: 12),
+          const Text(
+            'Unable to Load Dashboard Data',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.darkNavy,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            dashboard.errorMessage!,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12, color: AppTheme.silverDark),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: () => _fetchFilteredDashboard(),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.goldPrimary,
+              foregroundColor: AppTheme.darkNavy,
+            ),
+            icon: const Icon(Icons.refresh, size: 18),
+            label: const Text('RETRY', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
       ),
     );
   }
@@ -340,46 +426,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
 
     if (dashboard.errorMessage != null && summary.totalCustomers == 0) {
-      return Container(
-        padding: const EdgeInsets.all(24),
-        margin: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppTheme.statusDanger.withValues(alpha: 0.5)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline_rounded, color: AppTheme.statusDanger, size: 48),
-            const SizedBox(height: 12),
-            const Text(
-              'Unable to Load Dashboard Data',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.darkNavy,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              dashboard.errorMessage!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: AppTheme.silverDark),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: () => dashboard.fetchSummary(),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.goldPrimary,
-                foregroundColor: AppTheme.darkNavy,
-              ),
-              icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('RETRY', style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
-          ],
-        ),
-      );
+      return _buildErrorWidget(dashboard);
     }
 
     return Column(
@@ -396,7 +443,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
         // 3. BUSINESS OVERVIEW WITH FILTER DROPDOWN
         _buildMobileBusinessOverviewHeader(),
         const SizedBox(height: 10),
-        _buildMobileKpiGrid(summary),
+        if (dashboard.isLoading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 30),
+            child: Center(
+              child: CircularProgressIndicator(color: AppTheme.goldPrimary),
+            ),
+          )
+        else
+          _buildMobileKpiGrid(summary),
         const SizedBox(height: 18),
 
         // 4. QUICK STATS
@@ -735,7 +790,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     DropdownMenuItem(value: 'Today', child: Text('Today')),
                     DropdownMenuItem(value: 'Yesterday', child: Text('Yesterday')),
                     DropdownMenuItem(value: 'This Week', child: Text('This Week')),
+                    DropdownMenuItem(value: 'Last Week', child: Text('Last Week')),
                     DropdownMenuItem(value: 'This Month', child: Text('This Month')),
+                    DropdownMenuItem(value: 'Last Month', child: Text('Last Month')),
                     DropdownMenuItem(value: 'This Year', child: Text('This Year')),
                     DropdownMenuItem(value: 'Custom', child: Text('Custom')),
                   ],

@@ -4,11 +4,64 @@ const { getPool } = require('../config/database');
 const { requirePermission } = require('../middleware/authMiddleware');
 
 // ============================================================
+// Helper: Format Date to YYYY-MM-DD
+// ============================================================
+function formatDate(d) {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+// ============================================================
 // GET /dashboard/summary (.php)
 // ============================================================
-router.get(['/summary', '/summary.php'], requirePermission('dashboard.view'), async (req, res) => {
-  const startDate = String(req.query.start_date || '').trim();
-  const endDate = String(req.query.end_date || '').trim();
+router.get(['/summary', '/summary.php', '/overview'], requirePermission('dashboard.view'), async (req, res) => {
+  let startDate = String(req.query.start_date || req.query.fromDate || req.query.startDate || '').trim();
+  let endDate = String(req.query.end_date || req.query.toDate || req.query.endDate || '').trim();
+  let type = String(req.query.type || '').trim().toLowerCase();
+
+  const now = new Date();
+
+  // Calculate preset ranges ONLY if start/end dates are missing
+  if ((!startDate || !endDate) && type && type !== 'custom') {
+    if (type === 'today') {
+      startDate = formatDate(now);
+      endDate = formatDate(now);
+    } else if (type === 'yesterday') {
+      const yest = new Date(now);
+      yest.setDate(yest.getDate() - 1);
+      startDate = formatDate(yest);
+      endDate = formatDate(yest);
+    } else if (type === 'this week' || type === 'this_week') {
+      const day = now.getDay();
+      const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+      const monday = new Date(now.getFullYear(), now.getMonth(), diff);
+      startDate = formatDate(monday);
+      endDate = formatDate(new Date());
+    } else if (type === 'last week' || type === 'last_week') {
+      const day = now.getDay();
+      const diff = now.getDate() - day - 6;
+      const monday = new Date(now.getFullYear(), now.getMonth(), diff);
+      const sunday = new Date(monday);
+      sunday.setDate(sunday.getDate() + 6);
+      startDate = formatDate(monday);
+      endDate = formatDate(sunday);
+    } else if (type === 'this month' || type === 'this_month') {
+      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+      startDate = formatDate(firstDay);
+      endDate = formatDate(new Date());
+    } else if (type === 'last month' || type === 'last_month') {
+      const firstDay = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const lastDay = new Date(now.getFullYear(), now.getMonth(), 0);
+      startDate = formatDate(firstDay);
+      endDate = formatDate(lastDay);
+    } else if (type === 'this year' || type === 'this_year') {
+      const firstDay = new Date(now.getFullYear(), 0, 1);
+      startDate = formatDate(firstDay);
+      endDate = formatDate(new Date());
+    }
+  }
 
   try {
     const db = await getPool();
@@ -51,13 +104,9 @@ router.get(['/summary', '/summary.php'], requirePermission('dashboard.view'), as
       custParams.push(endDate);
     }
 
-    // 1. Total Customers
+    // 1. Total Customers (Filtered by date if specified)
     const [custRows] = await db.query(`SELECT COUNT(*) AS total FROM customers WHERE ${custDateWhere}`, custParams);
-    let totalCustomers = parseInt(custRows[0]?.total || '0', 10);
-    if (totalCustomers === 0 && (startDate || endDate)) {
-      const [allCust] = await db.query("SELECT COUNT(*) AS total FROM customers WHERE status = 'ACTIVE'");
-      totalCustomers = parseInt(allCust[0]?.total || '0', 10);
-    }
+    const totalCustomers = parseInt(custRows[0]?.total || '0', 10);
 
     // 2. Gold Stats
     const [goldRows] = await db.query(`
@@ -75,23 +124,22 @@ router.get(['/summary', '/summary.php'], requirePermission('dashboard.view'), as
     const goldStats = goldRows[0] || {};
     const totalGoldItems = parseInt(goldStats.total || '0', 10);
 
-    // 3. Total Given Loan
+    // 3. Total Given Loan (In selected date range)
     const [loanRows] = await db.query(`SELECT COALESCE(SUM(principal_amount), 0) AS total FROM loans ${loanDateWhere}`, loanParams);
-    const totalGivenLoan = parseFloat(loanRows[0].total || '0');
+    const totalGivenLoan = parseFloat(loanRows[0]?.total || '0');
 
-    // 4. Today Given Loans
-    const todayWhere = loanDateWhere ? `${loanDateWhere}` : ' WHERE DATE(opened_date) = CURRENT_DATE()';
+    // 4. Today / Period Given Loans Count & Amount
     const [todayLoanRows] = await db.query(`
       SELECT
           COALESCE(SUM(principal_amount), 0) AS today_amount,
           COUNT(*) AS today_count
       FROM loans
-      ${todayWhere}
+      ${loanDateWhere}
     `, loanParams);
-    const todayGivenLoanAmount = parseFloat(todayLoanRows[0].today_amount || '0');
-    const todayGivenLoanCount = parseInt(todayLoanRows[0].today_count || '0', 10);
+    const todayGivenLoanAmount = parseFloat(todayLoanRows[0]?.today_amount || '0');
+    const todayGivenLoanCount = parseInt(todayLoanRows[0]?.today_count || '0', 10);
 
-    // 5. Closed Loans
+    // 5. Closed Loans (In selected date range)
     const closedWhere = loanDateWhere ? `${loanDateWhere} AND status = 'CLOSED'` : " WHERE status = 'CLOSED'";
     const [todayClosedRows] = await db.query(`
       SELECT
@@ -100,21 +148,27 @@ router.get(['/summary', '/summary.php'], requirePermission('dashboard.view'), as
       FROM loans
       ${closedWhere}
     `, loanParams);
-    const todayClosedLoansCount = parseInt(todayClosedRows[0].closed_count || '0', 10);
-    const todayClosedAmount = parseFloat(todayClosedRows[0].closed_amount || '0');
+    const todayClosedLoansCount = parseInt(todayClosedRows[0]?.closed_count || '0', 10);
+    const todayClosedAmount = parseFloat(todayClosedRows[0]?.closed_amount || '0');
 
     const [totalClosedRows] = await db.query(`SELECT COUNT(*) AS total FROM loans ${closedWhere}`, loanParams);
-    const totalClosedLoans = parseInt(totalClosedRows[0].total || '0', 10);
+    const totalClosedLoans = parseInt(totalClosedRows[0]?.total || '0', 10);
 
-    // 7. Total Collection
+    // 7. Total Collection (In selected date range)
     const [collRows] = await db.query(`SELECT COALESCE(SUM(amount), 0) AS total FROM payments ${pmtDateWhere}`, pmtParams);
-    const totalCollection = parseFloat(collRows[0].total || '0');
+    const totalCollection = parseFloat(collRows[0]?.total || '0');
 
-    // 8. Total Outstanding
-    const [outRows] = await db.query("SELECT COALESCE(SUM(remaining_balance), 0) AS total FROM loans WHERE status != 'CLOSED'");
-    const totalOutstanding = parseFloat(outRows[0].total || '0');
+    // 8. Total Outstanding (Active loans balance as of selected period end date)
+    let outQuery = "SELECT COALESCE(SUM(remaining_balance), 0) AS total FROM loans WHERE status != 'CLOSED'";
+    let outParams = [];
+    if (endDate) {
+      outQuery = "SELECT COALESCE(SUM(remaining_balance), 0) AS total FROM loans WHERE status != 'CLOSED' AND DATE(opened_date) <= ?";
+      outParams = [endDate];
+    }
+    const [outRows] = await db.query(outQuery, outParams);
+    const totalOutstanding = parseFloat(outRows[0]?.total || '0');
 
-    // 9. Total Partial
+    // 9. Total Partial Payments
     const partWhere = pmtDateWhere ? `${pmtDateWhere} AND payment_type = 'PARTIAL'` : " WHERE payment_type = 'PARTIAL'";
     const [partRows] = await db.query(`
       SELECT
@@ -123,10 +177,10 @@ router.get(['/summary', '/summary.php'], requirePermission('dashboard.view'), as
       FROM payments
       ${partWhere}
     `, pmtParams);
-    const totalPartialAmount = parseFloat(partRows[0].partial_amount || '0');
-    const totalPartialCount = parseInt(partRows[0].partial_count || '0', 10);
+    const totalPartialAmount = parseFloat(partRows[0]?.partial_amount || '0');
+    const totalPartialCount = parseInt(partRows[0]?.partial_count || '0', 10);
 
-    // 10. Total Releases
+    // 10. Total Releases (In selected date range)
     const [relRows] = await db.query(`
       SELECT
           COUNT(*) AS total_count,
@@ -134,8 +188,8 @@ router.get(['/summary', '/summary.php'], requirePermission('dashboard.view'), as
       FROM partial_releases
       ${relDateWhere}
     `, relParams);
-    const totalReleasesCount = parseInt(relRows[0].total_count || '0', 10);
-    const totalReleasedWeight = parseFloat(relRows[0].total_weight || '0');
+    const totalReleasesCount = parseInt(relRows[0]?.total_count || '0', 10);
+    const totalReleasedWeight = parseFloat(relRows[0]?.total_weight || '0');
 
     // Feeds
     const [recentLoans] = await db.query(`

@@ -888,10 +888,11 @@ class _PartialReleaseScreenState
               ),
           Expanded(
             child: SingleChildScrollView(
-              padding: EdgeInsets.all(isMobile ? 14 : 24),
+              padding: EdgeInsets.all(isMobile ? 12 : 20),
               child: Center(
                 child: Container(
-                  constraints: const BoxConstraints(maxWidth: 850),
+                  width: double.infinity,
+                  constraints: const BoxConstraints(maxWidth: 1200),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),

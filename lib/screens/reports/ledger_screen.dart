@@ -68,12 +68,10 @@ class _LedgerScreenState extends State<LedgerScreen> {
 
   // Breakpoints
   static const double mobileBreakpoint = 600;
-  static const double tabletBreakpoint = 1000;
   static const double desktopBreakpoint = 1200;
 
   bool _isMobile(double width) => width < mobileBreakpoint;
   bool _isTablet(double width) => width >= mobileBreakpoint && width < desktopBreakpoint;
-  bool _isDesktop(double width) => width >= desktopBreakpoint;
 
   num _toNum(dynamic value) {
     if (value == null) return 0;
@@ -226,7 +224,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
     final width = MediaQuery.of(context).size.width;
     final mobile = _isMobile(width);
     final tablet = _isTablet(width);
-    final desktop = _isDesktop(width);
 
     // Calculate Pagination
     final totalRecords = filteredTransactions.length;

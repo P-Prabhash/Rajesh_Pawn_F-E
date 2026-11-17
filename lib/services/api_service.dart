@@ -646,15 +646,27 @@ class ApiService {
   static Future<DashboardSummary> getDashboard({
     String? startDate,
     String? endDate,
+    String? type,
   }) async {
     final params = <String, String>{};
 
-    if (startDate != null && startDate.trim().isNotEmpty) {
-      params['start_date'] = _normalizeApiDate(startDate);
+    final start = startDate?.trim();
+    if (start != null && start.isNotEmpty) {
+      final normalized = _normalizeApiDate(start);
+      params['start_date'] = normalized;
+      params['fromDate'] = normalized;
     }
 
-    if (endDate != null && endDate.trim().isNotEmpty) {
-      params['end_date'] = _normalizeApiDate(endDate);
+    final end = endDate?.trim();
+    if (end != null && end.isNotEmpty) {
+      final normalized = _normalizeApiDate(end);
+      params['end_date'] = normalized;
+      params['toDate'] = normalized;
+    }
+
+    final t = type?.trim();
+    if (t != null && t.isNotEmpty) {
+      params['type'] = t.toLowerCase();
     }
 
     final res = await _get(
