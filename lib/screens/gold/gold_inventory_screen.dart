@@ -7,14 +7,12 @@ import '../../config/constants.dart';
 import '../../config/theme.dart';
 import '../../models/gold_item.dart';
 import '../../providers/gold_provider.dart';
-import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/gold_badge.dart';
 import 'add_gold_screen.dart';
 
 class GoldInventoryScreen extends StatefulWidget {
-  final Function(int tab, {Map<String, dynamic>? initialParams})?
-      onNavigate;
+  final Function(int tab, {Map<String, dynamic>? initialParams})? onNavigate;
   final Map<String, dynamic>? initialParams;
 
   const GoldInventoryScreen({
@@ -24,25 +22,20 @@ class GoldInventoryScreen extends StatefulWidget {
   });
 
   @override
-  State<GoldInventoryScreen> createState() =>
-      _GoldInventoryScreenState();
+  State<GoldInventoryScreen> createState() => _GoldInventoryScreenState();
 }
 
-class _GoldInventoryScreenState
-    extends State<GoldInventoryScreen> {
-  final TextEditingController _searchCtrl =
-      TextEditingController();
-
+class _GoldInventoryScreenState extends State<GoldInventoryScreen> {
+  final TextEditingController _searchCtrl = TextEditingController();
   String _selectedStatusFilter = 'ALL';
-  bool _isAddingGold = false;
+  bool _showAddGoldForm = false;
 
   @override
   void initState() {
     super.initState();
 
-    if (widget.initialParams != null &&
-        widget.initialParams!['action'] == 'add_gold') {
-      _isAddingGold = true;
+    if (widget.initialParams?['action'] == 'add_gold') {
+      _showAddGoldForm = true;
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -50,18 +43,6 @@ class _GoldInventoryScreenState
 
       context.read<GoldProvider>().fetchGoldItems();
     });
-  }
-
-  @override
-  void didUpdateWidget(covariant GoldInventoryScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.initialParams != null &&
-        widget.initialParams!['action'] == 'add_gold' &&
-        oldWidget.initialParams?['action'] != 'add_gold') {
-      setState(() {
-        _isAddingGold = true;
-      });
-    }
   }
 
   @override
@@ -74,9 +55,9 @@ class _GoldInventoryScreenState
   // ADD GOLD ITEM
   // ============================================================
 
-  void _openAddGoldScreen() {
+  void _openAddGoldModal() {
     setState(() {
-      _isAddingGold = true;
+      _showAddGoldForm = true;
     });
   }
 
@@ -86,33 +67,17 @@ class _GoldInventoryScreenState
 
   @override
   Widget build(BuildContext context) {
-    if (_isAddingGold) {
-      return AddGoldScreen(
-        onBack: () => setState(() => _isAddingGold = false),
-        onSuccess: () {
-          context.read<GoldProvider>().fetchGoldItems();
-          setState(() => _isAddingGold = false);
-        },
-        onCreateLoanNext: (customerId, goldItemIds) {
-          context.read<GoldProvider>().fetchGoldItems();
-          if (widget.onNavigate != null) {
-            widget.onNavigate!(2, initialParams: {
-              'action': 'new_loan',
-              'customer_id': customerId,
-              'gold_ids': goldItemIds,
-            });
-          }
-          setState(() => _isAddingGold = false);
-        },
+    if (_showAddGoldForm) {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: AddGoldScreen(
+          customerId: widget.initialParams?['customer_id'],
+          onBack: () {
+            setState(() => _showAddGoldForm = false);
+            context.read<GoldProvider>().fetchGoldItems();
+          },
+        ),
       );
-    }
-
-    if (MediaQuery.of(context).size.width < 600) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          context.read<MobileTitleProvider>().clearTitle();
-        }
-      });
     }
 
     final provider = context.watch<GoldProvider>();
@@ -638,7 +603,7 @@ class _GoldInventoryScreenState
     return SizedBox(
       height: 48,
       child: ElevatedButton.icon(
-        onPressed: _openAddGoldScreen,
+        onPressed: _openAddGoldModal,
         icon: const Icon(
           Icons.add,
           size: 18,

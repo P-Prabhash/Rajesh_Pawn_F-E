@@ -15,7 +15,6 @@ import 'providers/customer_provider.dart';
 import 'providers/dashboard_provider.dart';
 import 'providers/gold_provider.dart';
 import 'providers/loan_provider.dart';
-import 'providers/mobile_title_provider.dart';
 import 'providers/payment_provider.dart';
 import 'providers/release_provider.dart';
 import 'providers/report_provider.dart';
@@ -184,10 +183,6 @@ class GoldPawnERPApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => UserProvider(),
         ),
-
-        ChangeNotifierProvider(
-          create: (_) => MobileTitleProvider(),
-        ),
       ],
 
       child: MaterialApp(
@@ -244,12 +239,6 @@ class _MainScreenState extends State<MainScreen> {
   // ==========================================================================
 
   int _currentTabIndex = 0;
-  Map<String, dynamic>? _customerInitialParams;
-  Map<String, dynamic>? _loanInitialParams;
-  Map<String, dynamic>? _paymentInitialParams;
-  Map<String, dynamic>? _goldInitialParams;
-  Map<String, dynamic>? _releaseInitialParams;
-  Map<String, dynamic>? _receiptInitialParams;
 
   // ==========================================================================
   // PAGE TITLES
@@ -304,6 +293,8 @@ class _MainScreenState extends State<MainScreen> {
     }
   }
 
+  Map<String, dynamic>? _activeInitialParams;
+
   void _handleNavigation(
     int targetTab, {
     Map<String, dynamic>? initialParams,
@@ -322,12 +313,7 @@ class _MainScreenState extends State<MainScreen> {
 
     setState(() {
       _currentTabIndex = targetTab;
-      _customerInitialParams = (targetTab == 1) ? initialParams : null;
-      _loanInitialParams = (targetTab == 2) ? initialParams : null;
-      _paymentInitialParams = (targetTab == 3) ? initialParams : null;
-      _goldInitialParams = (targetTab == 4) ? initialParams : null;
-      _releaseInitialParams = (targetTab == 5) ? initialParams : null;
-      _receiptInitialParams = (targetTab == 6) ? initialParams : null;
+      _activeInitialParams = initialParams;
     });
   }
 
@@ -360,32 +346,30 @@ class _MainScreenState extends State<MainScreen> {
       case 1:
         return CustomerListScreen(
           onNavigate: _handleNavigation,
-          initialParams: _customerInitialParams,
+          initialParams: _activeInitialParams,
         );
       case 2:
         return LoanListScreen(
           onNavigate: _handleNavigation,
-          initialParams: _loanInitialParams,
+          initialParams: _activeInitialParams,
         );
       case 3:
         return PaymentHistoryScreen(
           onNavigate: _handleNavigation,
-          initialParams: _paymentInitialParams,
+          initialParams: _activeInitialParams,
         );
       case 4:
         return GoldInventoryScreen(
           onNavigate: _handleNavigation,
-          initialParams: _goldInitialParams,
+          initialParams: _activeInitialParams,
         );
       case 5:
         return ReleaseHistoryScreen(
           onNavigate: _handleNavigation,
-          initialParams: _releaseInitialParams,
+          initialParams: _activeInitialParams,
         );
       case 6:
-        return ReceiptViewScreen(
-          initialParams: _receiptInitialParams,
-        );
+        return const ReceiptViewScreen();
       case 7:
         return ReportsScreen(onNavigate: _handleNavigation);
       case 8:

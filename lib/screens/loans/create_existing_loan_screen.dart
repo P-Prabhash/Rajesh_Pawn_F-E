@@ -11,23 +11,17 @@ import '../../models/customer.dart';
 import '../../models/gold_item.dart';
 import '../../providers/customer_provider.dart';
 import '../../providers/loan_provider.dart';
-import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
-import '../../widgets/common_page_header.dart';
+import '../../widgets/module_header.dart';
 import '../../widgets/success_dialog.dart';
-import '../../widgets/swipe_back_detector.dart';
 
 class CreateExistingLoanScreen extends StatefulWidget {
   final VoidCallback? onBack;
-  final VoidCallback? onSuccess;
-  final Function(int targetTab, {Map<String, dynamic>? initialParams})? onNavigate;
 
   const CreateExistingLoanScreen({
     super.key,
     this.onBack,
-    this.onSuccess,
-    this.onNavigate,
   });
 
   @override
@@ -39,8 +33,6 @@ class _CreateExistingLoanScreenState
     extends State<CreateExistingLoanScreen> {
   final GlobalKey<FormState> _formKey =
       GlobalKey<FormState>();
-
-  Map<String, dynamic>? _activeReceiptData;
 
   // ============================================================
   // CUSTOMER
@@ -130,12 +122,6 @@ class _CreateExistingLoanScreenState
   @override
   void initState() {
     super.initState();
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        context.read<MobileTitleProvider>().setTitle('Existing Loan');
-      }
-    });
 
     _principalCtrl.addListener(
       _refreshSummary,
@@ -1521,28 +1507,25 @@ class _CreateExistingLoanScreenState
         title: 'Pawn Loan Created Successfully',
         message: 'The pawn loan has been saved successfully.',
         onOk: () {
-          if (widget.onSuccess != null) {
-            widget.onSuccess!();
-          } else if (widget.onBack != null) {
-            widget.onBack!();
-          }
+          Navigator.of(context).pop(true);
         },
         printLabel: 'Print Receipt',
         onPrint: () {
-          final receiptData = receipt is Map<String, dynamic>
-              ? receipt
-              : (receipt is Map ? Map<String, dynamic>.from(receipt) : null);
-
-          if (receiptData != null) {
-            if (widget.onNavigate != null) {
-              widget.onNavigate!(6, initialParams: {'receiptData': receiptData});
-            } else {
-              setState(() {
-                _activeReceiptData = receiptData;
-              });
-            }
-          } else if (widget.onSuccess != null) {
-            widget.onSuccess!();
+          Navigator.of(context).pop(true);
+          if (receipt != null) {
+            showDialog(
+              context: context,
+              builder: (_) {
+                return Dialog(
+                  insetPadding: const EdgeInsets.all(10),
+                  child: A4ReceiptViewer(
+                    receiptData: receipt is Map<String, dynamic>
+                        ? receipt
+                        : Map<String, dynamic>.from(receipt as Map),
+                  ),
+                );
+              },
+            );
           }
         },
       );
@@ -1559,15 +1542,6 @@ class _CreateExistingLoanScreenState
     }
   }
 
-  void _handleCancel() {
-    if (_saving) return;
-    if (widget.onBack != null) {
-      widget.onBack!();
-    } else if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    }
-  }
-
   // ============================================================
   // BUILD
   // ============================================================
@@ -1576,99 +1550,71 @@ class _CreateExistingLoanScreenState
   Widget build(
     BuildContext context,
   ) {
-    if (_activeReceiptData != null) {
-      return A4ReceiptViewer(
-        receiptData: _activeReceiptData!,
-        onClose: () {
-          if (widget.onSuccess != null) {
-            widget.onSuccess!();
-          } else if (widget.onBack != null) {
-            widget.onBack!();
-          } else {
-            setState(() {
-              _activeReceiptData = null;
-            });
-          }
-        },
-      );
-    }
-
     final width = MediaQuery.of(context).size.width;
 
     final bool isMobile = width < 600;
     final bool isTablet = width >= 600 && width < 1200;
 
-    return SwipeBackDetector(
-      enabled: isMobile,
-      onSwipeBack: _handleCancel,
-      child: Material(
-        color: AppTheme.backgroundLight,
-        child: SizedBox(
-          width: double.infinity,
-          height: double.infinity,
-          child: Column(
-          children: [
-            if (!isMobile)
-              CommonPageHeader(
-                title: 'Existing Pawn Loan Registration',
-                icon: Icons.history_edu,
-                onBack: _handleCancel,
-              ),
-            Expanded(
-              child: Form(
-                key: _formKey,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isMobile
-                      ? 10
-                      : isTablet
-                          ? 18
-                          : 28,
-                  vertical: isMobile
-                      ? 10
-                      : isTablet
-                          ? 18
-                          : 24,
+    return Material(
+      color: Colors.transparent,
+      child: Center(
+        child: SingleChildScrollView(
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 1100),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppTheme.silverBorder),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
                 ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: 1500,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _header(isMobile),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ModuleHeader(
+                    title: 'Record Existing Pawn Loan',
+                    subtitle: 'Import existing legacy pawn loan into the ERP system',
+                    icon: Icons.history,
+                    onBack: _saving ? null : (widget.onBack ?? () => Navigator.of(context).pop()),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.all(isMobile ? 14 : 24),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (isMobile)
+                            _buildMobileLayout()
+                          else if (isTablet)
+                            _buildTabletLayout()
+                          else
+                            _buildDesktopLayout(),
 
-                        SizedBox(
-                          height: isMobile ? 10 : 14,
-                        ),
+                          SizedBox(
+                            height: isMobile ? 14 : 18,
+                          ),
 
-                        if (isMobile)
-                          _buildMobileLayout()
-                        else if (isTablet)
-                          _buildTabletLayout()
-                        else
-                          _buildDesktopLayout(),
-
-                        SizedBox(
-                          height: isMobile ? 14 : 18,
-                        ),
-
-                        _buttons(isMobile),
-                      ],
+                          _buttons(isMobile),
+                        ],
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
-    ),
-  ),
-);
+    );
   }
 
   // ============================================================

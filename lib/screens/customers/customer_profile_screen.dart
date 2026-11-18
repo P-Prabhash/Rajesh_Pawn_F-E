@@ -11,11 +11,9 @@ import '../../models/payment.dart';
 import '../../models/release.dart';
 import '../../models/transaction.dart';
 import '../../providers/customer_provider.dart';
-import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
-import '../../widgets/common_page_header.dart';
 import '../../widgets/gold_badge.dart';
-import '../../widgets/swipe_back_detector.dart';
+import '../../widgets/module_header.dart';
 import '../gold/add_gold_screen.dart';
 import '../loans/create_new_loan_screen.dart';
 import '../loans/loan_details_screen.dart';
@@ -23,17 +21,17 @@ import '../loans/loan_details_screen.dart';
 class CustomerProfileScreen extends StatefulWidget {
   final int customerId;
   final Function(int tab, {Map<String, dynamic>? initialParams})? onNavigate;
-  final VoidCallback? onBack;
   final bool autoOpenAddGold;
   final List<int>? autoOpenNewLoanWithGoldIds;
+  final VoidCallback? onBack;
 
   const CustomerProfileScreen({
     super.key,
     required this.customerId,
     this.onNavigate,
-    this.onBack,
     this.autoOpenAddGold = false,
     this.autoOpenNewLoanWithGoldIds,
+    this.onBack,
   });
 
   @override
@@ -42,9 +40,6 @@ class CustomerProfileScreen extends StatefulWidget {
 
 class _CustomerProfileScreenState extends State<CustomerProfileScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  String? _activeSubView;
-  List<int>? _goldIdsForNewLoan;
-  int? _selectedLoanIdForDetails;
 
   @override
   void initState() {
@@ -62,77 +57,53 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
     });
   }
 
+  String? _activeAction;
+  List<int>? _preselectedGoldIds;
+
   @override
   void dispose() {
     _tabController.dispose();
     super.dispose();
   }
 
-  void _handleBack() {
-    if (widget.onBack != null) {
-      widget.onBack!();
-    } else if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    }
-  }
-
   void _openAddGoldModal() {
     setState(() {
-      _activeSubView = 'add_gold';
+      _activeAction = 'add_gold';
     });
   }
 
   void _openNewLoanModal({List<int>? preselectedGoldItemIds}) {
     setState(() {
-      _activeSubView = 'new_loan';
-      _goldIdsForNewLoan = preselectedGoldItemIds;
-    });
-  }
-
-  void _openLoanDetails(int loanId) {
-    setState(() {
-      _activeSubView = 'loan_details';
-      _selectedLoanIdForDetails = loanId;
+      _activeAction = 'new_loan';
+      _preselectedGoldIds = preselectedGoldItemIds;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_activeSubView == 'add_gold') {
-      return AddGoldScreen(
-        customerId: widget.customerId,
-        onBack: () => setState(() => _activeSubView = null),
-        onSuccess: () {
-          context.read<CustomerProvider>().fetchCustomerDetails(widget.customerId);
-          setState(() => _activeSubView = null);
-        },
-        onCreateLoanNext: (customerId, goldItemIds) {
-          context.read<CustomerProvider>().fetchCustomerDetails(widget.customerId);
-          setState(() {
-            _activeSubView = 'new_loan';
-            _goldIdsForNewLoan = goldItemIds;
-          });
-        },
+    if (_activeAction == 'add_gold') {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: AddGoldScreen(
+          customerId: widget.customerId,
+          onBack: () {
+            setState(() => _activeAction = null);
+            context.read<CustomerProvider>().fetchCustomerDetails(widget.customerId);
+          },
+        ),
       );
     }
-
-    if (_activeSubView == 'new_loan') {
-      return CreateNewLoanScreen(
-        preselectedCustomerId: widget.customerId,
-        preselectedGoldItemIds: _goldIdsForNewLoan,
-        onBack: () => setState(() => _activeSubView = null),
-        onSuccess: () {
-          context.read<CustomerProvider>().fetchCustomerDetails(widget.customerId);
-          setState(() => _activeSubView = null);
-        },
-      );
-    }
-
-    if (_activeSubView == 'loan_details' && _selectedLoanIdForDetails != null) {
-      return LoanDetailsScreen(
-        loanId: _selectedLoanIdForDetails!,
-        onBack: () => setState(() => _activeSubView = null),
-        onNavigate: widget.onNavigate,
+    if (_activeAction == 'new_loan') {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: CreateNewLoanScreen(
+          preselectedCustomerId: widget.customerId,
+          preselectedGoldItemIds: _preselectedGoldIds,
+          onBackNavigation: () {
+            setState(() => _activeAction = null);
+            context.read<CustomerProvider>().fetchCustomerDetails(widget.customerId);
+          },
+        ),
       );
     }
 
@@ -144,47 +115,32 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
     final isTablet = width >= 600 && width < 1200;
     final isDesktop = width >= 1200;
 
-    if (isMobile && _activeSubView == null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          context.read<MobileTitleProvider>().setTitle('Customer Profile');
-        }
-      });
-    }
-
     if (provider.isLoadingDetails || customer == null) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppTheme.goldPrimary),
+      return Material(
+        color: AppTheme.backgroundLight,
+        child: const Center(
+          child: CircularProgressIndicator(color: AppTheme.goldPrimary),
+        ),
       );
     }
 
-    return SwipeBackDetector(
-      enabled: isMobile,
-      onSwipeBack: _handleBack,
-      child: Container(
-        color: AppTheme.backgroundLight,
-        width: double.infinity,
-        height: double.infinity,
-        child: Column(
-          children: [
-            if (!isMobile)
-              CommonPageHeader(
-                title: 'Customer Profile: ${customer.name} (${customer.customerCode})',
-                icon: Icons.person_pin_rounded,
-                onBack: _handleBack,
-                actions: [
-                  IconButton(
-                    icon: const Icon(Icons.refresh, color: Colors.white70),
-                    onPressed: () => provider.fetchCustomerDetails(widget.customerId),
-                  ),
-                ],
+    return Material(
+      color: AppTheme.backgroundLight,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ModuleHeader(
+            title: '${customer.name} (${customer.customerCode})',
+            subtitle: 'Customer ID: ${customer.customerCode} • Phone: ${customer.mobile}',
+            icon: Icons.person_outline,
+            onBack: widget.onBack ?? () => Navigator.of(context).pop(),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                horizontal: isMobile ? 10 : isTablet ? 16 : 20,
+                vertical: isMobile ? 10 : 16,
               ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isMobile ? 10 : isTablet ? 16 : 20,
-                  vertical: isMobile ? 10 : 16,
-                ),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1500),
@@ -216,7 +172,6 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
           ),
         ],
       ),
-    ),
     );
   }
 
@@ -805,7 +760,15 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
               onTap: () {
-                _openLoanDetails(l.id);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => LoanDetailsScreen(
+                      loanId: l.id,
+                      onNavigate: widget.onNavigate,
+                    ),
+                  ),
+                );
               },
               child: Container(
                 padding: const EdgeInsets.all(12),
@@ -981,7 +944,15 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
 
           return InkWell(
             onTap: () {
-              _openLoanDetails(l.id);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => LoanDetailsScreen(
+                    loanId: l.id,
+                    onNavigate: widget.onNavigate,
+                  ),
+                ),
+              );
             },
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 11),
@@ -1084,7 +1055,15 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
 
         return InkWell(
           onTap: () {
-            _openLoanDetails(l.id);
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => LoanDetailsScreen(
+                  loanId: l.id,
+                  onNavigate: widget.onNavigate,
+                ),
+              ),
+            );
           },
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),

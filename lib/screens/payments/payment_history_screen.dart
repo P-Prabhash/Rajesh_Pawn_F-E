@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 import '../../config/constants.dart';
 import '../../config/theme.dart';
 import '../../models/payment.dart';
-import '../../providers/mobile_title_provider.dart';
 import '../../providers/payment_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/pdf_receipt_service.dart';
@@ -14,8 +13,7 @@ import '../../widgets/gold_badge.dart';
 import 'payment_screen.dart';
 
 class PaymentHistoryScreen extends StatefulWidget {
-  final Function(int tab, {Map<String, dynamic>? initialParams})?
-      onNavigate;
+  final Function(int tab, {Map<String, dynamic>? initialParams})? onNavigate;
   final Map<String, dynamic>? initialParams;
 
   const PaymentHistoryScreen({
@@ -25,23 +23,19 @@ class PaymentHistoryScreen extends StatefulWidget {
   });
 
   @override
-  State<PaymentHistoryScreen> createState() =>
-      _PaymentHistoryScreenState();
+  State<PaymentHistoryScreen> createState() => _PaymentHistoryScreenState();
 }
 
-class _PaymentHistoryScreenState
-    extends State<PaymentHistoryScreen> {
-  final TextEditingController _searchCtrl =
-      TextEditingController();
-  bool _isCreatingPayment = false;
+class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
+  final TextEditingController _searchCtrl = TextEditingController();
+  bool _showPaymentForm = false;
 
   @override
   void initState() {
     super.initState();
 
-    if (widget.initialParams != null &&
-        widget.initialParams!['action'] == 'new_payment') {
-      _isCreatingPayment = true;
+    if (widget.initialParams?['action'] == 'new_payment') {
+      _showPaymentForm = true;
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -49,18 +43,6 @@ class _PaymentHistoryScreenState
         context.read<PaymentProvider>().fetchPayments();
       }
     });
-  }
-
-  @override
-  void didUpdateWidget(covariant PaymentHistoryScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.initialParams != null &&
-        widget.initialParams!['action'] == 'new_payment' &&
-        oldWidget.initialParams?['action'] != 'new_payment') {
-      setState(() {
-        _isCreatingPayment = true;
-      });
-    }
   }
 
   @override
@@ -73,9 +55,9 @@ class _PaymentHistoryScreenState
   // NEW PAYMENT
   // ============================================================
 
-  void _openNewPaymentScreen() {
+  void _openNewPaymentModal() {
     setState(() {
-      _isCreatingPayment = true;
+      _showPaymentForm = true;
     });
   }
 
@@ -112,29 +94,17 @@ class _PaymentHistoryScreenState
 
   @override
   Widget build(BuildContext context) {
-    if (_isCreatingPayment) {
-      return PaymentScreen(
-        onNavigate: widget.onNavigate,
-        onBack: () {
-          setState(() {
-            _isCreatingPayment = false;
-          });
-        },
-        onSuccess: () {
-          context.read<PaymentProvider>().fetchPayments();
-          setState(() {
-            _isCreatingPayment = false;
-          });
-        },
+    if (_showPaymentForm) {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: PaymentScreen(
+          preselectedLoanId: widget.initialParams?['loan_id'],
+          onBack: () {
+            setState(() => _showPaymentForm = false);
+            context.read<PaymentProvider>().fetchPayments();
+          },
+        ),
       );
-    }
-
-    if (MediaQuery.of(context).size.width < 600) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          context.read<MobileTitleProvider>().clearTitle();
-        }
-      });
     }
 
     final provider = context.watch<PaymentProvider>();
@@ -213,7 +183,7 @@ class _PaymentHistoryScreenState
 
                   ElevatedButton.icon(
                     onPressed:
-                        _openNewPaymentScreen,
+                        _openNewPaymentModal,
                     icon: const Icon(
                       Icons.payments,
                       size: 18,

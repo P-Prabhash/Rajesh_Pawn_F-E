@@ -10,13 +10,12 @@ import '../../models/payment.dart';
 import '../../models/release.dart';
 import '../../models/transaction.dart';
 import '../../providers/loan_provider.dart';
-import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/app_notification.dart';
-import '../../widgets/common_page_header.dart';
 import '../../widgets/gold_badge.dart';
-import '../../widgets/swipe_back_detector.dart';
+import '../../widgets/module_header.dart';
+import '../../widgets/responsive_layout.dart';
 import '../payments/payment_screen.dart';
 import '../releases/partial_release_screen.dart';
 import 'close_loan_screen.dart';
@@ -39,49 +38,37 @@ class LoanDetailsScreen extends StatefulWidget {
 }
 
 class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
-  String? _activeActionView;
-  Map<String, dynamic>? _activeReceiptData;
+  String? _activeSubView;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        context.read<MobileTitleProvider>().setTitle('Loan Details');
-      }
       context.read<LoanProvider>().fetchLoanDetails(widget.loanId);
     });
   }
 
-  void _handleBack() {
-    if (widget.onBack != null) {
-      widget.onBack!();
-    } else if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    }
-  }
-
   void _openPaymentModal() {
     setState(() {
-      _activeActionView = 'payment';
+      _activeSubView = 'payment';
     });
   }
 
   void _openPartialReleaseModal() {
     setState(() {
-      _activeActionView = 'release';
+      _activeSubView = 'release';
     });
   }
 
   void _openCloseLoanModal() {
     setState(() {
-      _activeActionView = 'close';
+      _activeSubView = 'close_loan';
     });
   }
 
   void _openAdditionalLoanModal() {
     setState(() {
-      _activeActionView = 'additional';
+      _activeSubView = 'additional_loan';
     });
   }
 
@@ -144,9 +131,10 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
       }
 
       if (mounted) {
-        setState(() {
-          _activeReceiptData = receiptMap;
-        });
+        showResponsiveDialog(
+          context: context,
+          child: A4ReceiptViewer(receiptData: receiptMap),
+        );
       }
     } catch (e) {
       if (!mounted) return;
@@ -158,72 +146,12 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<LoanProvider>();
     final loan = provider.selectedLoan;
-    final customer =    provider.loanCustomer;
+    final customer = provider.loanCustomer;
     final collateral = provider.loanCollateral;
     final weights = provider.collateralWeights;
     final payments = provider.loanPayments;
     final releases = provider.loanReleases;
     final transactions = provider.loanTransactions;
-
-    if (_activeReceiptData != null) {
-      return A4ReceiptViewer(
-        receiptData: _activeReceiptData!,
-        onClose: () {
-          setState(() {
-            _activeReceiptData = null;
-          });
-        },
-      );
-    }
-
-    if (_activeActionView == 'payment') {
-      return PaymentScreen(
-        preselectedLoanId: widget.loanId,
-        initialLoan: loan,
-        onNavigate: widget.onNavigate,
-        onBack: () => setState(() => _activeActionView = null),
-        onSuccess: () {
-          provider.fetchLoanDetails(widget.loanId);
-          setState(() => _activeActionView = null);
-        },
-      );
-    }
-
-    if (_activeActionView == 'release') {
-      return PartialReleaseScreen(
-        preselectedLoanId: widget.loanId,
-        onNavigate: widget.onNavigate,
-        onBack: () => setState(() => _activeActionView = null),
-        onSuccess: () {
-          provider.fetchLoanDetails(widget.loanId);
-          setState(() => _activeActionView = null);
-        },
-      );
-    }
-
-    if (_activeActionView == 'close') {
-      return CloseLoanScreen(
-        loanId: widget.loanId,
-        onNavigate: widget.onNavigate,
-        onBack: () => setState(() => _activeActionView = null),
-        onSuccess: () {
-          provider.fetchLoanDetails(widget.loanId);
-          setState(() => _activeActionView = null);
-        },
-      );
-    }
-
-    if (_activeActionView == 'additional' && loan != null) {
-      return CreateAdditionalLoanScreen(
-        preselectedCustomerId: loan.customerId,
-        onNavigate: widget.onNavigate,
-        onBack: () => setState(() => _activeActionView = null),
-        onSuccess: () {
-          provider.fetchLoanDetails(widget.loanId);
-          setState(() => _activeActionView = null);
-        },
-      );
-    }
 
     final width = MediaQuery.of(context).size.width;
     final isDesktop = width >= AppConstants.desktopBreakpoint;
@@ -232,113 +160,146 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
 
     if (loan == null || (provider.isLoadingDetails && provider.selectedLoan == null)) {
       if (provider.errorMessage != null && !provider.isLoadingDetails) {
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.error_outline, size: 48, color: AppTheme.statusDanger),
-                const SizedBox(height: 12),
-                Text(
-                  provider.errorMessage!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppTheme.darkNavy, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton.icon(
-                  onPressed: () => provider.fetchLoanDetails(widget.loanId),
-                  icon: const Icon(Icons.refresh, size: 18),
-                  label: const Text('Retry'),
-                ),
-              ],
+        return Scaffold(
+          appBar: AppBar(title: const Text('Loan Details')),
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error_outline, size: 48, color: AppTheme.statusDanger),
+                  const SizedBox(height: 12),
+                  Text(
+                    provider.errorMessage!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppTheme.darkNavy, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    onPressed: () => provider.fetchLoanDetails(widget.loanId),
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: const Text('Retry'),
+                  ),
+                ],
+              ),
             ),
           ),
         );
       }
 
-      return const Center(child: CircularProgressIndicator(color: AppTheme.goldPrimary));
+      return Scaffold(
+        appBar: AppBar(title: const Text('Loan Details')),
+        body: const Center(child: CircularProgressIndicator(color: AppTheme.goldPrimary)),
+      );
+    }
+
+    if (_activeSubView == 'payment') {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: PaymentScreen(
+          preselectedLoanId: widget.loanId,
+          onBack: () {
+            setState(() => _activeSubView = null);
+            context.read<LoanProvider>().fetchLoanDetails(widget.loanId);
+          },
+        ),
+      );
+    }
+    if (_activeSubView == 'release') {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: PartialReleaseScreen(
+          preselectedLoanId: widget.loanId,
+          onBack: () {
+            setState(() => _activeSubView = null);
+            context.read<LoanProvider>().fetchLoanDetails(widget.loanId);
+          },
+        ),
+      );
+    }
+    if (_activeSubView == 'close_loan') {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: CloseLoanScreen(
+          loanId: widget.loanId,
+          onBack: () {
+            setState(() => _activeSubView = null);
+            context.read<LoanProvider>().fetchLoanDetails(widget.loanId);
+          },
+        ),
+      );
+    }
+    if (_activeSubView == 'additional_loan') {
+      final loanObj = context.read<LoanProvider>().selectedLoan;
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: CreateAdditionalLoanScreen(
+          preselectedCustomerId: loanObj?.customerId,
+          onBack: () {
+            setState(() => _activeSubView = null);
+            context.read<LoanProvider>().fetchLoanDetails(widget.loanId);
+          },
+        ),
+      );
     }
 
     final double totalPledgedWeight = double.tryParse(weights['total_pledged_weight']?.toString() ?? '0') ?? 0.0;
     final double remainingPledgedWeight = double.tryParse(weights['remaining_pledged_weight']?.toString() ?? '0') ?? 0.0;
     final double progress = loan.totalDue > 0 ? (loan.totalPaid / loan.totalDue).clamp(0.0, 1.0) : 0.0;
 
-    if (isMobile && _activeActionView == null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          context.read<MobileTitleProvider>().setTitle('Loan Details');
-        }
-      });
-    }
-
-    return SwipeBackDetector(
-      enabled: isMobile,
-      onSwipeBack: _handleBack,
-      child: Container(
-        color: AppTheme.backgroundLight,
-        width: double.infinity,
-        height: double.infinity,
-        child: Column(
-          children: [
-            if (!isMobile)
-              CommonPageHeader(
-                title: 'Pawn Loan Details: ${loan.loanNo}',
-                icon: Icons.shield,
-                onBack: _handleBack,
-                actions: [
-                  IconButton(
-                    tooltip: 'Print A4 Loan Receipt',
-                    icon: const Icon(Icons.print, color: AppTheme.goldPrimary),
-                    onPressed: _printLoanReceipt,
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.refresh, color: Colors.white70),
-                    onPressed: () => provider.fetchLoanDetails(widget.loanId),
-                  ),
-                ],
-              ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(isMobile ? 10 : 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-            // Top Action Bar
-            _buildTopActionBar(loan, isMobile),
-            const SizedBox(height: 18),
-
-            // 3-PANEL RESPONSIVE CARDS (Customer | Financial | Collateral)
-            if (isDesktop) ...[
-              Row(
+    return Material(
+      color: AppTheme.backgroundLight,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ModuleHeader(
+            title: '${loan.loanNo} • ${loan.loanType.replaceAll('_', ' ')}',
+            subtitle: 'Opened: ${loan.displayCreationDate}',
+            icon: Icons.description_outlined,
+            onBack: widget.onBack ?? () => Navigator.of(context).pop(),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(flex: 3, child: _buildCustomerCard(customer)),
-                  const SizedBox(width: 16),
-                  Expanded(flex: 4, child: _buildFinancialSummaryCard(loan, progress)),
-                  const SizedBox(width: 16),
-                  Expanded(flex: 3, child: _buildCollateralSummaryCard(collateral, totalPledgedWeight, remainingPledgedWeight)),
-                ],
-              ),
-            ] else if (isTablet) ...[
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: _buildCustomerCard(customer)),
-                  const SizedBox(width: 16),
-                  Expanded(child: _buildFinancialSummaryCard(loan, progress)),
-                ],
-              ),
-              const SizedBox(height: 16),
-              _buildCollateralSummaryCard(collateral, totalPledgedWeight, remainingPledgedWeight),
-            ] else ...[
-              _buildCustomerCard(customer),
-              const SizedBox(height: 14),
-              _buildFinancialSummaryCard(loan, progress),
-              const SizedBox(height: 14),
-              _buildCollateralSummaryCard(collateral, totalPledgedWeight, remainingPledgedWeight),
-            ],
-            const SizedBox(height: 24),
+                  // Top Action Bar
+                  _buildTopActionBar(loan, isMobile),
+                  const SizedBox(height: 18),
+
+                  // 3-PANEL RESPONSIVE CARDS (Customer | Financial | Collateral)
+                  if (isDesktop) ...[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 3, child: _buildCustomerCard(customer)),
+                        const SizedBox(width: 16),
+                        Expanded(flex: 4, child: _buildFinancialSummaryCard(loan, progress)),
+                        const SizedBox(width: 16),
+                        Expanded(flex: 3, child: _buildCollateralSummaryCard(collateral, totalPledgedWeight, remainingPledgedWeight)),
+                      ],
+                    ),
+                  ] else if (isTablet) ...[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: _buildCustomerCard(customer)),
+                        const SizedBox(width: 16),
+                        Expanded(child: _buildFinancialSummaryCard(loan, progress)),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    _buildCollateralSummaryCard(collateral, totalPledgedWeight, remainingPledgedWeight),
+                  ] else ...[
+                    _buildCustomerCard(customer),
+                    const SizedBox(height: 14),
+                    _buildFinancialSummaryCard(loan, progress),
+                    const SizedBox(height: 14),
+                    _buildCollateralSummaryCard(collateral, totalPledgedWeight, remainingPledgedWeight),
+                  ],
+                  const SizedBox(height: 24),
 
             // COLLATERAL DETAILED GRID
             _buildCollateralTableSection(collateral),
@@ -386,7 +347,6 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
       ),
     ),
   ],
-),
 ),
 );
 }

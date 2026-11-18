@@ -6,15 +6,13 @@ import 'package:provider/provider.dart';
 import '../../config/constants.dart';
 import '../../config/theme.dart';
 import '../../models/release.dart';
-import '../../providers/mobile_title_provider.dart';
 import '../../providers/release_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import 'partial_release_screen.dart';
 
 class ReleaseHistoryScreen extends StatefulWidget {
-  final Function(int tab, {Map<String, dynamic>? initialParams})?
-      onNavigate;
+  final Function(int tab, {Map<String, dynamic>? initialParams})? onNavigate;
   final Map<String, dynamic>? initialParams;
 
   const ReleaseHistoryScreen({
@@ -24,24 +22,20 @@ class ReleaseHistoryScreen extends StatefulWidget {
   });
 
   @override
-  State<ReleaseHistoryScreen> createState() =>
-      _ReleaseHistoryScreenState();
+  State<ReleaseHistoryScreen> createState() => _ReleaseHistoryScreenState();
 }
 
-class _ReleaseHistoryScreenState
-    extends State<ReleaseHistoryScreen> {
+class _ReleaseHistoryScreenState extends State<ReleaseHistoryScreen> {
   final ScrollController _tableScrollCtrl = ScrollController();
   final ScrollController _mobileScrollCtrl = ScrollController();
-  bool _isCreatingRelease = false;
-  Map<String, dynamic>? _activeReceiptData;
+  bool _showReleaseForm = false;
 
   @override
   void initState() {
     super.initState();
 
-    if (widget.initialParams != null &&
-        widget.initialParams!['action'] == 'partial_release') {
-      _isCreatingRelease = true;
+    if (widget.initialParams?['action'] == 'partial_release') {
+      _showReleaseForm = true;
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -49,18 +43,6 @@ class _ReleaseHistoryScreenState
         context.read<ReleaseProvider>().fetchReleases();
       }
     });
-  }
-
-  @override
-  void didUpdateWidget(covariant ReleaseHistoryScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.initialParams != null &&
-        widget.initialParams!['action'] == 'partial_release' &&
-        oldWidget.initialParams?['action'] != 'partial_release') {
-      setState(() {
-        _isCreatingRelease = true;
-      });
-    }
   }
 
   @override
@@ -74,9 +56,9 @@ class _ReleaseHistoryScreenState
   // NEW PARTIAL RELEASE
   // ============================================================
 
-  void _openPartialReleaseScreen() {
+  void _openPartialReleaseModal() {
     setState(() {
-      _isCreatingRelease = true;
+      _showReleaseForm = true;
     });
   }
 
@@ -94,9 +76,12 @@ class _ReleaseHistoryScreenState
 
       if (!mounted) return;
 
-      setState(() {
-        _activeReceiptData = receipt.rawData;
-      });
+      await showDialog(
+        context: context,
+        builder: (_) => A4ReceiptViewer(
+          receiptData: receipt.rawData,
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
 
@@ -134,40 +119,17 @@ class _ReleaseHistoryScreenState
 
   @override
   Widget build(BuildContext context) {
-    if (_activeReceiptData != null) {
-      return A4ReceiptViewer(
-        receiptData: _activeReceiptData!,
-        onClose: () {
-          setState(() {
-            _activeReceiptData = null;
-          });
-        },
+    if (_showReleaseForm) {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: PartialReleaseScreen(
+          preselectedLoanId: widget.initialParams?['loan_id'],
+          onBack: () {
+            setState(() => _showReleaseForm = false);
+            context.read<ReleaseProvider>().fetchReleases();
+          },
+        ),
       );
-    }
-
-    if (_isCreatingRelease) {
-      return PartialReleaseScreen(
-        onNavigate: widget.onNavigate,
-        onBack: () {
-          setState(() {
-            _isCreatingRelease = false;
-          });
-        },
-        onSuccess: () {
-          context.read<ReleaseProvider>().fetchReleases();
-          setState(() {
-            _isCreatingRelease = false;
-          });
-        },
-      );
-    }
-
-    if (MediaQuery.of(context).size.width < 600) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          context.read<MobileTitleProvider>().clearTitle();
-        }
-      });
     }
 
     final provider = context.watch<ReleaseProvider>();
@@ -293,7 +255,7 @@ class _ReleaseHistoryScreenState
                   height: 46,
                   child: ElevatedButton.icon(
                     onPressed:
-                        _openPartialReleaseScreen,
+                        _openPartialReleaseModal,
                     icon: const Icon(
                       Icons.lock_open,
                       size: 18,
@@ -344,7 +306,7 @@ class _ReleaseHistoryScreenState
                   height: 44,
                   child: ElevatedButton.icon(
                     onPressed:
-                        _openPartialReleaseScreen,
+                        _openPartialReleaseModal,
                     icon: const Icon(
                       Icons.lock_open,
                       size: 18,
