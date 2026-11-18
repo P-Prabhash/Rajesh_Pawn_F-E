@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
 import 'admin_registration_screen.dart';
 import 'login_screen.dart';
@@ -71,7 +73,14 @@ class _StartupScreenState extends State<StartupScreen> {
       if (!mounted) return;
 
       if (adminExists) {
-        _openLogin();
+        final authProvider = context.read<AuthProvider>();
+        await authProvider.checkAuthStatus();
+        if (!mounted) return;
+        if (authProvider.isAuthenticated) {
+          Navigator.of(context).pushReplacementNamed('/main');
+        } else {
+          _openLogin();
+        }
       } else {
         _openAdminRegistration();
       }

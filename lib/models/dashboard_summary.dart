@@ -62,13 +62,60 @@ class DashboardSummary {
   });
 
   factory DashboardSummary.fromJson(Map<String, dynamic> json) {
-    var rawRecentLoans = json['recent_loans'] as List? ?? [];
-    var rawRecentPayments = json['recent_payments'] as List? ?? [];
-    var rawRecentReleases = json['recent_releases'] as List? ?? [];
+    List rawRecentLoans = [];
+    final loansVal = json['recent_loans'] ?? json['recentLoans'] ?? json['loans'];
+    if (loansVal is List) {
+      rawRecentLoans = loansVal;
+    } else if (loansVal is Map && loansVal['data'] is List) {
+      rawRecentLoans = loansVal['data'];
+    }
+
+    List rawRecentPayments = [];
+    final pmtsVal = json['recent_payments'] ?? json['recentPayments'] ?? json['payments'];
+    if (pmtsVal is List) {
+      rawRecentPayments = pmtsVal;
+    } else if (pmtsVal is Map && pmtsVal['data'] is List) {
+      rawRecentPayments = pmtsVal['data'];
+    }
+
+    List rawRecentReleases = [];
+    final relsVal = json['recent_releases'] ?? json['recentReleases'] ?? json['releases'];
+    if (relsVal is List) {
+      rawRecentReleases = relsVal;
+    } else if (relsVal is Map && relsVal['data'] is List) {
+      rawRecentReleases = relsVal['data'];
+    }
+
+    List<Loan> parsedLoans = [];
+    for (final item in rawRecentLoans) {
+      if (item is Map<String, dynamic>) {
+        parsedLoans.add(Loan.fromJson(item));
+      } else if (item is Map) {
+        parsedLoans.add(Loan.fromJson(Map<String, dynamic>.from(item)));
+      }
+    }
+
+    List<Payment> parsedPayments = [];
+    for (final item in rawRecentPayments) {
+      if (item is Map<String, dynamic>) {
+        parsedPayments.add(Payment.fromJson(item));
+      } else if (item is Map) {
+        parsedPayments.add(Payment.fromJson(Map<String, dynamic>.from(item)));
+      }
+    }
+
+    List<PartialRelease> parsedReleases = [];
+    for (final item in rawRecentReleases) {
+      if (item is Map<String, dynamic>) {
+        parsedReleases.add(PartialRelease.fromJson(item));
+      } else if (item is Map) {
+        parsedReleases.add(PartialRelease.fromJson(Map<String, dynamic>.from(item)));
+      }
+    }
 
     return DashboardSummary(
-      totalCustomers: int.tryParse(json['total_customers']?.toString() ?? '0') ?? 0,
-      totalGoldItems: int.tryParse(json['total_gold_items']?.toString() ?? '0') ?? 0,
+      totalCustomers: int.tryParse(json['total_customers']?.toString() ?? json['totalCustomers']?.toString() ?? '0') ?? 0,
+      totalGoldItems: int.tryParse(json['total_gold_items']?.toString() ?? json['totalGoldItems']?.toString() ?? '0') ?? 0,
       goldAvailableCount: int.tryParse(json['gold_available_count']?.toString() ?? '0') ?? 0,
       goldPledgedCount: int.tryParse(json['gold_pledged_count']?.toString() ?? '0') ?? 0,
       goldReleasedCount: int.tryParse(json['gold_released_count']?.toString() ?? '0') ?? 0,
@@ -76,21 +123,21 @@ class DashboardSummary {
       availableGoldWeight: double.tryParse(json['available_gold_weight']?.toString() ?? '0.0') ?? 0.0,
       pledgedGoldWeight: double.tryParse(json['pledged_gold_weight']?.toString() ?? '0.0') ?? 0.0,
       releasedGoldWeight: double.tryParse(json['released_gold_weight']?.toString() ?? '0.0') ?? 0.0,
-      totalGivenLoan: double.tryParse(json['total_given_loan']?.toString() ?? '0.0') ?? 0.0,
+      totalGivenLoan: double.tryParse(json['total_given_loan']?.toString() ?? json['totalGivenLoan']?.toString() ?? '0.0') ?? 0.0,
       todayGivenLoan: double.tryParse(json['today_given_loan']?.toString() ?? '0.0') ?? 0.0,
-      todayGivenLoanCount: int.tryParse(json['today_given_loan_count']?.toString() ?? '0') ?? 0,
+      todayGivenLoanCount: int.tryParse(json['today_given_loan_count']?.toString() ?? json['todayGivenLoanCount']?.toString() ?? '0') ?? 0,
       todayClosedLoans: int.tryParse(json['today_closed_loans']?.toString() ?? '0') ?? 0,
       todayClosedAmount: double.tryParse(json['today_closed_amount']?.toString() ?? '0.0') ?? 0.0,
-      totalClosedLoans: int.tryParse(json['total_closed_loans']?.toString() ?? '0') ?? 0,
-      totalCollection: double.tryParse(json['total_collection']?.toString() ?? '0.0') ?? 0.0,
-      totalOutstanding: double.tryParse(json['total_outstanding']?.toString() ?? '0.0') ?? 0.0,
-      totalPartial: double.tryParse(json['total_partial']?.toString() ?? '0.0') ?? 0.0,
+      totalClosedLoans: int.tryParse(json['total_closed_loans']?.toString() ?? json['totalClosedLoans']?.toString() ?? '0') ?? 0,
+      totalCollection: double.tryParse(json['total_collection']?.toString() ?? json['totalCollection']?.toString() ?? '0.0') ?? 0.0,
+      totalOutstanding: double.tryParse(json['total_outstanding']?.toString() ?? json['totalOutstanding']?.toString() ?? '0.0') ?? 0.0,
+      totalPartial: double.tryParse(json['total_partial']?.toString() ?? json['totalPartial']?.toString() ?? '0.0') ?? 0.0,
       totalPartialCount: int.tryParse(json['total_partial_count']?.toString() ?? '0') ?? 0,
-      totalReleases: int.tryParse(json['total_releases']?.toString() ?? '0') ?? 0,
+      totalReleases: int.tryParse(json['total_releases']?.toString() ?? json['totalReleases']?.toString() ?? '0') ?? 0,
       totalReleasedWeight: double.tryParse(json['total_released_weight']?.toString() ?? '0.0') ?? 0.0,
-      recentLoans: rawRecentLoans.map((l) => Loan.fromJson(l)).toList(),
-      recentPayments: rawRecentPayments.map((p) => Payment.fromJson(p)).toList(),
-      recentReleases: rawRecentReleases.map((r) => PartialRelease.fromJson(r)).toList(),
+      recentLoans: parsedLoans,
+      recentPayments: parsedPayments,
+      recentReleases: parsedReleases,
     );
   }
 }

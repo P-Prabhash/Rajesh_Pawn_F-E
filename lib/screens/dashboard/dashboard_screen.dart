@@ -38,6 +38,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
   DateTime? _toDate;
   String _selectedType = 'This Month';
 
+  static const List<String> _typeDropdownOptions = [
+    'All',
+    'Loan Created',
+    'Additional Loan',
+    'Interest Payment',
+    'Principal Payment',
+    'Full Payment',
+    'Loan Released',
+    'Loan Closed',
+    'Today',
+    'Yesterday',
+    'This Week',
+    'Last Week',
+    'This Month',
+    'Last Month',
+    'This Year',
+    'Custom',
+  ];
+
   bool isMobile(double width) {
     return width < mobileBreakpoint;
   }
@@ -98,7 +117,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } else if (val == 'This Year') {
       _fromDate = DateTime(today.year, 1, 1);
       _toDate = today;
+    } else if (val == 'All') {
+      _fromDate = null;
+      _toDate = null;
     }
+  }
+
+  void _applyFilter() {
+    _fetchFilteredDashboard();
+  }
+
+  void _clearFilter() {
+    setState(() {
+      _selectedType = 'All';
+      _fromDate = null;
+      _toDate = null;
+    });
+    _fetchFilteredDashboard();
   }
 
   void _fetchFilteredDashboard() {
@@ -258,6 +293,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildBannerTypeDropdown() {
+    final currentVal = _typeDropdownOptions.contains(_selectedType) ? _selectedType : 'All';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -273,14 +310,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
         const SizedBox(height: 4),
         Container(
           height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(8),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
-              value: _selectedType,
+              value: currentVal,
               isDense: true,
               icon: const Icon(
                 Icons.keyboard_arrow_down_rounded,
@@ -289,19 +326,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               style: GoogleFonts.plusJakartaSans(
                 color: AppTheme.darkNavy,
-                fontSize: 12.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
-              items: const [
-                DropdownMenuItem(value: 'Today', child: Text('Today')),
-                DropdownMenuItem(value: 'Yesterday', child: Text('Yesterday')),
-                DropdownMenuItem(value: 'This Week', child: Text('This Week')),
-                DropdownMenuItem(value: 'Last Week', child: Text('Last Week')),
-                DropdownMenuItem(value: 'This Month', child: Text('This Month')),
-                DropdownMenuItem(value: 'Last Month', child: Text('Last Month')),
-                DropdownMenuItem(value: 'This Year', child: Text('This Year')),
-                DropdownMenuItem(value: 'Custom', child: Text('Custom')),
-              ],
+              items: _typeDropdownOptions.map((opt) {
+                return DropdownMenuItem<String>(
+                  value: opt,
+                  child: Text(opt),
+                );
+              }).toList(),
               onChanged: (val) {
                 if (val != null) {
                   _onTypeChanged(val);
@@ -1047,13 +1080,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   date: _fromDate,
                   onTap: () => _selectFromDate(context),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 _buildBannerDateControl(
                   label: 'To',
                   date: _toDate,
                   onTap: () => _selectToDate(context),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 _buildBannerTypeDropdown(),
               ],
             ),

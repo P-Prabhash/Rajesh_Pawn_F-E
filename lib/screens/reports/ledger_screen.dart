@@ -1173,23 +1173,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
     );
   }
 
-  Widget _headerCell(String title, {required int flex, Alignment align = Alignment.centerLeft}) {
-    return Expanded(
-      flex: flex,
-      child: Container(
-        alignment: align,
-        child: Text(
-          title,
-          style: GoogleFonts.plusJakartaSans(
-            fontWeight: FontWeight.bold,
-            fontSize: 12,
-            color: Colors.white,
-          ),
-        ),
-      ),
-    );
-  }
-
   // ============================================================
   // EVENT TYPE BADGES
   // ============================================================

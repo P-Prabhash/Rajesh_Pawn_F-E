@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/storage_service.dart';
@@ -14,10 +15,55 @@ class AuthProvider extends ChangeNotifier {
 
   void _restoreSession() {
     ApiService.initSession();
-    if (ApiService.authToken != null && ApiService.currentUser != null) {
+    if (ApiService.authToken != null && ApiService.authToken!.isNotEmpty) {
       _currentUser = ApiService.currentUser;
       _isAuthenticated = true;
     }
+  }
+
+  Future<bool> checkAuthStatus() async {
+    ApiService.initSession();
+
+    if (ApiService.authToken == null || ApiService.authToken!.isEmpty) {
+      _isAuthenticated = false;
+      _currentUser = null;
+      notifyListeners();
+      return false;
+    }
+
+    try {
+      final res = await ApiService.getMe();
+      if (res['user'] != null) {
+        final user = Map<String, dynamic>.from(res['user']);
+        _currentUser = user;
+        ApiService.currentUser = user;
+        _isAuthenticated = true;
+        StorageService.saveUser(jsonEncode(user));
+        notifyListeners();
+        return true;
+      } else if (res['success'] == true) {
+        _isAuthenticated = true;
+        notifyListeners();
+        return true;
+      }
+    } catch (e) {
+      final err = e.toString().toLowerCase();
+      if (err.contains('unauthenticated') ||
+          err.contains('invalid token') ||
+          err.contains('expired token') ||
+          err.contains('401')) {
+        await logout();
+        return false;
+      }
+      // Preserve local session on network hiccup if token exists
+      if (ApiService.authToken != null && ApiService.authToken!.isNotEmpty) {
+        _isAuthenticated = true;
+        notifyListeners();
+        return true;
+      }
+    }
+
+    return _isAuthenticated;
   }
 
   Map<String, dynamic>? _lastLoginResponse;
@@ -804,7 +850,11 @@ class AuthProvider extends ChangeNotifier {
   // LOGOUT
   // ============================================================
 
-  void logout() {
+  Future<void> logout() async {
+    try {
+      await ApiService.logoutApi();
+    } catch (_) {}
+
     _isAuthenticated = false;
     _currentUser = null;
     _errorMessage = null;
