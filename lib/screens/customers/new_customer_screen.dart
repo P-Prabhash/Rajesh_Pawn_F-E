@@ -15,12 +15,14 @@ class NewCustomerScreen extends StatefulWidget {
   final VoidCallback? onBack;
   final VoidCallback? onSuccess;
   final void Function(dynamic newCustomer)? onSuccessNext;
+  final void Function(int customerId, bool autoOpenAddGold)? onCustomerCreated;
 
   const NewCustomerScreen({
     super.key,
     this.onBack,
     this.onSuccess,
     this.onSuccessNext,
+    this.onCustomerCreated,
   });
 
   @override
@@ -88,7 +90,10 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
         title: 'Customer Created Successfully',
         message: 'Customer details have been saved successfully.',
         onOk: () {
-          if (widget.onSuccess != null) {
+          final custId = newCust.id;
+          if (widget.onCustomerCreated != null) {
+            widget.onCustomerCreated!(custId, false);
+          } else if (widget.onSuccess != null) {
             widget.onSuccess!();
           } else if (widget.onBack != null) {
             widget.onBack!();
@@ -96,7 +101,10 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
         },
         nextLabel: 'Next',
         onNext: () {
-          if (widget.onSuccessNext != null) {
+          final custId = newCust.id;
+          if (widget.onCustomerCreated != null) {
+            widget.onCustomerCreated!(custId, true);
+          } else if (widget.onSuccessNext != null) {
             widget.onSuccessNext!(newCust);
           } else if (widget.onSuccess != null) {
             widget.onSuccess!();
@@ -241,157 +249,112 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
               Expanded(
                 child: SingleChildScrollView(
                   keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: EdgeInsets.all(isMobile ? 12 : 20),
-                  child: Center(
-                    child: Container(
-                      width: double.infinity,
-                      constraints: const BoxConstraints(maxWidth: 1200),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: AppTheme.silverBorder,
-                          width: 0.8,
-                        ),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x05000000),
-                            blurRadius: 10,
-                            offset: Offset(0, 4),
-                          ),
-                        ],
+                  padding: EdgeInsets.all(isMobile ? 10 : 20),
+                  child: Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppTheme.silverBorder,
+                        width: 0.8,
                       ),
-                      padding: EdgeInsets.all(isMobile ? 16 : 24),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // 1. Photograph Section
-                            ImagePickerWidget(
-                              uploadType: 'customers',
-                              label: 'Customer Photograph (Camera / Gallery)',
-                              onImageUploaded: (url) {
-                                setState(() => _uploadedPhotoUrl = url);
-                              },
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x05000000),
+                          blurRadius: 10,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    padding: EdgeInsets.all(isMobile ? 16 : 24),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // 1. Photograph Section
+                          ImagePickerWidget(
+                            uploadType: 'customers',
+                            label: 'Customer Photograph (Camera / Gallery)',
+                            onImageUploaded: (url) {
+                              setState(() => _uploadedPhotoUrl = url);
+                            },
+                          ),
+
+                          SizedBox(height: isMobile ? 14 : 22),
+
+                          // 2. Name & Mobile Row
+                          if (isMobile) ...[
+                            nameField,
+                            const SizedBox(height: 12),
+                            mobileField,
+                          ] else
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: nameField),
+                                const SizedBox(width: 18),
+                                Expanded(child: mobileField),
+                              ],
                             ),
 
-                            SizedBox(height: isMobile ? 14 : 22),
+                          SizedBox(height: isMobile ? 12 : 18),
 
-                            // 2. Name & Mobile Row
-                            if (isMobile) ...[
-                              nameField,
-                              const SizedBox(height: 12),
-                              mobileField,
-                            ] else
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(child: nameField),
-                                  const SizedBox(width: 18),
-                                  Expanded(child: mobileField),
-                                ],
-                              ),
+                          // 3. Address Row
+                          addressField,
 
-                            SizedBox(height: isMobile ? 12 : 18),
+                          SizedBox(height: isMobile ? 12 : 18),
 
-                            // 3. Address Row
-                            addressField,
-
-                            SizedBox(height: isMobile ? 12 : 18),
-
-                            // 4. Aadhaar & PAN Row
-                            if (isMobile) ...[
-                              aadhaarField,
-                              const SizedBox(height: 12),
-                              panField,
-                            ] else
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(child: aadhaarField),
-                                  const SizedBox(width: 18),
-                                  Expanded(child: panField),
-                                ],
-                              ),
-
-                            SizedBox(height: isMobile ? 20 : 28),
-
-                            // 5. Bottom Action Buttons
+                          // 4. Aadhaar & PAN Row
+                          if (isMobile) ...[
+                            aadhaarField,
+                            const SizedBox(height: 12),
+                            panField,
+                          ] else
                             Row(
-                              mainAxisAlignment: isMobile
-                                  ? MainAxisAlignment.spaceBetween
-                                  : MainAxisAlignment.end,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                if (isMobile) ...[
-                                  Expanded(
-                                    child: OutlinedButton(
-                                      onPressed: _isSubmitting ? null : _handleCancel,
-                                      style: OutlinedButton.styleFrom(
-                                        minimumSize: const Size.fromHeight(44),
-                                        side: const BorderSide(color: AppTheme.silverBorder),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                      ),
-                                      child: const Text('CANCEL', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.darkNavy)),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: ElevatedButton(
-                                      onPressed: _isSubmitting ? null : _handleSubmit,
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: AppTheme.goldPrimary,
-                                        foregroundColor: AppTheme.darkNavy,
-                                        minimumSize: const Size.fromHeight(44),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                      ),
-                                      child: _isSubmitting
-                                          ? const SizedBox(
-                                              height: 18,
-                                              width: 18,
-                                              child: CircularProgressIndicator(
-                                                color: AppTheme.darkNavy,
-                                                strokeWidth: 2,
-                                              ),
-                                            )
-                                          : const Text(
-                                              'SAVE CUSTOMER',
-                                              style: TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 12,
-                                              ),
-                                            ),
-                                    ),
-                                  ),
-                                ] else ...[
-                                  OutlinedButton(
+                                Expanded(child: aadhaarField),
+                                const SizedBox(width: 18),
+                                Expanded(child: panField),
+                              ],
+                            ),
+
+                          SizedBox(height: isMobile ? 20 : 28),
+
+                          // 5. Bottom Action Buttons
+                          Row(
+                            mainAxisAlignment: isMobile
+                                ? MainAxisAlignment.spaceBetween
+                                : MainAxisAlignment.end,
+                            children: [
+                              if (isMobile) ...[
+                                Expanded(
+                                  child: OutlinedButton(
                                     onPressed: _isSubmitting ? null : _handleCancel,
                                     style: OutlinedButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 28,
-                                        vertical: 16,
-                                      ),
+                                      minimumSize: const Size.fromHeight(44),
                                       side: const BorderSide(color: AppTheme.silverBorder),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                     ),
                                     child: const Text('CANCEL', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.darkNavy)),
                                   ),
-                                  const SizedBox(width: 14),
-                                  ElevatedButton(
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: ElevatedButton(
                                     onPressed: _isSubmitting ? null : _handleSubmit,
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: AppTheme.goldPrimary,
                                       foregroundColor: AppTheme.darkNavy,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 32,
-                                        vertical: 16,
-                                      ),
+                                      minimumSize: const Size.fromHeight(44),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                     ),
                                     child: _isSubmitting
                                         ? const SizedBox(
-                                            height: 20,
-                                            width: 20,
+                                            height: 18,
+                                            width: 18,
                                             child: CircularProgressIndicator(
                                               color: AppTheme.darkNavy,
                                               strokeWidth: 2,
@@ -401,15 +364,57 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
                                             'SAVE CUSTOMER',
                                             style: TextStyle(
                                               fontWeight: FontWeight.bold,
-                                              fontSize: 13,
+                                              fontSize: 12,
                                             ),
                                           ),
                                   ),
-                                ],
+                                ),
+                              ] else ...[
+                                OutlinedButton(
+                                  onPressed: _isSubmitting ? null : _handleCancel,
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 28,
+                                      vertical: 16,
+                                    ),
+                                    side: const BorderSide(color: AppTheme.silverBorder),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  ),
+                                  child: const Text('CANCEL', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.darkNavy)),
+                                ),
+                                const SizedBox(width: 14),
+                                ElevatedButton(
+                                  onPressed: _isSubmitting ? null : _handleSubmit,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppTheme.goldPrimary,
+                                    foregroundColor: AppTheme.darkNavy,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 32,
+                                      vertical: 16,
+                                    ),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  ),
+                                  child: _isSubmitting
+                                      ? const SizedBox(
+                                          height: 20,
+                                          width: 20,
+                                          child: CircularProgressIndicator(
+                                            color: AppTheme.darkNavy,
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Text(
+                                          'SAVE CUSTOMER',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                ),
                               ],
-                            ),
-                          ],
-                        ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                   ),

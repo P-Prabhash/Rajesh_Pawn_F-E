@@ -310,7 +310,6 @@ class _CloseLoanScreenState extends State<CloseLoanScreen> {
               child: Center(
                 child: Container(
                   width: double.infinity,
-                  constraints: const BoxConstraints(maxWidth: 1200),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),

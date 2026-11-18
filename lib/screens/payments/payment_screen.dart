@@ -326,18 +326,16 @@ class _PaymentScreenState extends State<PaymentScreen> {
             _buildPaymentHeader(isMobile),
             Expanded(
               child: SingleChildScrollView(
-              padding: EdgeInsets.all(isMobile ? 12 : 20),
-              child: Center(
-                child: Container(
-                  width: double.infinity,
-                  constraints: const BoxConstraints(maxWidth: 1200),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.silverBorder, width: 0.8),
-                    boxShadow: const [BoxShadow(color: Color(0x05000000), blurRadius: 10, offset: Offset(0, 4))],
-                  ),
-                  padding: EdgeInsets.all(isMobile ? 14 : 24),
+              padding: EdgeInsets.all(isMobile ? 6 : 20),
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(isMobile ? 8 : 12),
+                  border: Border.all(color: AppTheme.silverBorder, width: 0.8),
+                  boxShadow: const [BoxShadow(color: Color(0x05000000), blurRadius: 10, offset: Offset(0, 4))],
+                ),
+                padding: EdgeInsets.all(isMobile ? 10 : 24),
                   child: Form(
                     key: _formKey,
                     child: Column(
@@ -382,10 +380,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
     ),
     );
   }

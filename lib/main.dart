@@ -19,6 +19,7 @@ import 'providers/payment_provider.dart';
 import 'providers/release_provider.dart';
 import 'providers/report_provider.dart';
 import 'providers/user_provider.dart';
+import 'providers/mobile_title_provider.dart';
 
 // ============================================================================
 // AUTHENTICATION
@@ -182,6 +183,14 @@ class GoldPawnERPApp extends StatelessWidget {
 
         ChangeNotifierProvider(
           create: (_) => UserProvider(),
+        ),
+
+        // ================================================================
+        // MOBILE TITLE PROVIDER
+        // ================================================================
+
+        ChangeNotifierProvider(
+          create: (_) => MobileTitleProvider(),
         ),
       ],
 

@@ -21,6 +21,7 @@ class CreateNewLoanScreen extends StatefulWidget {
   final List<int>? preselectedGoldItemIds;
   final VoidCallback? onBack;
   final VoidCallback? onSuccess;
+  final VoidCallback? onBackNavigation;
   final Function(int targetTab, {Map<String, dynamic>? initialParams})? onNavigate;
 
   const CreateNewLoanScreen({
@@ -29,6 +30,7 @@ class CreateNewLoanScreen extends StatefulWidget {
     this.preselectedGoldItemIds,
     this.onBack,
     this.onSuccess,
+    this.onBackNavigation,
     this.onNavigate,
   });
 
@@ -392,7 +394,9 @@ class _CreateNewLoanScreenState
   void _handleBackNavigation() {
     if (_isSubmitting) return;
 
-    if (widget.onBack != null) {
+    if (widget.onBackNavigation != null) {
+      widget.onBackNavigation!();
+    } else if (widget.onBack != null) {
       widget.onBack!();
     } else if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop({
@@ -442,47 +446,44 @@ class _CreateNewLoanScreenState
           width: double.infinity,
           height: double.infinity,
           child: Column(
-          children: [
-            _buildHeader(isMobile),
-            Expanded(
-              child: SingleChildScrollView(
-              padding: EdgeInsets.all(isMobile ? 12 : 20),
-              child: Center(
-                child: Container(
-                  width: double.infinity,
-                  constraints: const BoxConstraints(maxWidth: 1200),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppTheme.silverBorder,
-                      width: 0.8,
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x05000000),
-                        blurRadius: 10,
-                        offset: Offset(0, 4),
+            children: [
+              _buildHeader(isMobile),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(isMobile ? 6 : 20),
+                  child: Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(isMobile ? 8 : 12),
+                      border: Border.all(
+                        color: AppTheme.silverBorder,
+                        width: 0.8,
                       ),
-                    ],
-                  ),
-                  padding: EdgeInsets.all(isMobile ? 14 : 24),
-                  child: Form(
-                    key: _formKey,
-                    child: isDesktop
-                        ? _buildDesktopForm(customers)
-                        : isTablet
-                            ? _buildTabletForm(customers)
-                            : _buildMobileForm(customers),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x05000000),
+                          blurRadius: 10,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    padding: EdgeInsets.all(isMobile ? 10 : 24),
+                    child: Form(
+                      key: _formKey,
+                      child: isDesktop
+                          ? _buildDesktopForm(customers)
+                          : isTablet
+                              ? _buildTabletForm(customers)
+                              : _buildMobileForm(customers),
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
-    ),
-    ),
     );
   }
 

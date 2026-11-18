@@ -18,6 +18,7 @@ import '../providers/loan_provider.dart';
 import '../providers/payment_provider.dart';
 import '../providers/release_provider.dart';
 import '../providers/user_provider.dart';
+import '../providers/mobile_title_provider.dart';
 import '../services/api_service.dart';
 import '../screens/auth/splash_screen.dart';
 
@@ -1082,6 +1083,12 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
   // ==========================================================================
 
   Widget _buildMobileLayout(BuildContext context) {
+    String dynamicTitle = '';
+    try {
+      dynamicTitle = context.watch<MobileTitleProvider>().title;
+    } catch (_) {}
+    final effectiveTitle = dynamicTitle.isNotEmpty ? dynamicTitle : widget.title;
+
     final bottomNavItems = _navItems.asMap().entries.where(
       (entry) {
         const mobileIndices = <int>[0, 1, 2, 3];
@@ -1100,27 +1107,38 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
     );
 
     return Scaffold(
+      backgroundColor: AppTheme.backgroundLight,
       appBar: AppBar(
-        titleSpacing: 8,
+        titleSpacing: 4,
+        backgroundColor: AppTheme.darkNavy,
+        elevation: 2,
         title: Text(
-          widget.title,
+          effectiveTitle,
           style: GoogleFonts.plusJakartaSans(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
+            fontSize: 14.5,
+            fontWeight: FontWeight.w800,
             color: Colors.white,
           ),
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
-          _buildCompactProfileBadge(context),
-          if (widget.actions != null && widget.actions!.isNotEmpty) ...[
-            const SizedBox(width: 4),
-            Row(
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
               mainAxisSize: MainAxisSize.min,
-              children: widget.actions!,
+              children: [
+                const IstClockWidget(
+                  timeColor: AppTheme.goldPrimary,
+                  dateColor: Colors.white70,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  isCompact: true,
+                ),
+                const SizedBox(width: 4),
+                _buildCompactProfileBadge(context),
+                const SizedBox(width: 6),
+              ],
             ),
-          ],
-          const SizedBox(width: 6),
+          ),
         ],
       ),
 
@@ -1130,32 +1148,55 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
       // BODY
       body: widget.child,
 
-      // BOTTOM NAVIGATION
+      // PERMANENT BOTTOM NAVIGATION
       bottomNavigationBar: bottomNavItems.length >= 2
-          ? BottomNavigationBar(
-              currentIndex: (bottomCurrentPosition >= 0 && bottomCurrentPosition < bottomNavItems.length)
-                  ? bottomCurrentPosition
-                  : 0,
-              type: BottomNavigationBarType.fixed,
-              onTap: (visibleIndex) {
-                if (visibleIndex < 0 || visibleIndex >= bottomNavItems.length) {
-                  return;
-                }
-                _handleNavigation(
-                  context,
-                  bottomNavItems[visibleIndex].key,
-                );
-              },
-              items: bottomNavItems.map(
-                (entry) {
-                  final item = entry.value;
-                  return BottomNavigationBarItem(
-                    icon: Icon(item['icon']),
-                    activeIcon: Icon(item['activeIcon']),
-                    label: item['title'].toString(),
+          ? Container(
+              decoration: const BoxDecoration(
+                color: Color(0xFF0C101B),
+                border: Border(
+                  top: BorderSide(
+                    color: Color(0xFF1E2433),
+                    width: 1,
+                  ),
+                ),
+              ),
+              child: BottomNavigationBar(
+                currentIndex: (bottomCurrentPosition >= 0 && bottomCurrentPosition < bottomNavItems.length)
+                    ? bottomCurrentPosition
+                    : 0,
+                type: BottomNavigationBarType.fixed,
+                backgroundColor: const Color(0xFF0C101B),
+                selectedItemColor: AppTheme.goldPrimary,
+                unselectedItemColor: const Color(0xFF94A3B8),
+                selectedLabelStyle: GoogleFonts.plusJakartaSans(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                ),
+                unselectedLabelStyle: GoogleFonts.plusJakartaSans(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                ),
+                elevation: 8,
+                onTap: (visibleIndex) {
+                  if (visibleIndex < 0 || visibleIndex >= bottomNavItems.length) {
+                    return;
+                  }
+                  _handleNavigation(
+                    context,
+                    bottomNavItems[visibleIndex].key,
                   );
                 },
-              ).toList(),
+                items: bottomNavItems.map(
+                  (entry) {
+                    final item = entry.value;
+                    return BottomNavigationBarItem(
+                      icon: Icon(item['icon']),
+                      activeIcon: Icon(item['activeIcon']),
+                      label: item['title'].toString(),
+                    );
+                  },
+                ).toList(),
+              ),
             )
           : null,
     );
@@ -1166,54 +1207,46 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
   // ==========================================================================
 
   Widget _buildMobileDrawer(BuildContext context) {
+    final topPadding = MediaQuery.of(context).padding.top;
+    final visibleItems = _visibleNavItems(context);
+
     return Drawer(
       backgroundColor: const Color(0xFF0C101B),
       child: SafeArea(
         top: false,
         bottom: true,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final mediaQuery = MediaQuery.of(context);
-            final screenHeight = mediaQuery.size.height;
-            final topPadding = mediaQuery.padding.top;
-            final bottomPadding = mediaQuery.padding.bottom;
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildHeaderAndProfileSection(context, topPadding),
+            const Divider(color: Color(0xFF1E2433), height: 1),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                itemCount: visibleItems.length,
+                itemBuilder: (context, idx) {
+                  final entry = visibleItems[idx];
+                  final originalIdx = entry.key;
+                  final item = entry.value;
+                  final isSelected = widget.selectedIndex == originalIdx;
 
-            final visibleItems = _visibleNavItems(context);
-            final totalButtons = visibleItems.length + 1; // 10 nav tabs + 1 logout = 11
-
-            const fixedHeaderHeight = 120.0;
-            const totalGapsHeight = 16.0;
-            final remainingForButtons = screenHeight - topPadding - bottomPadding - fixedHeaderHeight - totalGapsHeight;
-
-            final uniformButtonHeight = (remainingForButtons / totalButtons).clamp(36.0, 48.0);
-            final minHeightNeeded = (totalButtons * 36.0) + fixedHeaderHeight + topPadding + bottomPadding;
-            final bool isTooShort = screenHeight < minHeightNeeded;
-
-            final navButtonsColumn = Column(
-              mainAxisSize: MainAxisSize.min,
-              children: visibleItems.map((entry) {
-                final idx = entry.key;
-                final item = entry.value;
-                final isSelected = widget.selectedIndex == idx;
-
-                final btn = Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                  child: _buildUniformNavButton(
-                    context: context,
-                    originalIndex: idx,
-                    title: item['title'].toString(),
-                    icon: isSelected ? item['activeIcon'] : item['icon'],
-                    isSelected: isSelected,
-                    height: isTooShort ? 38.0 : uniformButtonHeight,
-                  ),
-                );
-
-                return isTooShort ? btn : Expanded(child: btn);
-              }).toList(),
-            );
-
-            final logoutButton = Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    child: _buildUniformNavButton(
+                      context: context,
+                      originalIndex: originalIdx,
+                      title: item['title'].toString(),
+                      icon: isSelected ? item['activeIcon'] : item['icon'],
+                      isSelected: isSelected,
+                      height: 44.0,
+                    ),
+                  );
+                },
+              ),
+            ),
+            const Divider(color: Color(0xFF1E2433), height: 1),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               child: _buildUniformNavButton(
                 context: context,
                 originalIndex: -1,
@@ -1221,45 +1254,10 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                 icon: Icons.logout,
                 isSelected: false,
                 isLogout: true,
-                height: isTooShort ? 38.0 : uniformButtonHeight,
+                height: 44.0,
               ),
-            );
-
-            if (isTooShort) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildHeaderAndProfileSection(context, topPadding),
-                  const Divider(color: Color(0xFF1E2433), height: 1),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: navButtonsColumn,
-                    ),
-                  ),
-                  const Divider(color: Color(0xFF1E2433), height: 1),
-                  logoutButton,
-                ],
-              );
-            }
-
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildHeaderAndProfileSection(context, topPadding),
-                const Divider(color: Color(0xFF1E2433), height: 1),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: navButtonsColumn,
-                  ),
-                ),
-                const Divider(color: Color(0xFF1E2433), height: 1),
-                logoutButton,
-              ],
-            );
-          },
+            ),
+          ],
         ),
       ),
     );

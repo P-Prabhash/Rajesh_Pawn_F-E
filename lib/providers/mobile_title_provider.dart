@@ -3,20 +3,21 @@
 import 'package:flutter/material.dart';
 
 class MobileTitleProvider extends ChangeNotifier {
-  String? _titleOverride;
+  String _title = '';
 
-  String? get titleOverride => _titleOverride;
+  String get title => _title;
+  String? get titleOverride => _title.isNotEmpty ? _title : null;
 
-  void setTitle(String title) {
-    if (_titleOverride != title) {
-      _titleOverride = title;
+  void setTitle(String newTitle) {
+    if (_title != newTitle) {
+      _title = newTitle;
       notifyListeners();
     }
   }
 
   void clearTitle() {
-    if (_titleOverride != null) {
-      _titleOverride = null;
+    if (_title.isNotEmpty) {
+      _title = '';
       notifyListeners();
     }
   }

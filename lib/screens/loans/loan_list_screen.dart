@@ -397,7 +397,7 @@ class _LoanListScreenState
       return Padding(
         padding: const EdgeInsets.all(20),
         child: CreateNewLoanScreen(
-          onBackNavigation: () {
+          onBack: () {
             setState(() => _activeSubView = null);
             context.read<LoanProvider>().fetchLoans();
           },

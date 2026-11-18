@@ -379,7 +379,7 @@ class _ImagePickerWidgetState extends State<ImagePickerWidget> {
         shape: BoxShape.circle,
         border: Border.all(
           color: AppTheme.goldPrimary,
-          width: 2.0,
+          width: 3.0,
         ),
       ),
       child: Column(
@@ -395,7 +395,7 @@ class _ImagePickerWidgetState extends State<ImagePickerWidget> {
             'Capture',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: size * 0.09,
+              fontSize: size * 0.11,
               fontWeight: FontWeight.bold,
               color: AppTheme.darkNavy,
             ),
@@ -520,14 +520,16 @@ class _ImagePickerWidgetState extends State<ImagePickerWidget> {
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
         padding: EdgeInsets.symmetric(
-          horizontal: isMobile ? 4 : 8,
-          vertical: isMobile ? 8 : 10,
+          horizontal: isMobile ? 8 : 16,
+          vertical: isMobile ? 12 : 16,
         ),
+        minimumSize: const Size.fromHeight(56),
         side: BorderSide(
-          color: isDanger ? Colors.red.shade300 : AppTheme.silverBorder,
+          color: isDanger ? Colors.red.shade300 : const Color(0xFFD5DFEC),
+          width: 1.0,
         ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
         ),
         backgroundColor: Colors.white,
       ),
@@ -535,16 +537,16 @@ class _ImagePickerWidgetState extends State<ImagePickerWidget> {
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: isMobile ? 18 : 20, color: color),
-          const SizedBox(height: 3),
+          Icon(icon, size: isMobile ? 20 : 24, color: AppTheme.darkNavy),
+          const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
               label,
               style: TextStyle(
-                fontSize: isMobile ? 10 : 11.5,
+                fontSize: isMobile ? 11 : 12.5,
                 fontWeight: FontWeight.bold,
-                color: color,
+                color: AppTheme.darkNavy,
               ),
             ),
           ),

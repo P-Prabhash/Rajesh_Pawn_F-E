@@ -21,6 +21,7 @@ class AddGoldScreen extends StatefulWidget {
   final VoidCallback? onBack;
   final VoidCallback? onSuccess;
   final void Function(int customerId, List<int> goldItemIds)? onCreateLoanNext;
+  final Function(int targetTab, {Map<String, dynamic>? initialParams})? onNavigate;
 
   const AddGoldScreen({
     super.key,
@@ -28,6 +29,7 @@ class AddGoldScreen extends StatefulWidget {
     this.onBack,
     this.onSuccess,
     this.onCreateLoanNext,
+    this.onNavigate,
   });
 
   @override
@@ -407,7 +409,15 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
         message: 'Gold items have been saved successfully. What would you like to do next?',
         okLabel: 'OK',
         onOk: () {
-          if (widget.onSuccess != null) {
+          if (widget.onCreateLoanNext != null && _selectedCustomerId != null && _selectedCustomerId! > 0) {
+            widget.onCreateLoanNext!(_selectedCustomerId!, savedIds);
+          } else if (widget.onNavigate != null && _selectedCustomerId != null && _selectedCustomerId! > 0) {
+            widget.onNavigate!(2, initialParams: {
+              'action': 'new_loan',
+              'preselectedCustomerId': _selectedCustomerId,
+              'preselectedGoldItemIds': savedIds,
+            });
+          } else if (widget.onSuccess != null) {
             widget.onSuccess!();
           } else if (widget.onBack != null) {
             widget.onBack!();
@@ -417,6 +427,12 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
         onNext: () {
           if (widget.onCreateLoanNext != null && _selectedCustomerId != null && _selectedCustomerId! > 0) {
             widget.onCreateLoanNext!(_selectedCustomerId!, savedIds);
+          } else if (widget.onNavigate != null && _selectedCustomerId != null && _selectedCustomerId! > 0) {
+            widget.onNavigate!(2, initialParams: {
+              'action': 'new_loan',
+              'preselectedCustomerId': _selectedCustomerId,
+              'preselectedGoldItemIds': savedIds,
+            });
           } else if (widget.onSuccess != null) {
             widget.onSuccess!();
           } else if (widget.onBack != null) {
@@ -463,7 +479,15 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
         message: 'Gold items have been saved successfully. Proceeding to create loan.',
         okLabel: 'OK',
         onOk: () {
-          if (widget.onSuccess != null) {
+          if (widget.onCreateLoanNext != null && _selectedCustomerId != null && _selectedCustomerId! > 0) {
+            widget.onCreateLoanNext!(_selectedCustomerId!, savedIds);
+          } else if (widget.onNavigate != null && _selectedCustomerId != null && _selectedCustomerId! > 0) {
+            widget.onNavigate!(2, initialParams: {
+              'action': 'new_loan',
+              'preselectedCustomerId': _selectedCustomerId,
+              'preselectedGoldItemIds': savedIds,
+            });
+          } else if (widget.onSuccess != null) {
             widget.onSuccess!();
           } else if (widget.onBack != null) {
             widget.onBack!();
@@ -473,6 +497,12 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
         onNext: () {
           if (widget.onCreateLoanNext != null && _selectedCustomerId != null && _selectedCustomerId! > 0) {
             widget.onCreateLoanNext!(_selectedCustomerId!, savedIds);
+          } else if (widget.onNavigate != null && _selectedCustomerId != null && _selectedCustomerId! > 0) {
+            widget.onNavigate!(2, initialParams: {
+              'action': 'new_loan',
+              'preselectedCustomerId': _selectedCustomerId,
+              'preselectedGoldItemIds': savedIds,
+            });
           } else if (widget.onSuccess != null) {
             widget.onSuccess!();
           } else if (widget.onBack != null) {
@@ -839,84 +869,81 @@ class _AddGoldScreenState extends State<AddGoldScreen> {
           width: double.infinity,
           height: double.infinity,
           child: Column(
-          children: [
-            _buildResponsiveHeader(isMobile),
-            Expanded(
-              child: SingleChildScrollView(
-              padding: EdgeInsets.all(isMobile ? 12 : 20),
-              child: Center(
-                child: Container(
-                  width: double.infinity,
-                  constraints: const BoxConstraints(maxWidth: 1200),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.silverBorder, width: 0.8),
-                    boxShadow: const [BoxShadow(color: Color(0x05000000), blurRadius: 10, offset: Offset(0, 4))],
-                  ),
-                  padding: EdgeInsets.all(isMobile ? 14 : 24),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (widget.customerId == null)
-                          _buildCustomerSearchResponsive(
+            children: [
+              _buildResponsiveHeader(isMobile),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(isMobile ? 6 : 20),
+                  child: Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(isMobile ? 8 : 12),
+                      border: Border.all(color: AppTheme.silverBorder, width: 0.8),
+                      boxShadow: const [BoxShadow(color: Color(0x05000000), blurRadius: 10, offset: Offset(0, 4))],
+                    ),
+                    padding: EdgeInsets.all(isMobile ? 10 : 24),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (widget.customerId == null)
+                            _buildCustomerSearchResponsive(
+                              isMobile,
+                            ),
+
+                          if (widget.customerId == null)
+                            const SizedBox(height: 14),
+
+                          if (_selectedCustomerId != null)
+                            _buildSelectedCustomerResponsive(
+                              isMobile,
+                            ),
+
+                          if (isMobile)
+                            _buildMobileGoldForm()
+                          else if (isTablet)
+                            _buildTabletGoldForm()
+                          else
+                            _buildDesktopGoldForm(),
+
+                          const SizedBox(height: 18),
+
+                          _buildPendingGoldItems(),
+
+                          if (_pendingGoldItems.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            _buildTotalSection(isMobile),
+                          ],
+
+                          const SizedBox(height: 20),
+
+                          _buildFinalButtons(
                             isMobile,
+                            isTablet,
                           ),
 
-                        if (widget.customerId == null)
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 8),
 
-                        if (_selectedCustomerId != null)
-                          _buildSelectedCustomerResponsive(
-                            isMobile,
+                          const Text(
+                            'Add all gold items first. They will be saved together when you tap SAVE ALL GOLD.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: AppTheme.silverDark,
+                            ),
                           ),
-
-                        if (isMobile)
-                          _buildMobileGoldForm()
-                        else if (isTablet)
-                          _buildTabletGoldForm()
-                        else
-                          _buildDesktopGoldForm(),
-
-                        const SizedBox(height: 18),
-
-                        _buildPendingGoldItems(),
-
-                        if (_pendingGoldItems.isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          _buildTotalSection(isMobile),
                         ],
-
-                        const SizedBox(height: 20),
-
-                        _buildFinalButtons(
-                          isMobile,
-                          isTablet,
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        const Text(
-                          'Add all gold items first. They will be saved together when you tap SAVE ALL GOLD.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.silverDark,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
-    ),
-    ),
     );
   }
 

@@ -414,6 +414,23 @@ class _LedgerScreenState extends State<LedgerScreen> {
               ],
             ),
           ),
+          if (!mobile) ...[
+            const SizedBox(width: 16),
+            Row(
+              children: [
+                const Icon(Icons.home, size: 14, color: Colors.white70),
+                const SizedBox(width: 4),
+                Text(
+                  'Home  >  Reports  >  Central Ledger',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11,
+                    color: Colors.white70,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -730,18 +747,22 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 exportBtn,
               ],
             )
-          : Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              crossAxisAlignment: WrapCrossAlignment.center,
+          : Row(
               children: [
-                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 240), child: searchInput),
-                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 160), child: staffDropdown),
-                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 160), child: moduleDropdown),
-                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 160), child: eventDropdown),
+                Expanded(flex: 3, child: searchInput),
+                const SizedBox(width: 8),
+                Expanded(flex: 2, child: staffDropdown),
+                const SizedBox(width: 8),
+                Expanded(flex: 2, child: moduleDropdown),
+                const SizedBox(width: 8),
+                Expanded(flex: 2, child: eventDropdown),
+                const SizedBox(width: 8),
                 fromDateBtn,
+                const SizedBox(width: 8),
                 toDateBtn,
+                const SizedBox(width: 8),
                 printBtn,
+                const SizedBox(width: 8),
                 exportBtn,
               ],
             ),
@@ -792,9 +813,19 @@ class _LedgerScreenState extends State<LedgerScreen> {
       activeStaffCount = _selectedStaff == 'ALL' ? uniqueStaff.length.clamp(1, 99) : 1;
     }
 
+    int goldItemsAdded = int.tryParse(summaryData['goldItemsAdded']?.toString() ?? '') ?? 0;
+    if (summaryData.isEmpty) {
+      for (final t in filtered) {
+        if (t.transactionType.toUpperCase() == 'GOLD_ITEM_ADDED') {
+          goldItemsAdded++;
+        }
+      }
+    }
+
     final kpis = [
       _StaffKpiData('Active Staff', '$activeStaffCount', Icons.group_rounded, const Color(0xFF2563EB), const Color(0xFFEFF6FF), const Color(0xFF3B82F6)),
       _StaffKpiData('Customers Added', '$customersAdded', Icons.person_add_alt_1_rounded, const Color(0xFF16A34A), const Color(0xFFF0FDF4), const Color(0xFF22C55E)),
+      _StaffKpiData('Gold Items Added', '$goldItemsAdded', Icons.grid_view_rounded, const Color(0xFFD97706), const Color(0xFFFFFBEB), const Color(0xFFD97706)),
       _StaffKpiData('Loans Created', '$loansCreated', Icons.monetization_on_rounded, const Color(0xFFD97706), const Color(0xFFFEF3C7), const Color(0xFFF59E0B)),
       _StaffKpiData('Loans Closed', '$loansClosed', Icons.check_circle_outline_rounded, const Color(0xFF9333EA), const Color(0xFFF3E8FF), const Color(0xFFA855F7)),
       _StaffKpiData('Amount Disbursed', AppConstants.formatCurrency(amountDisbursed), Icons.currency_rupee_rounded, const Color(0xFFE11D48), const Color(0xFFFFE4E6), const Color(0xFFF43F5E)),
@@ -922,187 +953,237 @@ class _LedgerScreenState extends State<LedgerScreen> {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
-        child: Scrollbar(
-          controller: _horizontalController,
-          thumbVisibility: true,
-          child: SingleChildScrollView(
-            controller: _horizontalController,
-            scrollDirection: Axis.horizontal,
-            child: SingleChildScrollView(
-              controller: _verticalController,
-              scrollDirection: Axis.vertical,
-              child: DataTable(
-                headingRowColor: WidgetStateProperty.all(AppTheme.silverLight),
-                dataRowMinHeight: 52,
-                dataRowMaxHeight: 68,
-                columnSpacing: 18,
-                columns: const [
-                  DataColumn(label: Text('Tx Code', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('Event Type', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('Staff Name', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('Staff ID', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('Customer', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('Loan No', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('Amount', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('Weight', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('Date & Time', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('Remarks', style: TextStyle(fontWeight: FontWeight.bold))),
-                  DataColumn(label: Text('Action', style: TextStyle(fontWeight: FontWeight.bold))),
-                ],
-                rows: transactions.map((t) {
-                  final amount = _toNum(t.amount);
-                  final weight = _toNum(t.weight);
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final double tableWidth = constraints.maxWidth > 1280.0 ? constraints.maxWidth : 1280.0;
 
-                  return DataRow(
-                    cells: [
-                      // 1. TX CODE
-                      DataCell(
-                        SizedBox(
-                          width: 155,
-                          child: Text(
-                            t.transactionCode,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.plusJakartaSans(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 11.5,
-                              color: AppTheme.darkNavy,
-                            ),
-                          ),
-                        ),
+            return SingleChildScrollView(
+              controller: _horizontalController,
+              scrollDirection: Axis.horizontal,
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: SizedBox(
+                width: tableWidth,
+                child: Column(
+                  children: [
+                    // TABLE HEADER ROW (DARK NAVY #10192D)
+                    Container(
+                      height: 48,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: const BoxDecoration(
+                        color: AppTheme.darkNavy,
                       ),
+                      child: Row(
+                        children: const [
+                          SizedBox(width: 170, child: Text('Tx Code', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 12))),
+                          SizedBox(width: 140, child: Text('Event Type', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 12))),
+                          SizedBox(width: 130, child: Text('Staff Name', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 12))),
+                          SizedBox(width: 80, child: Text('Staff ID', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 12))),
+                          SizedBox(width: 150, child: Text('Customer', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 12))),
+                          SizedBox(width: 120, child: Text('Loan No', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 12))),
+                          SizedBox(width: 110, child: Text('Amount', textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 12))),
+                          SizedBox(width: 80, child: Text('Weight', textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 12))),
+                          SizedBox(width: 130, child: Text('Date & Time', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 12))),
+                          Expanded(child: Text('Remarks', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 12))),
+                          SizedBox(width: 90, child: Center(child: Text('Action', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 12)))),
+                        ],
+                      ),
+                    ),
 
-                      // 2. EVENT TYPE BADGE
-                      DataCell(_buildEventTypeBadge(t.transactionType, t.humanReadableType)),
+                    // TABLE ROWS LIST
+                    ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: transactions.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1, color: AppTheme.silverBorder),
+                      itemBuilder: (context, index) {
+                        final t = transactions[index];
+                        final amount = _toNum(t.amount);
+                        final weight = _toNum(t.weight);
 
-                      // 3. STAFF NAME (AVATAR + FULL NAME)
-                      DataCell(
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            CircleAvatar(
-                              radius: 13,
-                              backgroundColor: _getAvatarColor(t.staffName),
-                              child: Text(
-                                t.staffName.isNotEmpty ? t.staffName[0].toUpperCase() : 'S',
-                                style: const TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                        return Container(
+                          height: 54,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          color: index.isEven ? Colors.white : AppTheme.silverLight.withValues(alpha: 0.3),
+                          child: Row(
+                            children: [
+                              // 1. TX CODE
+                              SizedBox(
+                                width: 170,
+                                child: Text(
+                                  t.transactionCode,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 11.5,
+                                    color: AppTheme.darkNavy,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              t.staffName,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                                color: AppTheme.darkNavy,
+
+                              // 2. EVENT TYPE BADGE
+                              SizedBox(
+                                width: 140,
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: _buildEventTypeBadge(t.transactionType, t.humanReadableType),
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
 
-                      // 4. STAFF ID
-                      DataCell(
-                        Text(
-                          t.staffId,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF64748B),
+                              // 3. STAFF NAME
+                              SizedBox(
+                                width: 130,
+                                child: Row(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 12,
+                                      backgroundColor: _getAvatarColor(t.staffName),
+                                      child: Text(
+                                        t.staffName.isNotEmpty ? t.staffName[0].toUpperCase() : 'S',
+                                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        t.staffName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 11.5,
+                                          color: AppTheme.darkNavy,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+
+                              // 4. STAFF ID
+                              SizedBox(
+                                width: 80,
+                                child: Text(
+                                  t.staffId,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFF64748B),
+                                  ),
+                                ),
+                              ),
+
+                              // 5. CUSTOMER
+                              SizedBox(
+                                width: 150,
+                                child: Text(
+                                  '${t.customerName ?? 'Customer'} (${t.customerCode ?? ''})',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.plusJakartaSans(fontSize: 11, color: AppTheme.darkNavy),
+                                ),
+                              ),
+
+                              // 6. LOAN NO
+                              SizedBox(
+                                width: 120,
+                                child: Text(
+                                  t.loanNo ?? '-',
+                                  style: GoogleFonts.plusJakartaSans(fontSize: 11, fontWeight: FontWeight.w600),
+                                ),
+                              ),
+
+                              // 7. AMOUNT
+                              SizedBox(
+                                width: 110,
+                                child: Text(
+                                  amount > 0 ? AppConstants.formatCurrency(amount) : '-',
+                                  textAlign: TextAlign.right,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 11.5,
+                                    color: amount > 0 ? const Color(0xFF059669) : Colors.black87,
+                                  ),
+                                ),
+                              ),
+
+                              // 8. WEIGHT
+                              SizedBox(
+                                width: 80,
+                                child: Text(
+                                  weight > 0 ? AppConstants.formatWeight(weight) : '-',
+                                  textAlign: TextAlign.right,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 11.5,
+                                    color: weight > 0 ? AppTheme.goldDark : Colors.black87,
+                                  ),
+                                ),
+                              ),
+
+                              // 9. DATE & TIME
+                              SizedBox(
+                                width: 130,
+                                child: Text(
+                                  '${t.date} ${t.time}',
+                                  style: GoogleFonts.plusJakartaSans(fontSize: 10.5, color: AppTheme.darkNavy),
+                                ),
+                              ),
+
+                              // 10. REMARKS (EXPANDED TO FILL ALL REMAINING SPACE)
+                              Expanded(
+                                child: Text(
+                                  _sanitizeRemark(t.remarks),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.plusJakartaSans(fontSize: 10.5, color: AppTheme.silverDark),
+                                ),
+                              ),
+
+                              // 11. ACTION
+                              SizedBox(
+                                width: 90,
+                                child: Center(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () => _openTransactionDetailsDialog(context, t),
+                                    icon: const Icon(Icons.remove_red_eye_outlined, size: 13),
+                                    label: const Text('View', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppTheme.darkNavy,
+                                      side: const BorderSide(color: AppTheme.silverBorder),
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ),
-
-                      // 5. CUSTOMER
-                      DataCell(
-                        SizedBox(
-                          width: 150,
-                          child: Text(
-                            '${t.customerName ?? 'Customer'} (${t.customerCode ?? ''})',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: AppTheme.darkNavy),
-                          ),
-                        ),
-                      ),
-
-                      // 6. LOAN NO
-                      DataCell(
-                        Text(
-                          t.loanNo ?? '-',
-                          style: GoogleFonts.plusJakartaSans(fontSize: 11.5, fontWeight: FontWeight.w600),
-                        ),
-                      ),
-
-                      // 7. AMOUNT
-                      DataCell(
-                        Text(
-                          amount > 0 ? AppConstants.formatCurrency(amount) : '-',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12,
-                            color: amount > 0 ? const Color(0xFF059669) : Colors.black87,
-                          ),
-                        ),
-                      ),
-
-                      // 8. WEIGHT
-                      DataCell(
-                        Text(
-                          weight > 0 ? AppConstants.formatWeight(weight) : '-',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12,
-                            color: weight > 0 ? AppTheme.goldDark : Colors.black87,
-                          ),
-                        ),
-                      ),
-
-                      // 9. DATE & TIME
-                      DataCell(
-                        Text(
-                          '${t.date} ${t.time}',
-                          style: GoogleFonts.plusJakartaSans(fontSize: 11, color: AppTheme.darkNavy),
-                        ),
-                      ),
-
-                      // 10. REMARKS
-                      DataCell(
-                        SizedBox(
-                          width: 200,
-                          child: Text(
-                            _sanitizeRemark(t.remarks),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.plusJakartaSans(fontSize: 11, color: AppTheme.silverDark),
-                          ),
-                        ),
-                      ),
-
-                      // 11. ACTION (VIEW BUTTON)
-                      DataCell(
-                        OutlinedButton.icon(
-                          onPressed: () => _openTransactionDetailsDialog(context, t),
-                          icon: const Icon(Icons.remove_red_eye_outlined, size: 14),
-                          label: const Text('View', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppTheme.darkNavy,
-                            side: const BorderSide(color: AppTheme.silverBorder),
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                }).toList(),
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
-            ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _headerCell(String title, {required int flex, Alignment align = Alignment.centerLeft}) {
+    return Expanded(
+      flex: flex,
+      child: Container(
+        alignment: align,
+        child: Text(
+          title,
+          style: GoogleFonts.plusJakartaSans(
+            fontWeight: FontWeight.bold,
+            fontSize: 12,
+            color: Colors.white,
           ),
         ),
       ),

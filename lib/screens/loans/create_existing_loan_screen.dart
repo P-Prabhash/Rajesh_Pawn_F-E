@@ -11,6 +11,7 @@ import '../../models/customer.dart';
 import '../../models/gold_item.dart';
 import '../../providers/customer_provider.dart';
 import '../../providers/loan_provider.dart';
+import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
 import '../../widgets/module_header.dart';
@@ -134,6 +135,12 @@ class _CreateExistingLoanScreenState
     _paidCtrl.addListener(
       _refreshSummary,
     );
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<MobileTitleProvider>().setTitle('Record Existing Pawn Loan');
+      }
+    });
   }
 
   // ============================================================
@@ -1560,7 +1567,7 @@ class _CreateExistingLoanScreenState
       child: Center(
         child: SingleChildScrollView(
           child: Container(
-            constraints: const BoxConstraints(maxWidth: 1100),
+            width: double.infinity,
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
@@ -1579,14 +1586,15 @@ class _CreateExistingLoanScreenState
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ModuleHeader(
-                    title: 'Record Existing Pawn Loan',
-                    subtitle: 'Import existing legacy pawn loan into the ERP system',
-                    icon: Icons.history,
-                    onBack: _saving ? null : (widget.onBack ?? () => Navigator.of(context).pop()),
-                  ),
+                  if (!isMobile)
+                    ModuleHeader(
+                      title: 'Record Existing Pawn Loan',
+                      subtitle: 'Import existing legacy pawn loan into the ERP system',
+                      icon: Icons.history,
+                      onBack: _saving ? null : (widget.onBack ?? () => Navigator.of(context).pop()),
+                    ),
                   Padding(
-                    padding: EdgeInsets.all(isMobile ? 14 : 24),
+                    padding: EdgeInsets.all(isMobile ? 10 : 24),
                     child: Form(
                       key: _formKey,
                       child: Column(
@@ -1755,133 +1763,7 @@ class _CreateExistingLoanScreenState
     );
   }
 
-  // ============================================================
-  // HEADER
-  // ============================================================
 
-  Widget _header(
-    bool mobile,
-  ) {
-    return Container(
-      width:
-          double.infinity,
-      padding:
-          EdgeInsets.all(
-        mobile ? 14 : 20,
-      ),
-      decoration:
-          BoxDecoration(
-        color:
-            AppTheme.darkNavy,
-        borderRadius:
-            BorderRadius.circular(
-          mobile ? 12 : 16,
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width:
-                mobile ? 42 : 48,
-            height:
-                mobile ? 42 : 48,
-            decoration:
-                BoxDecoration(
-              color:
-                  AppTheme.goldPrimary,
-              borderRadius:
-                  BorderRadius.circular(
-                10,
-              ),
-            ),
-            child:
-                Icon(
-              Icons.history_edu,
-              color:
-                  AppTheme.darkNavy,
-              size:
-                  mobile ? 22 : 26,
-            ),
-          ),
-
-          const SizedBox(
-            width: 11,
-          ),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment
-                      .start,
-              children: [
-                Text(
-                  'Existing Pawn Loan',
-                  maxLines: 1,
-                  overflow:
-                      TextOverflow
-                          .ellipsis,
-                  style:
-                      TextStyle(
-                    color:
-                        Colors.white,
-                    fontSize:
-                        mobile
-                            ? 16
-                            : 20,
-                    fontWeight:
-                        FontWeight.w800,
-                  ),
-                ),
-
-                const SizedBox(
-                  height: 4,
-                ),
-
-                Text(
-                  mobile
-                      ? 'Register historical loan details'
-                      : 'Register an already existing historical pawn loan',
-                  maxLines: 2,
-                  overflow:
-                      TextOverflow
-                          .ellipsis,
-                  style:
-                      TextStyle(
-                    color:
-                        Colors.white70,
-                    fontSize:
-                        mobile
-                            ? 9
-                            : 11,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          if (!mobile)
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 7,
-              ),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Text(
-                '# EXISTING',
-                style: TextStyle(
-                  color: AppTheme.goldPrimary,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 
   // ============================================================
   // CUSTOMER SECTION

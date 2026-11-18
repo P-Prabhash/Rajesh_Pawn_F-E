@@ -11,6 +11,7 @@ import '../../models/payment.dart';
 import '../../models/release.dart';
 import '../../models/transaction.dart';
 import '../../providers/customer_provider.dart';
+import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/gold_badge.dart';
 import '../../widgets/module_header.dart';
@@ -46,6 +47,9 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
     super.initState();
     _tabController = TabController(length: 5, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (mounted) {
+        context.read<MobileTitleProvider>().setTitle('Customer Profile');
+      }
       await context.read<CustomerProvider>().fetchCustomerDetails(widget.customerId);
       if (!mounted) return;
       if (widget.autoOpenAddGold) {
@@ -67,12 +71,14 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
   }
 
   void _openAddGoldModal() {
+    context.read<MobileTitleProvider>().setTitle('Add Gold Items');
     setState(() {
       _activeAction = 'add_gold';
     });
   }
 
   void _openNewLoanModal({List<int>? preselectedGoldItemIds}) {
+    context.read<MobileTitleProvider>().setTitle('New Pawn Loan');
     setState(() {
       _activeAction = 'new_loan';
       _preselectedGoldIds = preselectedGoldItemIds;
@@ -81,26 +87,51 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.of(context).size.width;
+    final isMobile = width < 600;
+
     if (_activeAction == 'add_gold') {
       return Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(isMobile ? 0 : 20),
         child: AddGoldScreen(
           customerId: widget.customerId,
+          onNavigate: widget.onNavigate,
           onBack: () {
             setState(() => _activeAction = null);
             context.read<CustomerProvider>().fetchCustomerDetails(widget.customerId);
+          },
+          onSuccess: () {
+            setState(() => _activeAction = null);
+            context.read<CustomerProvider>().fetchCustomerDetails(widget.customerId);
+          },
+          onCreateLoanNext: (customerId, goldItemIds) {
+            setState(() {
+              _activeAction = 'new_loan';
+              _preselectedGoldIds = goldItemIds;
+            });
           },
         ),
       );
     }
     if (_activeAction == 'new_loan') {
       return Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(isMobile ? 0 : 20),
         child: CreateNewLoanScreen(
           preselectedCustomerId: widget.customerId,
           preselectedGoldItemIds: _preselectedGoldIds,
-          onBackNavigation: () {
-            setState(() => _activeAction = null);
+          onNavigate: widget.onNavigate,
+          onBack: () {
+            setState(() {
+              _activeAction = null;
+              _preselectedGoldIds = null;
+            });
+            context.read<CustomerProvider>().fetchCustomerDetails(widget.customerId);
+          },
+          onSuccess: () {
+            setState(() {
+              _activeAction = null;
+              _preselectedGoldIds = null;
+            });
             context.read<CustomerProvider>().fetchCustomerDetails(widget.customerId);
           },
         ),
@@ -110,8 +141,6 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
     final provider = context.watch<CustomerProvider>();
     final customer = provider.selectedCustomer;
     final summary = provider.customerSummary;
-    final width = MediaQuery.of(context).size.width;
-    final isMobile = width < 600;
     final isTablet = width >= 600 && width < 1200;
     final isDesktop = width >= 1200;
 
@@ -301,16 +330,36 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
       ],
     );
 
-    final actions = ElevatedButton.icon(
-      onPressed: _openAddGoldModal,
-      icon: const Icon(Icons.add, size: 16),
-      label: const Text('Add Gold'),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppTheme.darkNavy,
-        foregroundColor: Colors.white,
-        minimumSize: Size(isMobile ? 0 : 110, 40),
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-      ),
+    final actions = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        OutlinedButton.icon(
+          onPressed: _openAddGoldModal,
+          icon: const Icon(Icons.add_circle_outline, size: 16),
+          label: const Text('Add Gold'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppTheme.darkNavy,
+            side: const BorderSide(color: AppTheme.silverBorder),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            minimumSize: Size(isMobile ? 0 : 100, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+          ),
+        ),
+        const SizedBox(width: 8),
+        ElevatedButton.icon(
+          onPressed: () => _openNewLoanModal(),
+          icon: const Icon(Icons.monetization_on_outlined, size: 16),
+          label: const Text('New Pawn Loan'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppTheme.goldPrimary,
+            foregroundColor: AppTheme.darkNavy,
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            minimumSize: Size(isMobile ? 0 : 120, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+          ),
+        ),
+      ],
     );
 
     return Container(

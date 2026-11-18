@@ -122,9 +122,12 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.of(context).size.width;
+    final isMobile = width < 600;
+
     if (_showNewCustomerForm) {
       return Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(isMobile ? 0 : 20),
         child: NewCustomerScreen(
           onBack: () {
             setState(() {
@@ -145,7 +148,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
 
     if (_selectedCustomerIdForProfile != null) {
       return Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(isMobile ? 0 : 20),
         child: CustomerProfileScreen(
           customerId: _selectedCustomerIdForProfile!,
           autoOpenAddGold: _autoOpenAddGoldForProfile,
@@ -164,9 +167,6 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     final provider = context.watch<CustomerProvider>();
 
     final customers = provider.customers;
-
-    final width =
-        MediaQuery.of(context).size.width;
 
     final isDesktop =
         width >= AppConstants.tabletBreakpoint;
