@@ -13,6 +13,7 @@ import '../models/release.dart';
 import '../models/transaction.dart';
 import '../models/dashboard_summary.dart';
 import '../models/receipt_data.dart';
+import '../models/central_ledger_response.dart';
 import 'storage_service.dart';
 
 class AdminAlreadyLoggedInException implements Exception {
@@ -1261,7 +1262,7 @@ class ApiService {
         .toList();
   }
 
-  static Future<Map<String, dynamic>> getCentralLedger({
+  static Future<CentralLedgerResponse> getCentralLedger({
     String? search,
     String? staffId,
     String? moduleName,
@@ -1311,7 +1312,7 @@ class ApiService {
       params,
     );
 
-    return Map<String, dynamic>.from(res['data'] ?? res);
+    return CentralLedgerResponse.fromJson(res);
   }
 
   static Future<List<Map<String, String>>> getStaffList() async {

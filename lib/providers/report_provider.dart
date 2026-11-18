@@ -1,6 +1,7 @@
 // lib/providers/report_provider.dart
 
 import 'package:flutter/material.dart';
+import '../models/central_ledger_response.dart';
 import '../models/transaction.dart';
 import '../services/api_service.dart';
 
@@ -9,6 +10,7 @@ class ReportProvider extends ChangeNotifier {
   List<LoanTransaction> _ledgerTransactions = [];
   Map<String, dynamic> _ledgerSummary = {};
   Map<String, dynamic> _ledgerPagination = {};
+  CentralLedgerResponse? _centralLedgerResponse;
   List<Map<String, String>> _staffList = [];
   bool _isLoading = false;
   String? _errorMessage;
@@ -17,6 +19,7 @@ class ReportProvider extends ChangeNotifier {
   List<LoanTransaction> get ledgerTransactions => _ledgerTransactions;
   Map<String, dynamic> get ledgerSummary => _ledgerSummary;
   Map<String, dynamic> get ledgerPagination => _ledgerPagination;
+  CentralLedgerResponse? get centralLedgerResponse => _centralLedgerResponse;
   List<Map<String, String>> get staffList => _staffList;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
@@ -60,7 +63,7 @@ class ReportProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await ApiService.getCentralLedger(
+      final CentralLedgerResponse parsedRes = await ApiService.getCentralLedger(
         search: search,
         staffId: staffId,
         moduleName: moduleName,
@@ -72,16 +75,20 @@ class ReportProvider extends ChangeNotifier {
         limit: limit,
       );
 
-      final rawList = response['transactions'] as List? ?? [];
-      _ledgerTransactions = rawList.map((t) => LoanTransaction.fromJson(t)).toList();
-      _ledgerSummary = response['summary'] is Map ? Map<String, dynamic>.from(response['summary']) : {};
-      _ledgerPagination = response['pagination'] is Map ? Map<String, dynamic>.from(response['pagination']) : {};
+      final summaryData = parsedRes.summary;
+      final paginationData = parsedRes.pagination;
+
+      _centralLedgerResponse = parsedRes;
+      _ledgerTransactions = parsedRes.transactions;
+      _ledgerSummary = summaryData.toMap();
+      _ledgerPagination = paginationData.toMap();
 
       _isLoading = false;
       notifyListeners();
-    } catch (e) {
+    } catch (e, stackTrace) {
       _isLoading = false;
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      debugPrint('[LEDGER ERROR] $e\n$stackTrace');
       notifyListeners();
     }
   }

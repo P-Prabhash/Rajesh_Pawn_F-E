@@ -286,12 +286,28 @@ class _LedgerScreenState extends State<LedgerScreen> {
 
                       // 3. MAIN TRANSACTION TABLE / CARDS
                       if (provider.isLoading)
-                        const Padding(
-                          padding: EdgeInsets.all(60),
+                        Padding(
+                          padding: const EdgeInsets.all(60),
                           child: Center(
-                            child: CircularProgressIndicator(color: AppTheme.goldPrimary),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const CircularProgressIndicator(color: AppTheme.goldPrimary),
+                                const SizedBox(height: 14),
+                                Text(
+                                  'Loading ledger transactions...',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.darkNavy,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         )
+                      else if (provider.errorMessage != null && provider.errorMessage!.isNotEmpty)
+                        _buildErrorState(provider.errorMessage!)
                       else if (filteredTransactions.isEmpty)
                         _buildEmptyState()
                       else
@@ -1453,6 +1469,42 @@ class _LedgerScreenState extends State<LedgerScreen> {
             const Text(
               'Try adjusting the search query, staff filter, module filter, or date range.',
               style: TextStyle(fontSize: 12, color: AppTheme.silverDark),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorState(String errorMsg) {
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.all(40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.cloud_off_rounded, size: 52, color: Colors.redAccent),
+            const SizedBox(height: 12),
+            Text(
+              'Unable to load ledger records. Please check the server connection.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.darkNavy),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              errorMsg.isNotEmpty ? errorMsg : 'Check network connectivity or API server availability.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: AppTheme.silverDark),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: _fetchLedgerData,
+              icon: const Icon(Icons.refresh, size: 16, color: AppTheme.darkNavy),
+              label: const Text('Retry Connection', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.goldPrimary,
+                foregroundColor: AppTheme.darkNavy,
+              ),
             ),
           ],
         ),
