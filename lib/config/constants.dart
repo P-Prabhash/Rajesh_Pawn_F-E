@@ -28,6 +28,7 @@ class AppConstants {
   // RESPONSIVE BREAKPOINTS
   // ============================================================
 
+
   static const double mobileBreakpoint = 600;
 
   static const double tabletBreakpoint = 900;
