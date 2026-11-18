@@ -926,9 +926,8 @@ class _UserManagementScreenState
   Widget _roleDropdown(
     UserProvider provider,
   ) {
-    final roles = [
+    final roles = <String>{
       'ALL',
-
       ...provider.roles
           .map(
             (role) =>
@@ -942,7 +941,7 @@ class _UserManagementScreenState
             (role) =>
                 role.isNotEmpty,
           ),
-    ].toSet().toList();
+    }.toList();
 
     return DropdownButtonFormField<
         String>(
@@ -3130,7 +3129,9 @@ class _UserManagementScreenState
                               limit: 25,
                             );
 
-                            Navigator.pop(dialogContext);
+                            if (dialogContext.mounted) {
+                              Navigator.pop(dialogContext);
+                            }
 
                             if (!context.mounted) return;
                             _showMessage(

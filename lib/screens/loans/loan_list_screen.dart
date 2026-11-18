@@ -3216,7 +3216,7 @@ class _LoanListScreenState
           foregroundColor:
               color ??
                   AppTheme.darkNavy,
-          side: BorderSide(
+          side: const BorderSide(
             color:
                 AppTheme.silverBorder,
           ),

@@ -579,11 +579,12 @@ class _SettingsScreenState
                     : 16,
           ),
           child: Center(
-            child: ConstrainedBox(
-              constraints:
-                  const BoxConstraints(
-                maxWidth: 1100,
-              ),
+            child: SizedBox(
+              width: double.infinity,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: 1400,
+                ),
               child: Column(
                 crossAxisAlignment:
                     CrossAxisAlignment.start,
@@ -615,6 +616,7 @@ class _SettingsScreenState
               ),
             ),
           ),
+        ),
         ),
       ),
     );

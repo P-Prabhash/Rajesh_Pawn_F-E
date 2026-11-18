@@ -23,7 +23,7 @@ class LoanTransaction {
   final String? loanType;
   final String? loanStatus;
 
-  // Integrated Staff Details
+  final String moduleName;
   final String staffName;
   final String staffId;
   final String staffRole;
@@ -50,6 +50,7 @@ class LoanTransaction {
     this.loanNo,
     this.loanType,
     this.loanStatus,
+    this.moduleName = 'Loans',
     required this.staffName,
     required this.staffId,
     required this.staffRole,
@@ -67,7 +68,7 @@ class LoanTransaction {
   ];
 
   factory LoanTransaction.fromJson(Map<String, dynamic> json) {
-    final int idVal = int.tryParse(json['id']?.toString() ?? '0') ?? 0;
+    final int idVal = int.tryParse(json['id']?.toString() ?? json['original_record_id']?.toString() ?? '0') ?? 0;
     final String rawCreatedBy = (json['created_by'] ?? json['createdBy'] ?? json['staff_name'] ?? json['staffName'] ?? '').toString().trim();
     final String rawStaffId = (json['staff_id'] ?? json['staffId'] ?? json['employee_id'] ?? json['employeeId'] ?? '').toString().trim();
     final String rawStaffRole = (json['staff_role'] ?? json['staffRole'] ?? json['user_role'] ?? json['role'] ?? '').toString().trim();
@@ -140,12 +141,43 @@ class LoanTransaction {
       loanNo: json['loan_no'] ?? json['loanNo'],
       loanType: json['loan_type'] ?? json['loanType'],
       loanStatus: json['loan_status'] ?? json['loanStatus'],
+      moduleName: (json['module_name'] ?? json['moduleName'] ?? json['module'] ?? 'Loans').toString(),
       staffName: parsedStaffName,
       staffId: parsedStaffId,
       staffRole: parsedStaffRole,
       paymentMode: rawPaymentMode,
       updatedBy: rawUpdatedBy,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'transaction_code': transactionCode,
+      'customer_id': customerId,
+      'loan_id': loanId,
+      'transaction_type': transactionType,
+      'amount': amount,
+      'weight': weight,
+      'reference_id': referenceId,
+      'date': date,
+      'time': time,
+      'created_by': createdBy,
+      'remarks': remarks,
+      'created_at': createdAt,
+      'customer_name': customerName,
+      'customer_code': customerCode,
+      'customer_mobile': customerMobile,
+      'loan_no': loanNo,
+      'loan_type': loanType,
+      'loan_status': loanStatus,
+      'module_name': moduleName,
+      'staff_name': staffName,
+      'staff_id': staffId,
+      'staff_role': staffRole,
+      'payment_mode': paymentMode,
+      'updated_by': updatedBy,
+    };
   }
 
   String get humanReadableType {

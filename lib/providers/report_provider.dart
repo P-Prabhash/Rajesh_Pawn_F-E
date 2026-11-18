@@ -1,17 +1,26 @@
 // lib/providers/report_provider.dart
 
 import 'package:flutter/material.dart';
+import '../models/central_ledger_response.dart';
 import '../models/transaction.dart';
 import '../services/api_service.dart';
 
 class ReportProvider extends ChangeNotifier {
   Map<String, dynamic> _reportsData = {};
   List<LoanTransaction> _ledgerTransactions = [];
+  Map<String, dynamic> _ledgerSummary = {};
+  Map<String, dynamic> _ledgerPagination = {};
+  CentralLedgerResponse? _centralLedgerResponse;
+  List<Map<String, String>> _staffList = [];
   bool _isLoading = false;
   String? _errorMessage;
 
   Map<String, dynamic> get reportsData => _reportsData;
   List<LoanTransaction> get ledgerTransactions => _ledgerTransactions;
+  Map<String, dynamic> get ledgerSummary => _ledgerSummary;
+  Map<String, dynamic> get ledgerPagination => _ledgerPagination;
+  CentralLedgerResponse? get centralLedgerResponse => _centralLedgerResponse;
+  List<Map<String, String>> get staffList => _staffList;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
@@ -31,6 +40,59 @@ class ReportProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> fetchStaffList() async {
+    try {
+      _staffList = await ApiService.getStaffList();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void> fetchCentralLedger({
+    String? search,
+    String? staffId,
+    String? moduleName,
+    String? eventType,
+    String? startDate,
+    String? endDate,
+    String? sort,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final CentralLedgerResponse parsedRes = await ApiService.getCentralLedger(
+        search: search,
+        staffId: staffId,
+        moduleName: moduleName,
+        eventType: eventType,
+        startDate: startDate,
+        endDate: endDate,
+        sort: sort,
+        page: page,
+        limit: limit,
+      );
+
+      final summaryData = parsedRes.summary;
+      final paginationData = parsedRes.pagination;
+
+      _centralLedgerResponse = parsedRes;
+      _ledgerTransactions = parsedRes.transactions;
+      _ledgerSummary = summaryData.toMap();
+      _ledgerPagination = paginationData.toMap();
+
+      _isLoading = false;
+      notifyListeners();
+    } catch (e, stackTrace) {
+      _isLoading = false;
+      _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      debugPrint('[LEDGER ERROR] $e\n$stackTrace');
+      notifyListeners();
+    }
+  }
+
   Future<void> fetchLedger({
     int? customerId,
     int? loanId,
@@ -39,25 +101,11 @@ class ReportProvider extends ChangeNotifier {
     String? endDate,
     String? search,
   }) async {
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
-
-    try {
-      _ledgerTransactions = await ApiService.getTransactions(
-        customerId: customerId,
-        loanId: loanId,
-        type: type,
-        startDate: startDate,
-        endDate: endDate,
-        search: search,
-      );
-      _isLoading = false;
-      notifyListeners();
-    } catch (e) {
-      _isLoading = false;
-      _errorMessage = e.toString().replaceFirst('Exception: ', '');
-      notifyListeners();
-    }
+    await fetchCentralLedger(
+      search: search,
+      eventType: type,
+      startDate: startDate,
+      endDate: endDate,
+    );
   }
 }
