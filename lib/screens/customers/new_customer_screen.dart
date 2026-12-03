@@ -314,7 +314,10 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
       child: Scaffold(
         backgroundColor: AppTheme.backgroundLight,
         body: SingleChildScrollView(
-          padding: EdgeInsets.all(isMobile ? 10 : 20),
+          padding: EdgeInsets.symmetric(
+            horizontal: isMobile ? 8 : 16,
+            vertical: isMobile ? 8 : 10,
+          ),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1400),
@@ -324,12 +327,12 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
                   // 1. BANNER HEADER
                   _buildHeaderBanner(isMobile),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 8),
 
                   // 2. 4-STEP WIZARD STEPPER BAR
                   _buildStepperBar(isMobile: isMobile, isTablet: isTablet),
 
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 10),
 
                   // 3. STEP CONTENT
                   if (_currentStep == 1)
@@ -355,51 +358,52 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
 
   Widget _buildHeaderBanner(bool isMobile) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 14 : 20),
+      padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 14, vertical: isMobile ? 8 : 10),
       decoration: BoxDecoration(
         color: AppTheme.darkNavy,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppTheme.goldPrimary, width: 1.2),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x20000000),
-            blurRadius: 16,
-            offset: Offset(0, 4),
+            color: Color(0x15000000),
+            blurRadius: 10,
+            offset: Offset(0, 3),
           ),
         ],
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
               color: AppTheme.goldPrimary.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(color: AppTheme.goldPrimary.withValues(alpha: 0.4)),
             ),
-            child: const Icon(Icons.person_add_alt_1_rounded, size: 24, color: AppTheme.goldPrimary),
+            child: const Icon(Icons.person_add_alt_1_rounded, size: 20, color: AppTheme.goldPrimary),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   'Register New Customer & Pawn Loan',
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: isMobile ? 15 : 18,
+                    fontSize: isMobile ? 14 : 15.5,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
                   ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Text(
                   'Create customer profile, attach gold collateral, grant loan & generate A4 receipt in 4 structured steps',
                   style: TextStyle(
-                    fontSize: isMobile ? 11 : 12.5,
+                    fontSize: isMobile ? 10.5 : 11.5,
                     color: Colors.white70,
                   ),
-                  maxLines: 2,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
@@ -407,15 +411,15 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
           ),
           if (!isMobile)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: AppTheme.goldPrimary,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Text(
                 'STEP $_currentStep OF 4',
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
+                  fontSize: 11,
                   fontWeight: FontWeight.w900,
                   color: AppTheme.darkNavy,
                 ),
@@ -433,8 +437,8 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
   Widget _buildStepperBar({required bool isMobile, required bool isTablet}) {
     if (isMobile) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: AppTheme.cardDecoration(hasShadow: true),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: AppTheme.cardDecoration(hasShadow: false),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -442,19 +446,19 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
               'Step $_currentStep of 4: ${_getStepTitle(_currentStep)}',
               style: GoogleFonts.plusJakartaSans(
                 fontWeight: FontWeight.bold,
-                fontSize: 13,
+                fontSize: 12.5,
                 color: AppTheme.darkNavy,
               ),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
                 color: AppTheme.goldLight,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
                 '$_currentStep/4',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.goldDark),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: AppTheme.goldDark),
               ),
             ),
           ],
@@ -465,11 +469,11 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
     return Row(
       children: [
         Expanded(child: _buildStepCard(1, '1', 'Personal', 'Contact & Basic Details', Icons.person_rounded)),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         Expanded(child: _buildStepCard(2, '2', 'Gold Collateral', 'Purity & Weight', Icons.diamond_rounded)),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         Expanded(child: _buildStepCard(3, '3', 'Pawn Loan', 'Principal & Rate', Icons.monetization_on_rounded)),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         Expanded(child: _buildStepCard(4, '4', 'Print Receipt', 'A4 Official Receipt', Icons.receipt_long_rounded)),
       ],
     );
@@ -495,59 +499,57 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
     final bool isDone = _currentStep > stepNum;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
         color: isCurrent ? AppTheme.darkNavy : Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: isCurrent
               ? AppTheme.goldPrimary
               : isDone
                   ? const Color(0xFF10B981)
                   : AppTheme.silverBorder,
-          width: isCurrent ? 1.8 : 1.0,
+          width: isCurrent ? 1.5 : 1.0,
         ),
-        boxShadow: const [
-          BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 3)),
-        ],
       ),
       child: Row(
         children: [
           CircleAvatar(
-            radius: 14,
+            radius: 11,
             backgroundColor: isCurrent
                 ? AppTheme.goldPrimary
                 : isDone
                     ? const Color(0xFF10B981)
                     : AppTheme.silverLight,
             child: isDone
-                ? const Icon(Icons.check, size: 14, color: Colors.white)
+                ? const Icon(Icons.check, size: 12, color: Colors.white)
                 : Text(
                     badge,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 12,
+                      fontSize: 11,
                       color: isCurrent ? AppTheme.darkNavy : AppTheme.silverDark,
                     ),
                   ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   title,
                   style: GoogleFonts.plusJakartaSans(
                     fontWeight: FontWeight.bold,
-                    fontSize: 12.5,
+                    fontSize: 12,
                     color: isCurrent ? Colors.white : AppTheme.darkNavy,
                   ),
                 ),
                 Text(
                   subtitle,
                   style: TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 10,
                     color: isCurrent ? Colors.white70 : AppTheme.silverDark,
                   ),
                   maxLines: 1,
@@ -569,38 +571,39 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
     return Form(
       key: _step1FormKey,
       child: Container(
-        padding: EdgeInsets.all(isMobile ? 14 : 20),
-        decoration: AppTheme.cardDecoration(hasShadow: true),
+        padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 16, vertical: isMobile ? 10 : 12),
+        decoration: AppTheme.cardDecoration(hasShadow: false),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Row(
               children: [
-                const Icon(Icons.person_outline_rounded, color: AppTheme.goldDark, size: 20),
-                const SizedBox(width: 8),
+                const Icon(Icons.person_outline_rounded, color: AppTheme.goldDark, size: 18),
+                const SizedBox(width: 6),
                 Text(
                   'Step 1: Personal Information',
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 15,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.bold,
                     color: AppTheme.darkNavy,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
             const Text(
               'Enter core customer contact, identity details, and profile photo.',
-              style: TextStyle(color: AppTheme.silverDark, fontSize: 12),
+              style: TextStyle(color: AppTheme.silverDark, fontSize: 11.5),
             ),
 
-            const SizedBox(height: 18),
+            const SizedBox(height: 10),
 
             if (isMobile)
               Column(
                 children: [
                   _buildPhotoUploadSection(),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 10),
                   _buildCustomerFormFields(),
                 ],
               )
@@ -608,13 +611,13 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(width: 260, child: _buildPhotoUploadSection()),
-                  const SizedBox(width: 24),
+                  SizedBox(width: 190, child: _buildPhotoUploadSection()),
+                  const SizedBox(width: 16),
                   Expanded(child: _buildCustomerFormFields()),
                 ],
               ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
 
             // NAVIGATION BUTTONS
             Row(
@@ -623,16 +626,17 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
                 OutlinedButton(
                   onPressed: _handleCancel,
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                    minimumSize: const Size(0, 38),
                   ),
                   child: const Text('Cancel'),
                 ),
                 Container(
                   decoration: BoxDecoration(
                     gradient: AppTheme.goldGradient,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                     boxShadow: const [
-                      BoxShadow(color: Color(0x33D4AF37), blurRadius: 10, offset: Offset(0, 4)),
+                      BoxShadow(color: Color(0x22D4AF37), blurRadius: 6, offset: Offset(0, 2)),
                     ],
                   ),
                   child: ElevatedButton(
@@ -640,7 +644,8 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.transparent,
                       shadowColor: Colors.transparent,
-                      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
+                      minimumSize: const Size(0, 38),
+                      padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 10),
                     ),
                     child: Text(
                       _isSubmitting ? 'Saving...' : 'Next',
@@ -658,13 +663,14 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
 
   Widget _buildPhotoUploadSection() {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: AppTheme.silverLight,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppTheme.silverBorder),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           ImagePickerWidget(
             initialImageUrl: _uploadedPhotoUrl,
@@ -675,15 +681,15 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
               });
             },
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           Text(
             'Customer Profile Photo',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.darkNavy),
+            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.darkNavy),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 1),
           const Text(
             'JPG or PNG, Max 5MB',
-            style: TextStyle(fontSize: 11, color: AppTheme.silverDark),
+            style: TextStyle(fontSize: 10.5, color: AppTheme.silverDark),
           ),
         ],
       ),
@@ -692,19 +698,23 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
 
   Widget _buildCustomerFormFields() {
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        TextFormField(
-          controller: _nameCtrl,
-          decoration: const InputDecoration(
-            labelText: 'Customer Full Name *',
-            hintText: 'Enter customer full name',
-            prefixIcon: Icon(Icons.person_outlined, color: AppTheme.goldDark),
-          ),
-          validator: (val) => (val == null || val.trim().isEmpty) ? 'Customer name is required' : null,
-        ),
-        const SizedBox(height: 14),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Expanded(
+              child: TextFormField(
+                controller: _nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Customer Full Name *',
+                  hintText: 'Enter customer full name',
+                  prefixIcon: Icon(Icons.person_outlined, color: AppTheme.goldDark),
+                ),
+                validator: (val) => (val == null || val.trim().isEmpty) ? 'Customer name is required' : null,
+              ),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: TextFormField(
                 controller: _mobileCtrl,
@@ -722,7 +732,11 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
                 },
               ),
             ),
-            const SizedBox(width: 14),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
             Expanded(
               child: TextFormField(
                 controller: _aadhaarCtrl,
@@ -734,19 +748,21 @@ class _NewCustomerScreenState extends State<NewCustomerScreen> {
                 ),
               ),
             ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextFormField(
+                controller: _panCtrl,
+                textCapitalization: TextCapitalization.characters,
+                decoration: const InputDecoration(
+                  labelText: 'PAN Card Number',
+                  hintText: 'ABCDE1234F',
+                  prefixIcon: Icon(Icons.badge_outlined, color: AppTheme.silverDark),
+                ),
+              ),
+            ),
           ],
         ),
-        const SizedBox(height: 14),
-        TextFormField(
-          controller: _panCtrl,
-          textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(
-            labelText: 'PAN Card Number',
-            hintText: 'ABCDE1234F',
-            prefixIcon: Icon(Icons.badge_outlined, color: AppTheme.silverDark),
-          ),
-        ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         TextFormField(
           controller: _addressCtrl,
           maxLines: 2,
