@@ -975,12 +975,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 width: tableWidth,
                 child: Column(
                   children: [
-                    // TABLE HEADER ROW (DARK NAVY #10192D)
+                    // TABLE HEADER ROW (#57707A Teal)
                     Container(
                       height: 48,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       decoration: const BoxDecoration(
-                        color: AppTheme.darkNavy,
+                        color: AppTheme.sidebarBackground,
                       ),
                       child: Row(
                         children: const [

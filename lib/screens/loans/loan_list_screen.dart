@@ -840,7 +840,7 @@ class _LoanListScreenState extends State<LoanListScreen> {
                   child: ConstrainedBox(
                     constraints: BoxConstraints(minWidth: constraints.maxWidth),
                     child: DataTable(
-                      headingRowColor: WidgetStateProperty.all(const Color(0xFF0F172A)),
+                      headingRowColor: WidgetStateProperty.all(AppTheme.sidebarBackground), // #57707A Teal
                       dataRowMinHeight: 64,
                       dataRowMaxHeight: 72,
                       columnSpacing: 22,

@@ -589,7 +589,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                   child: ConstrainedBox(
                     constraints: BoxConstraints(minWidth: constraints.maxWidth),
                     child: DataTable(
-                      headingRowColor: WidgetStateProperty.all(const Color(0xFF0F172A)),
+                      headingRowColor: WidgetStateProperty.all(AppTheme.sidebarBackground), // #57707A Teal
                       dataRowMinHeight: 62,
                       dataRowMaxHeight: 68,
                       columnSpacing: 24,
@@ -750,7 +750,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                                 icon: const Icon(Icons.arrow_forward_rounded, size: 14),
                                 label: const Text('View Profile'),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppTheme.darkNavy,
+                                  backgroundColor: AppTheme.accentDarkTeal, // #245B64 Dark Teal
                                   foregroundColor: Colors.white,
                                   elevation: 0,
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

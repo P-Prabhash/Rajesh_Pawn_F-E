@@ -8,31 +8,49 @@ class AppTheme {
   // EXACT PALETTE SPECIFICATION
   // ============================================================
 
-  static const Color sidebarBackground = Color(0xFF57707A); // #57707A Teal
-  static const Color topbarBackground = Color(0xFF57707A); // #57707A Teal
-  static const Color dashboardBg = Color(0xFFFFFFFF); // #FFFFFF Pure White
-  static const Color cardBg = Color(0xFFFFFFFF); // #FFFFFF White Card
-  static const Color primaryText = Color(0xFF191D23); // #191D23 Dark Charcoal
-  static const Color accentDarkTeal = Color(0xFF245B64); // #245B64 Dark Teal
-  static const Color secondaryText = Color(0xFF7B919C); // #7B919C Blue Grey
-  static const Color lightGreyBorder = Color(0xFFE2E8EB); // #E2E8EB Light Grey
-  static const Color mutedBg = Color(0xFFF4F6F7); // #F4F6F7 Light Grey
+  static const Color primaryDarkTeal = Color(0xFF005B55); // #005B55 Primary Dark Teal
+  static const Color secondaryTeal = Color(0xFF087F75);   // #087F75 Secondary Teal
+  static const Color accentGold = Color(0xFFF4C542);      // #F4C542 Gold
 
-  // Gold & Highlights
-  static const Color goldPrimary = Color(0xFFD4AF37); // Imperial Gold
-  static const Color goldDark = Color(0xFFB8860B);
-  static const Color goldLight = Color(0xFFFEF3C7);
-  static const Color goldAccent = Color(0xFFF59E0B);
+  // Soft Pastel Card Backgrounds
+  static const Color kpiCustomerBlue = Color(0xFFEAF2FF);       // #EAF2FF
+  static const Color kpiGoldCream = Color(0xFFFFF6DA);          // #FFF6DA
+  static const Color kpiLoanMint = Color(0xFFE4FAEF);           // #E4FAEF
+  static const Color kpiOutstandingPink = Color(0xFFFCE9EF);    // #FCE9EF
+  static const Color kpiCollectionLavender = Color(0xFFF3ECFF); // #F3ECFF
+  static const Color kpiPartialCyan = Color(0xFFE5F8FC);        // #E5F8FC
+  static const Color kpiTodayGreen = Color(0xFFEDFAE8);         // #EDFAE8
+  static const Color kpiClosedRose = Color(0xFFFCEAEA);         // #FCEAEA
+  static const Color kpiReleasePurple = Color(0xFFF1EBFF);       // #F1EBFF
+
+  static const Color sidebarBackground = Color(0xFF005B55); // #005B55 Dark Teal
+  static const Color topbarBackground = Color(0xFF005B55);  // #005B55 Dark Teal
+  static const Color sidebarActiveMint = Color(0xFFBCEAD5); // #BCEAD5 Soft Mint Teal Active Button
+  static const Color sidebarActiveGold = Color(0xFFBCEAD5); // #BCEAD5 Active Button Color
+  static const Color mainText = Color(0xFF151B23);          // #151B23
+  static const Color secondaryText = Color(0xFF64748B);     // #64748B
+  static const Color borderLight = Color(0xFFE3E8EC);        // #E3E8EC
+  static const Color mainBackground = Color(0xFFFFFFFF);    // #FFFFFF
 
   // Backward Compatibility Aliases
-  static const Color silverPrimary = Color(0xFF7B919C);
-  static const Color silverLight = Color(0xFFF4F6F7);
-  static const Color silverDark = Color(0xFF7B919C);
-  static const Color silverBorder = Color(0xFFE2E8EB);
+  static const Color goldPrimary = Color(0xFFF4C542);
+  static const Color goldDark = Color(0xFFB8860B);
+  static const Color goldLight = Color(0xFFFFF6DA);
+  static const Color goldAccent = Color(0xFFF4C542);
 
-  static const Color darkNavy = Color(0xFF191D23);
-  static const Color darkNavyLight = Color(0xFF245B64);
-  static const Color darkCharcoal = Color(0xFF191D23);
+  static const Color primaryText = Color(0xFF151B23);
+  static const Color accentDarkTeal = Color(0xFF005B55);
+  static const Color lightGreyBorder = Color(0xFFE3E8EC);
+  static const Color mutedBg = Color(0xFFF8FAFC);
+
+  static const Color silverPrimary = Color(0xFF64748B);
+  static const Color silverLight = Color(0xFFF1F5F9);
+  static const Color silverDark = Color(0xFF64748B);
+  static const Color silverBorder = Color(0xFFE3E8EC);
+
+  static const Color darkNavy = Color(0xFF005B55);
+  static const Color darkNavyLight = Color(0xFF087F75);
+  static const Color darkCharcoal = Color(0xFF151B23);
 
   static const Color backgroundLight = Color(0xFFFFFFFF);
   static const Color surfaceWhite = Color(0xFFFFFFFF);

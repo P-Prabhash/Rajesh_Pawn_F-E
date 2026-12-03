@@ -1,5 +1,6 @@
 // lib/config/constants.dart
 
+import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 
 class AppConstants {
@@ -7,8 +8,7 @@ class AppConstants {
   // APP
   // ============================================================
 
-  static const String appName =
-      'Rajesh Gold & Pawn';
+  static const String appName = 'Rajesh Gold & Pawn';
 
   static const String appVersion = '1.0.0';
 
@@ -16,13 +16,17 @@ class AppConstants {
   // API
   // ============================================================
 
-  // static const String defaultApiBaseUrl =
-  //   'https://api.jainjawellery.com';
-  static const String defaultApiBaseUrl =
-    'http://127.0.0.1:5000';
+  static String get defaultApiBaseUrl {
+    if (kIsWeb) {
+      final host = Uri.base.host;
+      if (host.isNotEmpty && (host == 'localhost' || host == '127.0.0.1')) {
+        return 'http://$host:5000';
+      }
+    }
+    return 'http://127.0.0.1:5000';
+  }
 
-  static const String baseUrl =
-      defaultApiBaseUrl;
+  static String get baseUrl => defaultApiBaseUrl;
 
   // ============================================================
   // RESPONSIVE BREAKPOINTS

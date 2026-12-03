@@ -31,7 +31,10 @@ class AdminAlreadyLoggedInException implements Exception {
 }
 
 class ApiService {
-  static String baseUrl = AppConstants.defaultApiBaseUrl;
+  static String get baseUrl => _customBaseUrl ?? AppConstants.defaultApiBaseUrl;
+  static String? _customBaseUrl;
+  static set baseUrl(String value) => _customBaseUrl = value;
+
   static String? authToken;
 
   // Current authenticated user for role checks outside AuthProvider.
