@@ -224,7 +224,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 8),
 
           Text(
-            'JAIN GOLD & PAWN SHOP',
+            'RAJESH GOLD & PAWN SHOP',
             textAlign: TextAlign.center,
             style: GoogleFonts.cinzel(
               fontSize: 22,

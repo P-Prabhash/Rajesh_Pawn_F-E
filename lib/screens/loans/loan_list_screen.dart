@@ -1,6 +1,7 @@
 // lib/screens/loans/loan_list_screen.dart
 
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/constants.dart';
@@ -9,13 +10,14 @@ import '../../models/loan.dart';
 import '../../providers/loan_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/a4_receipt_viewer.dart';
+import '../../widgets/app_notification.dart';
 import '../../widgets/gold_badge.dart';
 
-import 'create_new_loan_screen.dart';
-import 'create_existing_loan_screen.dart';
-import 'create_additional_loan_screen.dart';
-import 'loan_details_screen.dart';
 import 'close_loan_screen.dart';
+import 'create_additional_loan_screen.dart';
+import 'create_existing_loan_screen.dart';
+import 'create_new_loan_screen.dart';
+import 'loan_details_screen.dart';
 
 import '../payments/payment_screen.dart';
 import '../releases/partial_release_screen.dart';
@@ -34,20 +36,18 @@ class LoanListScreen extends StatefulWidget {
   });
 
   @override
-  State<LoanListScreen> createState() =>
-      _LoanListScreenState();
+  State<LoanListScreen> createState() => _LoanListScreenState();
 }
 
-class _LoanListScreenState
-    extends State<LoanListScreen> {
-  final TextEditingController _searchCtrl =
-      TextEditingController();
+class _LoanListScreenState extends State<LoanListScreen> {
+  final TextEditingController _searchCtrl = TextEditingController();
 
   String _selectedStatusFilter = 'ALL';
   String _selectedTypeFilter = 'ALL';
   String? _activeSubView;
   int? _activeCloseLoanId;
   int? _viewingLoanId;
+  Map<String, dynamic>? _viewingReceiptData;
 
   // ============================================================
   // INIT
@@ -61,19 +61,63 @@ class _LoanListScreenState
       final action = widget.initialParams!['action'];
       if (action == 'new_loan' || action == 'existing_loan' || action == 'additional_loan') {
         _activeSubView = action;
+        _viewingLoanId = null;
       } else if (action == 'close_loan' && widget.initialParams!.containsKey('loan_id')) {
         _activeSubView = 'close_loan';
         _activeCloseLoanId = widget.initialParams!['loan_id'];
+        _viewingLoanId = null;
       } else if (action == 'view_loan' && widget.initialParams!.containsKey('loan_id')) {
         _viewingLoanId = widget.initialParams!['loan_id'];
+        _activeSubView = null;
+      } else if (widget.initialParams!.containsKey('viewingLoanId')) {
+        _viewingLoanId = widget.initialParams!['viewingLoanId'];
+        _activeSubView = null;
+      } else if (widget.initialParams!.containsKey('loanId')) {
+        _viewingLoanId = widget.initialParams!['loanId'];
+        _activeSubView = null;
       }
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-
-      context.read<LoanProvider>().fetchLoans();
+      if (mounted) {
+        context.read<LoanProvider>().fetchLoans();
+      }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant LoanListScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialParams != oldWidget.initialParams && widget.initialParams != null) {
+      final action = widget.initialParams!['action'];
+      if (action == 'new_loan' || action == 'existing_loan' || action == 'additional_loan') {
+        setState(() {
+          _activeSubView = action;
+          _viewingLoanId = null;
+        });
+      } else if (action == 'close_loan' && widget.initialParams!.containsKey('loan_id')) {
+        setState(() {
+          _activeSubView = 'close_loan';
+          _activeCloseLoanId = widget.initialParams!['loan_id'];
+          _viewingLoanId = null;
+        });
+      } else if (action == 'view_loan' && widget.initialParams!.containsKey('loan_id')) {
+        setState(() {
+          _viewingLoanId = widget.initialParams!['loan_id'];
+          _activeSubView = null;
+        });
+      } else if (widget.initialParams!.containsKey('viewingLoanId')) {
+        setState(() {
+          _viewingLoanId = widget.initialParams!['viewingLoanId'];
+          _activeSubView = null;
+        });
+      } else if (widget.initialParams!.containsKey('loanId')) {
+        setState(() {
+          _viewingLoanId = widget.initialParams!['loanId'];
+          _activeSubView = null;
+        });
+      }
+    }
   }
 
   @override
@@ -83,113 +127,50 @@ class _LoanListScreenState
   }
 
   // ============================================================
-  // LOAN TYPE
+  // LOAN TYPE HELPER
   // ============================================================
 
-  String _getLoanTypeSymbol(String loanType) {
+  Widget _buildLoanTypeSymbol(String loanType, {double size = 28}) {
     final type = loanType.toUpperCase().trim();
+    final bool isNewLoan = type == 'NEW_LOAN' || type == 'NEW' || type == '*';
+    final bool isExistingLoan = type == 'EXISTING_LOAN' || type == 'EXISTING' || type == '#';
 
-    if (type == 'NEW_LOAN' ||
-        type == 'NEW' ||
-        type == '*') {
-      return '*';
-    }
-
-    if (type == 'EXISTING_LOAN' ||
-        type == 'EXISTING' ||
-        type == '#') {
-      return '#';
-    }
-
-    if (type == 'ADDITIONAL_LOAN' ||
-        type == 'ADDITIONAL') {
-      return 'ADDITIONAL';
-    }
-
-    return type.replaceAll('_', ' ');
-  }
-
-  String _getLoanTypeName(String loanType) {
-    final type = loanType.toUpperCase().trim();
-
-    if (type == 'NEW_LOAN' ||
-        type == 'NEW' ||
-        type == '*') {
-      return 'NEW LOAN';
-    }
-
-    if (type == 'EXISTING_LOAN' ||
-        type == 'EXISTING' ||
-        type == '#') {
-      return 'EXISTING LOAN';
-    }
-
-    if (type == 'ADDITIONAL_LOAN' ||
-        type == 'ADDITIONAL') {
-      return 'ADDITIONAL LOAN';
-    }
-
-    return type.replaceAll('_', ' ');
-  }
-
-  Widget _buildLoanTypeSymbol(
-    String loanType, {
-    double size = 30,
-  }) {
-    final type = loanType.toUpperCase().trim();
-
-    final isNewLoan =
-        type == 'NEW_LOAN' ||
-        type == 'NEW' ||
-        type == '*';
-
-    final isExistingLoan =
-        type == 'EXISTING_LOAN' ||
-        type == 'EXISTING' ||
-        type == '#';
-
-    final symbol = _getLoanTypeSymbol(loanType);
+    final String symbol = isNewLoan
+        ? '*'
+        : isExistingLoan
+            ? '#'
+            : '+';
 
     return Container(
       width: size,
       height: size,
-      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: isNewLoan
-            ? Colors.blue.withValues(alpha: 0.08)
+            ? const Color(0xFFEFF6FF)
             : isExistingLoan
-                ? Colors.deepPurple.withValues(
-                    alpha: 0.08,
-                  )
+                ? const Color(0xFFF3E8FF)
                 : AppTheme.silverLight,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(
           color: isNewLoan
-              ? Colors.blue.withValues(alpha: 0.35)
+              ? const Color(0xFF93C5FD)
               : isExistingLoan
-                  ? Colors.deepPurple.withValues(
-                      alpha: 0.35,
-                    )
+                  ? const Color(0xFFC084FC)
                   : AppTheme.silverBorder,
-          width: 0.8,
         ),
       ),
-      child: Text(
-        symbol,
-        maxLines: 1,
-        overflow: TextOverflow.clip,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontSize:
-              isNewLoan || isExistingLoan
-                  ? 18
-                  : 7,
-          fontWeight: FontWeight.w900,
-          color: isNewLoan
-              ? Colors.blue.shade800
-              : isExistingLoan
-                  ? Colors.deepPurple.shade800
-                  : AppTheme.darkNavy,
+      child: Center(
+        child: Text(
+          symbol,
+          style: TextStyle(
+            fontSize: isNewLoan || isExistingLoan ? 16 : 12,
+            fontWeight: FontWeight.w900,
+            color: isNewLoan
+                ? const Color(0xFF1D4ED8)
+                : isExistingLoan
+                    ? const Color(0xFF7E22CE)
+                    : AppTheme.darkNavy,
+          ),
         ),
       ),
     );
@@ -204,25 +185,17 @@ class _LoanListScreenState
     String? status,
     String? loanType,
   }) {
-    final provider =
-        context.read<LoanProvider>();
+    final provider = context.read<LoanProvider>();
 
     provider.fetchLoans(
-      status: status ??
-          (_selectedStatusFilter == 'ALL'
-              ? null
-              : _selectedStatusFilter),
-      loanType: loanType ??
-          (_selectedTypeFilter == 'ALL'
-              ? null
-              : _selectedTypeFilter),
-      search: search ??
-          _searchCtrl.text.trim(),
+      status: status ?? (_selectedStatusFilter == 'ALL' ? null : _selectedStatusFilter),
+      loanType: loanType ?? (_selectedTypeFilter == 'ALL' ? null : _selectedTypeFilter),
+      search: search ?? _searchCtrl.text.trim(),
     );
   }
 
   // ============================================================
-  // NEW LOAN
+  // ACTIONS
   // ============================================================
 
   void _openNewLoanModal() {
@@ -231,19 +204,11 @@ class _LoanListScreenState
     });
   }
 
-  // ============================================================
-  // EXISTING LOAN
-  // ============================================================
-
   void _openExistingLoanModal() {
     setState(() {
       _activeSubView = 'existing_loan';
     });
   }
-
-  // ============================================================
-  // ADDITIONAL LOAN
-  // ============================================================
 
   void _openAdditionalLoanModal() {
     setState(() {
@@ -251,125 +216,64 @@ class _LoanListScreenState
     });
   }
 
-  // ============================================================
-  // PRINT RECEIPT
-  // ============================================================
-
-  Future<void> _printReceipt(
-    Loan loan,
-  ) async {
+  Future<void> _printReceipt(Loan loan) async {
     try {
-      final receipt =
-          await ApiService.getReceipt(
+      final receipt = await ApiService.getReceipt(
         loanId: loan.id,
-        type: loan.status == 'CLOSED'
-            ? 'CLOSURE'
-            : 'LOAN',
+        type: loan.status == 'CLOSED' ? 'CLOSURE' : 'LOAN',
       );
 
       if (!mounted) return;
 
-      showDialog(
-        context: context,
-        builder: (_) {
-          return Dialog(
-            insetPadding:
-                const EdgeInsets.all(10),
-            child: A4ReceiptViewer(
-              receiptData: receipt.rawData,
-            ),
-          );
-        },
-      );
+      setState(() {
+        _viewingReceiptData = receipt.rawData;
+      });
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
-        SnackBar(
-          content:
-              Text('Receipt not found: $e'),
-        ),
-      );
+      AppNotification.error(context, 'Receipt not found: $e');
     }
   }
 
-  // ============================================================
-  // VIEW DETAILS
-  // ============================================================
-
-  void _viewDetails(
-    Loan loan,
-  ) {
+  void _viewDetails(Loan loan) {
     setState(() {
       _viewingLoanId = loan.id;
     });
   }
 
-  // ============================================================
-  // PAYMENT
-  // ============================================================
-
-  Future<void> _openPayment(
-    Loan loan,
-  ) async {
-    final result =
-        await showDialog<bool>(
+  Future<void> _openPayment(Loan loan) async {
+    final result = await showDialog<bool>(
       context: context,
       builder: (_) {
         return Dialog(
-          insetPadding:
-              const EdgeInsets.all(12),
-          child: PaymentScreen(
-            preselectedLoanId: loan.id,
-          ),
+          insetPadding: const EdgeInsets.all(12),
+          child: PaymentScreen(preselectedLoanId: loan.id),
         );
       },
     );
 
     if (result == true && mounted) {
-      context
-          .read<LoanProvider>()
-          .fetchLoans();
+      context.read<LoanProvider>().fetchLoans();
     }
   }
 
-  // ============================================================
-  // PARTIAL RELEASE
-  // ============================================================
-
-  Future<void> _openPartialRelease(
-    Loan loan,
-  ) async {
-    final result =
-        await showDialog<bool>(
+  Future<void> _openPartialRelease(Loan loan) async {
+    final result = await showDialog<bool>(
       context: context,
       builder: (_) {
         return Dialog(
-          insetPadding:
-              const EdgeInsets.all(12),
-          child:
-              PartialReleaseScreen(
-            preselectedLoanId: loan.id,
-          ),
+          insetPadding: const EdgeInsets.all(12),
+          child: PartialReleaseScreen(preselectedLoanId: loan.id),
         );
       },
     );
 
     if (result == true && mounted) {
-      context
-          .read<LoanProvider>()
-          .fetchLoans();
+      context.read<LoanProvider>().fetchLoans();
     }
   }
 
-  // ============================================================
-  // CLOSE LOAN
-  // ============================================================
-
-  void _closeLoan(
-    Loan loan,
-  ) {
+  void _closeLoan(Loan loan) {
     setState(() {
       _activeSubView = 'close_loan';
       _activeCloseLoanId = loan.id;
@@ -382,6 +286,16 @@ class _LoanListScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (_viewingReceiptData != null) {
+      return A4ReceiptViewer(
+        receiptData: _viewingReceiptData!,
+        onClose: () {
+          setState(() {
+            _viewingReceiptData = null;
+          });
+        },
+      );
+    }
     if (_activeSubView == 'existing_loan') {
       return Padding(
         padding: const EdgeInsets.all(20),
@@ -447,1231 +361,666 @@ class _LoanListScreenState
     }
 
     final provider = context.watch<LoanProvider>();
-
     final loans = provider.loans;
 
-    final width =
-        MediaQuery.of(context).size.width;
-
+    final width = MediaQuery.of(context).size.width;
     final isMobile = width < 600;
-
-    final isTablet =
-        width >= 600 && width < 1200;
-
+    final isTablet = width >= 600 && width < 1200;
     final isDesktop = width >= 1200;
 
+    // Metrics calculations
+    final int totalLoans = loans.length;
+    final int activeCount = loans.where((l) => l.isActive).length;
+    final double totalPrincipal = loans.fold<double>(0.0, (sum, l) => sum + l.principalAmount);
+    final double totalOutstanding = loans.fold<double>(0.0, (sum, l) => sum + (l.isActive ? l.remainingBalance : 0.0));
+    final double totalPledgedWeight = loans.fold<double>(0.0, (sum, l) => sum + l.remainingPledgedWeight);
+    final int totalPledgedItems = loans.fold<int>(0, (sum, l) => sum + l.totalItemsCount);
+
     return Scaffold(
-      backgroundColor:
-          AppTheme.backgroundLight,
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            isMobile ? 10 : 16,
-            isMobile ? 10 : 16,
-            isMobile ? 10 : 16,
-            10,
-          ),
-          child: Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
-            children: [
-              _buildResponsiveTopControls(
-                isMobile: isMobile,
-                isTablet: isTablet,
-                isDesktop: isDesktop,
-              ),
-
-              SizedBox(
-                height: isMobile ? 10 : 14,
-              ),
-
-              Expanded(
-                child: provider.isLoading
-                    ? const Center(
-                        child:
-                            CircularProgressIndicator(
-                          color:
-                              AppTheme.goldPrimary,
-                        ),
-                      )
-                    : loans.isEmpty
-                        ? _buildEmptyState()
-                        : isMobile
-                            ? _buildMobileCards(
-                                loans,
-                              )
-                            : isTablet
-                                ? _buildTabletCards(
-                                    loans,
-                                  )
-                                : _buildDesktopTable(
-                                    loans,
-                                  ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ============================================================
-  // RESPONSIVE TOP CONTROLS
-  // ============================================================
-
-  Widget _buildResponsiveTopControls({
-    required bool isMobile,
-    required bool isTablet,
-    required bool isDesktop,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(
-        isMobile ? 10 : 14,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(14),
-        border: Border.all(
-          color: AppTheme.silverBorder,
-          width: 0.8,
-        ),
-      ),
-      child: isDesktop
-          ? _buildDesktopControls()
-          : isTablet
-              ? _buildTabletControls()
-              : _buildMobileControls(),
-    );
-  }
-
-  // ============================================================
-  // DESKTOP CONTROLS
-  // ============================================================
-
-  Widget _buildDesktopControls() {
-    return Row(
-      children: [
-        Expanded(
-          child: _buildSearchField(),
-        ),
-
-        const SizedBox(width: 10),
-
-        SizedBox(
-          width: 145,
-          child: _buildStatusDropdown(
-            compact: true,
-          ),
-        ),
-
-        const SizedBox(width: 10),
-
-        SizedBox(
-          width: 160,
-          child: _buildTypeDropdown(
-            compact: true,
-          ),
-        ),
-
-        const SizedBox(width: 10),
-
-        _buildNewLoanButton(),
-
-        const SizedBox(width: 7),
-
-        _buildAdditionalLoanButton(),
-
-        const SizedBox(width: 7),
-
-        _buildExistingLoanButton(),
-      ],
-    );
-  }
-
-  // ============================================================
-  // TABLET CONTROLS
-  // ============================================================
-
-  Widget _buildTabletControls() {
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _buildSearchField(),
-            ),
-            const SizedBox(width: 10),
-            SizedBox(
-              width: 160,
-              child: _buildStatusDropdown(
-                compact: true,
-              ),
-            ),
-            const SizedBox(width: 10),
-            SizedBox(
-              width: 175,
-              child: _buildTypeDropdown(
-                compact: true,
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 10),
-
-        Row(
-          children: [
-            Expanded(
-              child: _buildNewLoanButton(
-                fullWidth: true,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _buildExistingLoanButton(
-                fullWidth: true,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _buildAdditionalLoanButton(
-                fullWidth: true,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  // ============================================================
-  // MOBILE CONTROLS
-  // ============================================================
-
-  Widget _buildMobileControls() {
-    return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.stretch,
-      children: [
-        _buildSearchField(),
-
-        const SizedBox(height: 9),
-
-        Row(
-          children: [
-            Expanded(
-              child: _buildStatusDropdown(
-                compact: false,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _buildTypeDropdown(
-                compact: false,
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 9),
-
-        Row(
-          children: [
-            Expanded(
-              child: _buildNewLoanButton(
-                fullWidth: true,
-              ),
-            ),
-            const SizedBox(width: 7),
-            Expanded(
-              child: _buildExistingLoanButton(
-                fullWidth: true,
-                shortLabel: true,
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 7),
-
-        _buildAdditionalLoanButton(
-          fullWidth: true,
-        ),
-      ],
-    );
-  }
-
-  // ============================================================
-  // NEW LOAN BUTTON
-  // ============================================================
-
-  Widget _buildNewLoanButton({
-    bool fullWidth = false,
-  }) {
-    return SizedBox(
-      width: fullWidth ? double.infinity : null,
-      height: 46,
-      child: ElevatedButton.icon(
-        onPressed: _openNewLoanModal,
-        icon: const Icon(
-          Icons.add_circle_outline,
-          size: 18,
-        ),
-        label: const Text(
-          'New Loan',
-          maxLines: 1,
-          overflow:
-              TextOverflow.ellipsis,
-        ),
-        style:
-            ElevatedButton.styleFrom(
-          backgroundColor:
-              AppTheme.goldPrimary,
-          foregroundColor:
-              Colors.white,
-          elevation: 0,
-          padding:
-              const EdgeInsets.symmetric(
-            horizontal: 12,
-          ),
-          shape:
-              RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(9),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ============================================================
-  // EXISTING LOAN BUTTON
-  // ============================================================
-
-  Widget _buildExistingLoanButton({
-    bool fullWidth = false,
-    bool shortLabel = false,
-  }) {
-    return SizedBox(
-      width: fullWidth ? double.infinity : null,
-      height: 46,
-      child: OutlinedButton.icon(
-        onPressed:
-            _openExistingLoanModal,
-        icon: const Icon(
-          Icons.history_edu_outlined,
-          size: 18,
-        ),
-        label: Text(
-          shortLabel
-              ? 'Existing'
-              : 'Existing Loan',
-          maxLines: 1,
-          overflow:
-              TextOverflow.ellipsis,
-        ),
-        style:
-            OutlinedButton.styleFrom(
-          foregroundColor:
-              AppTheme.darkNavy,
-          side: const BorderSide(
-            color:
-                AppTheme.silverBorder,
-          ),
-          padding:
-              const EdgeInsets.symmetric(
-            horizontal: 12,
-          ),
-          shape:
-              RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(9),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ============================================================
-  // ADDITIONAL LOAN BUTTON
-  // ============================================================
-
-  Widget _buildAdditionalLoanButton({
-    bool fullWidth = false,
-  }) {
-    return SizedBox(
-      width: fullWidth ? double.infinity : null,
-      height: 46,
-      child: OutlinedButton.icon(
-        onPressed:
-            _openAdditionalLoanModal,
-        icon: const Icon(
-          Icons.add_card_outlined,
-          size: 18,
-        ),
-        label: const Text(
-          'Additional Loan',
-          maxLines: 1,
-          overflow:
-              TextOverflow.ellipsis,
-        ),
-        style:
-            OutlinedButton.styleFrom(
-          foregroundColor:
-              AppTheme.darkNavy,
-          side: const BorderSide(
-            color:
-                AppTheme.silverBorder,
-          ),
-          padding:
-              const EdgeInsets.symmetric(
-            horizontal: 12,
-          ),
-          shape:
-              RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(9),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ============================================================
-  // SEARCH
-  // ============================================================
-
-  Widget _buildSearchField() {
-    return TextField(
-      controller: _searchCtrl,
-      textInputAction:
-          TextInputAction.search,
-      decoration: InputDecoration(
-        hintText:
-            'Search Loan No, Customer, Manual No...',
-        prefixIcon: const Icon(
-          Icons.search,
-          color: AppTheme.silverDark,
-        ),
-        suffixIcon:
-            _searchCtrl.text.isNotEmpty
-                ? IconButton(
-                    icon: const Icon(
-                      Icons.clear,
-                    ),
-                    onPressed: () {
-                      _searchCtrl.clear();
-
-                      _fetchWithFilters(
-                        search: '',
-                      );
-
-                      setState(() {});
-                    },
-                  )
-                : null,
-        filled: true,
-        fillColor:
-            AppTheme.backgroundLight,
-        border: OutlineInputBorder(
-          borderRadius:
-              BorderRadius.circular(10),
-          borderSide:
-              BorderSide.none,
-        ),
-        enabledBorder:
-            OutlineInputBorder(
-          borderRadius:
-              BorderRadius.circular(10),
-          borderSide: const BorderSide(
-            color:
-                AppTheme.silverBorder,
-          ),
-        ),
-        focusedBorder:
-            OutlineInputBorder(
-          borderRadius:
-              BorderRadius.circular(10),
-          borderSide: const BorderSide(
-            color:
-                AppTheme.goldPrimary,
-            width: 1.2,
-          ),
-        ),
-        contentPadding:
-            const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 13,
-        ),
-      ),
-      onChanged: (value) {
-        _fetchWithFilters(
-          search: value.trim(),
-        );
-
-        setState(() {});
-      },
-    );
-  }
-
-  // ============================================================
-  // STATUS DROPDOWN
-  // ============================================================
-
-  Widget _buildStatusDropdown({
-    required bool compact,
-  }) {
-    return Container(
-      height: compact ? 48 : 46,
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 10,
-      ),
-      decoration: BoxDecoration(
-        color:
-            AppTheme.backgroundLight,
-        borderRadius:
-            BorderRadius.circular(10),
-        border: Border.all(
-          color: AppTheme.silverBorder,
-        ),
-      ),
-      child:
-          DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value:
-              _selectedStatusFilter,
-          isExpanded: true,
-          icon: const Icon(
-            Icons.keyboard_arrow_down,
-          ),
-          items: const [
-            DropdownMenuItem(
-              value: 'ALL',
-              child: Text(
-                'All Status',
-                overflow:
-                    TextOverflow.ellipsis,
-              ),
-            ),
-            DropdownMenuItem(
-              value: 'ACTIVE',
-              child: Text(
-                'Active',
-                overflow:
-                    TextOverflow.ellipsis,
-              ),
-            ),
-            DropdownMenuItem(
-              value: 'CLOSED',
-              child: Text(
-                'Closed',
-                overflow:
-                    TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-          onChanged: (value) {
-            if (value == null) return;
-
-            setState(() {
-              _selectedStatusFilter =
-                  value;
-            });
-
-            _fetchWithFilters();
-          },
-        ),
-      ),
-    );
-  }
-
-  // ============================================================
-  // TYPE DROPDOWN
-  // ============================================================
-
-  Widget _buildTypeDropdown({
-    required bool compact,
-  }) {
-    return Container(
-      height: compact ? 48 : 46,
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 10,
-      ),
-      decoration: BoxDecoration(
-        color:
-            AppTheme.backgroundLight,
-        borderRadius:
-            BorderRadius.circular(10),
-        border: Border.all(
-          color: AppTheme.silverBorder,
-        ),
-      ),
-      child:
-          DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value:
-              _selectedTypeFilter,
-          isExpanded: true,
-          icon: const Icon(
-            Icons.keyboard_arrow_down,
-          ),
-          items: const [
-            DropdownMenuItem(
-              value: 'ALL',
-              child: Text(
-                'All Types',
-                overflow:
-                    TextOverflow.ellipsis,
-              ),
-            ),
-            DropdownMenuItem(
-              value: 'NEW_LOAN',
-              child: Text(
-                '*  New Loan',
-                overflow:
-                    TextOverflow.ellipsis,
-              ),
-            ),
-            DropdownMenuItem(
-              value: 'EXISTING_LOAN',
-              child: Text(
-                '#  Existing Loan',
-                overflow:
-                    TextOverflow.ellipsis,
-              ),
-            ),
-            DropdownMenuItem(
-              value: 'ADDITIONAL_LOAN',
-              child: Text(
-                'Additional',
-                overflow:
-                    TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-          onChanged: (value) {
-            if (value == null) return;
-
-            setState(() {
-              _selectedTypeFilter =
-                  value;
-            });
-
-            _fetchWithFilters();
-          },
-        ),
-      ),
-    );
-  }
-
-  // ============================================================
-  // EMPTY STATE
-  // ============================================================
-
-  Widget _buildEmptyState() {
-    return Center(
-      child: SingleChildScrollView(
+      backgroundColor: AppTheme.backgroundLight,
+      body: SingleChildScrollView(
+        padding: EdgeInsets.all(isMobile ? 12 : 20),
         child: Column(
-          mainAxisAlignment:
-              MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // 1. TOP METRIC KPI CARDS
+            _buildKpiSection(
+              totalLoans: totalLoans,
+              activeCount: activeCount,
+              totalPrincipal: totalPrincipal,
+              totalOutstanding: totalOutstanding,
+              totalPledgedWeight: totalPledgedWeight,
+              totalPledgedItems: totalPledgedItems,
+              isMobile: isMobile,
+              isTablet: isTablet,
+            ),
+
+            const SizedBox(height: 18),
+
+            // 2. SEARCH & CONTROLS BAR
             Container(
-              width: 78,
-              height: 78,
-              decoration: BoxDecoration(
-                color:
-                    AppTheme.silverLight,
-                borderRadius:
-                    BorderRadius.circular(
-                  20,
-                ),
-              ),
-              child: const Icon(
-                Icons.account_balance,
-                size: 36,
-                color:
-                    AppTheme.silverDark,
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'No pawn loans found',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight:
-                    FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Try changing your search or filters.',
-              textAlign:
-                  TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                color:
-                    AppTheme.silverDark,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ============================================================
-  // DESKTOP TABLE
-  // ============================================================
-
-  Widget _buildDesktopTable(
-    List<Loan> loans,
-  ) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(14),
-        border: Border.all(
-          color: AppTheme.silverBorder,
-          width: 0.8,
-        ),
-      ),
-      child: ClipRRect(
-        borderRadius:
-            BorderRadius.circular(14),
-        child: LayoutBuilder(
-          builder:
-              (context, constraints) {
-            return Scrollbar(
-              thumbVisibility: true,
-              child:
-                  SingleChildScrollView(
-                primary: true,
-                physics:
-                    const AlwaysScrollableScrollPhysics(),
-                child:
-                    SingleChildScrollView(
-                  scrollDirection:
-                      Axis.horizontal,
-                  physics:
-                      const AlwaysScrollableScrollPhysics(),
-                  child: SizedBox(
-                    width:
-                        constraints.maxWidth <
-                                1250
-                            ? 1250
-                            : constraints
-                                .maxWidth,
-                    child: DataTable(
-                      columnSpacing: 12,
-                      horizontalMargin: 12,
-                      dataRowMaxHeight: 70,
-                      headingRowHeight: 54,
-                      headingRowColor:
-                          WidgetStateProperty
-                              .all(
-                        AppTheme
-                            .silverLight,
+              padding: EdgeInsets.all(isMobile ? 12 : 16),
+              decoration: AppTheme.cardDecoration(hasShadow: true),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      // SEARCH
+                      Expanded(
+                        child: TextField(
+                          controller: _searchCtrl,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13.5,
+                            color: AppTheme.darkNavy,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Search Loan No, Customer Name, Mobile, Manual No...',
+                            hintStyle: const TextStyle(color: AppTheme.silverDark, fontSize: 13),
+                            prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.goldDark, size: 20),
+                            suffixIcon: _searchCtrl.text.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(Icons.clear_rounded, size: 18, color: AppTheme.silverDark),
+                                    onPressed: () {
+                                      _searchCtrl.clear();
+                                      _fetchWithFilters();
+                                      setState(() {});
+                                    },
+                                  )
+                                : null,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+                            filled: true,
+                            fillColor: AppTheme.silverLight,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: AppTheme.silverBorder, width: 0.8),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: AppTheme.goldPrimary, width: 1.5),
+                            ),
+                          ),
+                          onChanged: (val) {
+                            _fetchWithFilters(search: val.trim());
+                            setState(() {});
+                          },
+                        ),
                       ),
-                      columns: const [
-                        DataColumn(
-                          label: Text(
-                            'Loan No',
-                            style:
-                                TextStyle(
-                              fontWeight:
-                                  FontWeight
-                                      .bold,
-                              fontSize: 12,
+
+                      if (!isMobile) const SizedBox(width: 12),
+
+                      // QUICK ACTION BUTTONS (DESKTOP)
+                      if (!isMobile) ...[
+                        Container(
+                          decoration: BoxDecoration(
+                            gradient: AppTheme.goldGradient,
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x33D4AF37),
+                                blurRadius: 10,
+                                offset: Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: ElevatedButton.icon(
+                            onPressed: _openNewLoanModal,
+                            icon: const Icon(Icons.add_circle_outline_rounded, size: 18, color: AppTheme.darkNavy),
+                            label: Text(
+                              'New Loan',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.darkNavy,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.transparent,
+                              shadowColor: Colors.transparent,
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             ),
                           ),
                         ),
-                        DataColumn(
-                          label: Text(
-                            'Customer',
-                            style:
-                                TextStyle(
-                              fontWeight:
-                                  FontWeight
-                                      .bold,
-                              fontSize: 12,
+                        const SizedBox(width: 8),
+                        OutlinedButton.icon(
+                          onPressed: _openExistingLoanModal,
+                          icon: const Icon(Icons.history_edu_outlined, size: 18),
+                          label: const Text('Existing Loan'),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton.icon(
+                          onPressed: _openAdditionalLoanModal,
+                          icon: const Icon(Icons.add_card_outlined, size: 18),
+                          label: const Text('Additional Loan'),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+
+                  // MOBILE QUICK ACTION BUTTONS
+                  if (isMobile) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: _openNewLoanModal,
+                            icon: const Icon(Icons.add, size: 16),
+                            label: const Text('New Loan'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.goldPrimary,
+                              foregroundColor: AppTheme.darkNavy,
+                              padding: const EdgeInsets.symmetric(vertical: 10),
                             ),
                           ),
                         ),
-                        DataColumn(
-                          label: Text(
-                            'Type',
-                            style:
-                                TextStyle(
-                              fontWeight:
-                                  FontWeight
-                                      .bold,
-                              fontSize: 12,
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _openExistingLoanModal,
+                            icon: const Icon(Icons.history, size: 16),
+                            label: const Text('Existing'),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
                             ),
                           ),
                         ),
-                        DataColumn(
-                          label: Text(
-                            'Principal',
-                            style:
-                                TextStyle(
-                              fontWeight:
-                                  FontWeight
-                                      .bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                        DataColumn(
-                          label: Text(
-                            'Interest',
-                            style:
-                                TextStyle(
-                              fontWeight:
-                                  FontWeight
-                                      .bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                        DataColumn(
-                          label: Text(
-                            'Total Due',
-                            style:
-                                TextStyle(
-                              fontWeight:
-                                  FontWeight
-                                      .bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                        DataColumn(
-                          label: Text(
-                            'Total Paid',
-                            style:
-                                TextStyle(
-                              fontWeight:
-                                  FontWeight
-                                      .bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                        DataColumn(
-                          label: Text(
-                            'Remaining',
-                            style:
-                                TextStyle(
-                              fontWeight:
-                                  FontWeight
-                                      .bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                        DataColumn(
-                          label: Text(
-                            'Collateral',
-                            style:
-                                TextStyle(
-                              fontWeight:
-                                  FontWeight
-                                      .bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                        DataColumn(
-                          label: Text(
-                            'Status',
-                            style:
-                                TextStyle(
-                              fontWeight:
-                                  FontWeight
-                                      .bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                        DataColumn(
-                          label: Text(
-                            'Actions',
-                            style:
-                                TextStyle(
-                              fontWeight:
-                                  FontWeight
-                                      .bold,
-                              fontSize: 12,
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _openAdditionalLoanModal,
+                            icon: const Icon(Icons.add_card, size: 16),
+                            label: const Text('Additional'),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
                             ),
                           ),
                         ),
                       ],
-                      rows: loans.map(
-                        (loan) {
-                          return DataRow(
-                            cells: [
-                              // LOAN NO
-                              DataCell(
-                                SizedBox(
-                                  width: 125,
-                                  child:
-                                      Column(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment
-                                            .center,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment
-                                            .start,
+                    ),
+                  ],
+
+                  const SizedBox(height: 12),
+
+                  // FILTER CHIPS ROW
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          _buildFilterChip('ALL', 'All Loans (${loans.length})', isStatus: true),
+                          _buildFilterChip('ACTIVE', 'Active', isStatus: true),
+                          _buildFilterChip('PARTIALLY_PAID', 'Partially Paid', isStatus: true),
+                          _buildFilterChip('CLOSED', 'Closed', isStatus: true),
+                        ],
+                      ),
+                      if (!isMobile)
+                        Text(
+                          'Showing ${loans.length} Pawn Loans',
+                          style: const TextStyle(
+                            color: AppTheme.silverDark,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 18),
+
+            // 3. TABLE OR CARDS
+            if (provider.isLoading)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(60),
+                decoration: AppTheme.cardDecoration(),
+                child: const Center(
+                  child: CircularProgressIndicator(color: AppTheme.goldPrimary),
+                ),
+              )
+            else if (loans.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(50),
+                decoration: AppTheme.cardDecoration(),
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppTheme.goldLight.withValues(alpha: 0.5),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.monetization_on_outlined,
+                          size: 48,
+                          color: AppTheme.goldDark,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'No Pawn Loans Found',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.darkNavy,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'No pawn loans match your selected filters or search query.',
+                        style: TextStyle(color: AppTheme.silverDark, fontSize: 13),
+                      ),
+                      const SizedBox(height: 18),
+                      ElevatedButton.icon(
+                        onPressed: _openNewLoanModal,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Create New Pawn Loan', style: TextStyle(fontWeight: FontWeight.bold)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.goldPrimary,
+                          foregroundColor: AppTheme.darkNavy,
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else if (isDesktop)
+              _buildDesktopTable(loans)
+            else
+              _buildMobileCards(loans),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // KPI METRIC CARDS ROW
+  // ============================================================
+
+  Widget _buildKpiSection({
+    required int totalLoans,
+    required int activeCount,
+    required double totalPrincipal,
+    required double totalOutstanding,
+    required double totalPledgedWeight,
+    required int totalPledgedItems,
+    required bool isMobile,
+    required bool isTablet,
+  }) {
+    final int crossAxisCount = isMobile ? 2 : (isTablet ? 2 : 4);
+
+    return GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisCount: crossAxisCount,
+      crossAxisSpacing: isMobile ? 10 : 14,
+      mainAxisSpacing: isMobile ? 10 : 14,
+      childAspectRatio: isMobile ? 1.35 : 1.7,
+      children: [
+        _buildMetricCard(
+          title: 'TOTAL PAWN LOANS',
+          value: totalLoans.toString(),
+          subtitle: '$activeCount Active Contracts',
+          icon: Icons.monetization_on_outlined,
+          accentColor: const Color(0xFF4F46E5),
+          bgColor: const Color(0xFFEEF2FF),
+        ),
+        _buildMetricCard(
+          title: 'PRINCIPAL DISBURSED',
+          value: AppConstants.formatCurrency(totalPrincipal),
+          subtitle: 'Capital Loaned Out',
+          icon: Icons.account_balance_wallet_outlined,
+          accentColor: const Color(0xFF059669),
+          bgColor: const Color(0xFFECFDF5),
+        ),
+        _buildMetricCard(
+          title: 'OUTSTANDING DUES',
+          value: AppConstants.formatCurrency(totalOutstanding),
+          subtitle: 'Active Unpaid Dues',
+          icon: Icons.warning_amber_rounded,
+          accentColor: const Color(0xFFE11D48),
+          bgColor: const Color(0xFFFFF1F2),
+        ),
+        _buildMetricCard(
+          title: 'PLEDGED COLLATERAL',
+          value: AppConstants.formatWeight(totalPledgedWeight),
+          subtitle: '$totalPledgedItems Vault Items',
+          icon: Icons.diamond_outlined,
+          accentColor: AppTheme.goldDark,
+          bgColor: const Color(0xFFFEF3C7),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMetricCard({
+    required String title,
+    required String value,
+    required String subtitle,
+    required IconData icon,
+    required Color accentColor,
+    required Color bgColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: AppTheme.cardDecoration(hasShadow: true),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.8,
+                  color: AppTheme.silverDark,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 18, color: accentColor),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+              color: AppTheme.darkNavy,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11,
+              color: AppTheme.silverDark,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================
+  // FILTER CHIP
+  // ============================================================
+
+  Widget _buildFilterChip(String value, String label, {required bool isStatus}) {
+    final currentVal = isStatus ? _selectedStatusFilter : _selectedTypeFilter;
+    final isSelected = currentVal == value;
+
+    return ChoiceChip(
+      label: Text(label),
+      selected: isSelected,
+      onSelected: (_) {
+        setState(() {
+          if (isStatus) {
+            _selectedStatusFilter = value;
+          } else {
+            _selectedTypeFilter = value;
+          }
+        });
+        _fetchWithFilters();
+      },
+      selectedColor: AppTheme.darkNavy,
+      backgroundColor: AppTheme.silverLight,
+      labelStyle: TextStyle(
+        fontSize: 11.5,
+        fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+        color: isSelected ? Colors.white : AppTheme.darkNavy,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(
+          color: isSelected ? AppTheme.darkNavy : AppTheme.silverBorder,
+          width: 0.8,
+        ),
+      ),
+      showCheckmark: false,
+    );
+  }
+
+  // ============================================================
+  // DESKTOP DATA TABLE
+  // ============================================================
+
+  Widget _buildDesktopTable(List<Loan> loans) {
+    return Container(
+      width: double.infinity,
+      decoration: AppTheme.cardDecoration(hasShadow: true),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return Scrollbar(
+              thumbVisibility: true,
+              child: SingleChildScrollView(
+                primary: true,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                    child: DataTable(
+                      headingRowColor: WidgetStateProperty.all(const Color(0xFF0F172A)),
+                      dataRowMinHeight: 64,
+                      dataRowMaxHeight: 72,
+                      columnSpacing: 22,
+                      horizontalMargin: 18,
+                      columns: [
+                        _buildTableHeader('Loan Code'),
+                        _buildTableHeader('Customer Name'),
+                        _buildTableHeader('Opened Date'),
+                        _buildTableHeader('Principal Amount'),
+                        _buildTableHeader('Pledged Collateral'),
+                        _buildTableHeader('Outstanding Balance'),
+                        _buildTableHeader('Status'),
+                        _buildTableHeader('Actions'),
+                      ],
+                      rows: loans.map((loan) {
+                        return DataRow(
+                          cells: [
+                            // LOAN CODE & SYMBOL
+                            DataCell(
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _buildLoanTypeSymbol(loan.loanType, size: 28),
+                                  const SizedBox(width: 8),
+                                  Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         loan.loanNo,
-                                        maxLines:
-                                            1,
-                                        overflow:
-                                            TextOverflow
-                                                .ellipsis,
-                                        style:
-                                            const TextStyle(
-                                          fontWeight:
-                                              FontWeight
-                                                  .w800,
-                                          fontSize:
-                                              12,
-                                          color:
-                                              AppTheme
-                                                  .darkNavy,
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13,
+                                          color: AppTheme.darkNavy,
                                         ),
                                       ),
-                                      if (loan.manualLoanNo !=
-                                              null &&
-                                          loan.manualLoanNo!
-                                              .isNotEmpty)
+                                      if ((loan.manualLoanNo ?? '').isNotEmpty)
                                         Text(
                                           'Manual: ${loan.manualLoanNo}',
-                                          maxLines:
-                                              1,
-                                          overflow:
-                                              TextOverflow
-                                                  .ellipsis,
-                                          style:
-                                              const TextStyle(
-                                            fontSize:
-                                                9,
-                                            color:
-                                                AppTheme
-                                                    .silverDark,
-                                          ),
+                                          style: const TextStyle(fontSize: 10, color: AppTheme.silverDark),
                                         ),
                                     ],
                                   ),
-                                ),
+                                ],
                               ),
+                            ),
 
-                              // CUSTOMER
-                              DataCell(
-                                SizedBox(
-                                  width: 145,
-                                  child:
-                                      Column(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment
-                                            .center,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment
-                                            .start,
-                                    children: [
-                                      Text(
-                                        loan.customerName ??
-                                            'Customer',
-                                        maxLines:
-                                            2,
-                                        overflow:
-                                            TextOverflow
-                                                .ellipsis,
-                                        style:
-                                            const TextStyle(
-                                          fontWeight:
-                                              FontWeight
-                                                  .w700,
-                                          fontSize:
-                                              12,
-                                        ),
-                                      ),
-                                      if ((loan.customerCode ??
-                                              '')
-                                          .isNotEmpty)
-                                        Text(
-                                          loan.customerCode!,
-                                          maxLines:
-                                              1,
-                                          overflow:
-                                              TextOverflow
-                                                  .ellipsis,
-                                          style:
-                                              const TextStyle(
-                                            fontSize:
-                                                9,
-                                            color:
-                                                AppTheme
-                                                    .silverDark,
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-
-                              // TYPE
-                              DataCell(
-                                _buildLoanTypeSymbol(
-                                  loan.loanType,
-                                  size: 32,
-                                ),
-                              ),
-
-                              // PRINCIPAL
-                              DataCell(
-                                Text(
-                                  AppConstants
-                                      .formatCurrency(
-                                    loan
-                                        .principalAmount,
-                                  ),
-                                  maxLines: 1,
-                                  overflow:
-                                      TextOverflow
-                                          .ellipsis,
-                                  style:
-                                      const TextStyle(
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ),
-
-                              // INTEREST
-                              DataCell(
-                                Text(
-                                  AppConstants
-                                      .formatCurrency(
-                                    loan.totalInterest +
-                                        loan
-                                            .manualFinalInterest,
-                                  ),
-                                  maxLines: 1,
-                                  overflow:
-                                      TextOverflow
-                                          .ellipsis,
-                                  style:
-                                      const TextStyle(
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ),
-
-                              // TOTAL DUE
-                              DataCell(
-                                Text(
-                                  AppConstants
-                                      .formatCurrency(
-                                    loan.totalDue,
-                                  ),
-                                  maxLines: 1,
-                                  overflow:
-                                      TextOverflow
-                                          .ellipsis,
-                                  style:
-                                      const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight:
-                                        FontWeight
-                                            .w800,
-                                  ),
-                                ),
-                              ),
-
-                              // TOTAL PAID
-                              DataCell(
-                                Text(
-                                  AppConstants
-                                      .formatCurrency(
-                                    loan.totalPaid,
-                                  ),
-                                  maxLines: 1,
-                                  overflow:
-                                      TextOverflow
-                                          .ellipsis,
-                                  style:
-                                      const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight:
-                                        FontWeight
-                                            .w800,
-                                    color:
-                                        Color(
-                                      0xFF065F46,
+                            // CUSTOMER DETAILS
+                            DataCell(
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    loan.customerName ?? 'Customer',
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                      color: AppTheme.darkNavy,
                                     ),
                                   ),
+                                  Text(
+                                    '${loan.customerCode ?? ''} • ${loan.customerMobile ?? ''}',
+                                    style: const TextStyle(fontSize: 10.5, color: AppTheme.silverDark),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            // OPENED DATE
+                            DataCell(
+                              Text(
+                                loan.displayCreationDate,
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.darkNavy),
+                              ),
+                            ),
+
+                            // PRINCIPAL AMOUNT
+                            DataCell(
+                              Text(
+                                AppConstants.formatCurrency(loan.principalAmount),
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: AppTheme.darkNavy,
                                 ),
                               ),
+                            ),
 
-                              // REMAINING
-                              DataCell(
-                                Text(
-                                  AppConstants
-                                      .formatCurrency(
-                                    loan
-                                        .remainingBalance,
-                                  ),
-                                  maxLines: 1,
-                                  overflow:
-                                      TextOverflow
-                                          .ellipsis,
-                                  style:
-                                      TextStyle(
+                            // COLLATERAL
+                            DataCell(
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFEF3C7),
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: AppTheme.goldPrimary.withValues(alpha: 0.4)),
+                                ),
+                                child: Text(
+                                  '${loan.totalItemsCount} items (${AppConstants.formatWeight(loan.remainingPledgedWeight)})',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
                                     fontSize: 11,
-                                    fontWeight:
-                                        FontWeight
-                                            .w900,
-                                    color: loan
-                                                .remainingBalance >
-                                            0
-                                        ? AppTheme
-                                            .goldDark
-                                        : AppTheme
-                                            .silverDark,
+                                    color: AppTheme.goldDark,
                                   ),
                                 ),
                               ),
+                            ),
 
-                              // COLLATERAL
-                              DataCell(
-                                Text(
-                                  '${AppConstants.formatWeight(loan.totalPledgedWeight)} (${loan.totalItemsCount})',
-                                  maxLines: 1,
-                                  overflow:
-                                      TextOverflow
-                                          .ellipsis,
-                                  style:
-                                      const TextStyle(
-                                    fontSize: 10,
+                            // OUTSTANDING BALANCE
+                            DataCell(
+                              Text(
+                                AppConstants.formatCurrency(loan.remainingBalance),
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 13.5,
+                                  color: loan.remainingBalance > 0 ? const Color(0xFFE11D48) : const Color(0xFF059669),
+                                ),
+                              ),
+                            ),
+
+                            // STATUS BADGE
+                            DataCell(
+                              GoldBadge(status: loan.status),
+                            ),
+
+                            // ACTIONS
+                            DataCell(
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  ElevatedButton(
+                                    onPressed: () => _viewDetails(loan),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppTheme.darkNavy,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      minimumSize: const Size(0, 32),
+                                      textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                                    ),
+                                    child: const Text('View'),
                                   ),
-                                ),
-                              ),
-
-                              // STATUS
-                              DataCell(
-                                GoldBadge(
-                                  status:
-                                      loan.status,
-                                  fontSize: 9,
-                                ),
-                              ),
-
-                              // ACTIONS
-                              DataCell(
-                                FittedBox(
-                                  fit: BoxFit
-                                      .scaleDown,
-                                  child: Row(
-                                    mainAxisSize:
-                                        MainAxisSize
-                                            .min,
-                                    children: [
-                                      _desktopAction(
-                                        icon: Icons
-                                            .visibility_outlined,
-                                        color:
-                                            AppTheme
-                                                .darkNavy,
-                                        tooltip:
-                                            'View Details',
-                                        onPressed:
-                                            () =>
-                                                _viewDetails(
-                                          loan,
-                                        ),
+                                  if (loan.isActive) ...[
+                                    const SizedBox(width: 5),
+                                    ElevatedButton(
+                                      onPressed: () => _openPayment(loan),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(0xFF059669),
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        minimumSize: const Size(0, 32),
+                                        textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                                       ),
-
-                                      if (loan
-                                          .isActive)
-                                        _desktopAction(
-                                          icon: Icons
-                                              .payments_outlined,
-                                          color:
-                                              const Color(
-                                            0xFF065F46,
-                                          ),
-                                          tooltip:
-                                              'Payment',
-                                          onPressed:
-                                              () =>
-                                                  _openPayment(
-                                            loan,
-                                          ),
-                                        ),
-
-                                      if (loan
-                                          .isActive)
-                                        _desktopAction(
-                                          icon: Icons
-                                              .lock_open_outlined,
-                                          color:
-                                              AppTheme
-                                                  .goldDark,
-                                          tooltip:
-                                              'Partial Release',
-                                          onPressed:
-                                              () =>
-                                                  _openPartialRelease(
-                                            loan,
-                                          ),
-                                        ),
-
-                                      if (loan
-                                          .isActive)
-                                        _desktopAction(
-                                          icon: Icons
-                                              .lock_outline,
-                                          color:
-                                              AppTheme
-                                                  .statusDanger,
-                                          tooltip:
-                                              'Close Loan',
-                                          onPressed:
-                                              () =>
-                                                  _closeLoan(
-                                            loan,
-                                          ),
-                                        ),
-
-                                      _desktopAction(
-                                        icon: Icons
-                                            .print_outlined,
-                                        color:
-                                            AppTheme
-                                                .silverDark,
-                                        tooltip:
-                                            'Print Receipt',
-                                        onPressed:
-                                            () =>
-                                                _printReceipt(
-                                          loan,
-                                        ),
+                                      child: const Text('Pay'),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    ElevatedButton(
+                                      onPressed: () => _openPartialRelease(loan),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(0xFF2563EB),
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        minimumSize: const Size(0, 32),
+                                        textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                                       ),
-                                    ],
+                                      child: const Text('Release'),
+                                    ),
+                                  ],
+                                  const SizedBox(width: 4),
+                                  IconButton(
+                                    tooltip: 'Print Receipt',
+                                    icon: const Icon(Icons.print_outlined, size: 18, color: AppTheme.goldDark),
+                                    onPressed: () => _printReceipt(loan),
                                   ),
-                                ),
+                                ],
                               ),
-                            ],
-                          );
-                        },
-                      ).toList(),
+                            ),
+                          ],
+                        );
+                      }).toList(),
                     ),
                   ),
                 ),
@@ -1683,1600 +1032,140 @@ class _LoanListScreenState
     );
   }
 
-  // ============================================================
-  // DESKTOP ACTION
-  // ============================================================
-
-  Widget _desktopAction({
-    required IconData icon,
-    required Color color,
-    required String tooltip,
-    required VoidCallback onPressed,
-  }) {
-    return IconButton(
-      padding: EdgeInsets.zero,
-      constraints:
-          const BoxConstraints(
-        minWidth: 30,
-        minHeight: 30,
-      ),
-      tooltip: tooltip,
-      icon: Icon(
-        icon,
-        size: 17,
-        color: color,
-      ),
-      onPressed: onPressed,
-    );
-  }
-
-  // ============================================================
-  // MOBILE LIST
-  // ============================================================
-
-  Widget _buildMobileCards(
-    List<Loan> loans,
-  ) {
-    return Scrollbar(
-      thumbVisibility: true,
-      child: ListView.separated(
-        primary: true,
-        physics:
-            const AlwaysScrollableScrollPhysics(),
-        padding:
-            const EdgeInsets.only(
-          left: 1,
-          right: 1,
-          bottom: 24,
-        ),
-        itemCount: loans.length,
-        separatorBuilder:
-            (_, __) =>
-                const SizedBox(
-          height: 12,
-        ),
-        itemBuilder:
-            (context, index) {
-          return _buildMobileLoanCard(
-            loans[index],
-          );
-        },
-      ),
-    );
-  }
-
-  // ============================================================
-  // MOBILE LOAN CARD
-  // ============================================================
-
-  Widget _buildMobileLoanCard(
-    Loan loan,
-  ) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(16),
-        border: Border.all(
-          color: AppTheme.silverBorder,
-          width: 0.8,
-        ),
-        boxShadow: [
-          BoxShadow(
-            blurRadius: 7,
-            offset:
-                const Offset(0, 2),
-            color: Colors.black
-                .withValues(
-              alpha: 0.05,
-            ),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius:
-              BorderRadius.circular(16),
-          onTap: () =>
-              _viewDetails(loan),
-          child: Padding(
-            padding:
-                const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
-              children: [
-                _buildMobileLoanHeader(
-                  loan,
-                ),
-
-                const SizedBox(height: 12),
-
-                const Divider(
-                  height: 1,
-                ),
-
-                const SizedBox(height: 12),
-
-                _buildMobileFinancialGrid(
-                  loan,
-                ),
-
-                const SizedBox(height: 12),
-
-                _buildMobileLoanMeta(
-                  loan,
-                ),
-
-                const SizedBox(height: 12),
-
-                _buildMobileActions(
-                  loan,
-                ),
-              ],
-            ),
-          ),
+  DataColumn _buildTableHeader(String label) {
+    return DataColumn(
+      label: Text(
+        label,
+        style: GoogleFonts.plusJakartaSans(
+          fontWeight: FontWeight.bold,
+          fontSize: 12.5,
+          color: Colors.white,
         ),
       ),
     );
   }
 
   // ============================================================
-  // MOBILE HEADER
+  // MOBILE CARDS LIST
   // ============================================================
 
-  Widget _buildMobileLoanHeader(
-    Loan loan,
-  ) {
-    return Row(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
-      children: [
-        _buildLoanTypeSymbol(
-          loan.loanType,
-          size: 42,
-        ),
+  Widget _buildMobileCards(List<Loan> loans) {
+    return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: loans.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final loan = loans[index];
 
-        const SizedBox(width: 10),
-
-        Expanded(
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: AppTheme.cardDecoration(hasShadow: true),
           child: Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      _buildLoanTypeSymbol(loan.loanType, size: 26),
+                      const SizedBox(width: 8),
+                      Text(
+                        loan.loanNo,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14.5,
+                          color: AppTheme.darkNavy,
+                        ),
+                      ),
+                    ],
+                  ),
+                  GoldBadge(status: loan.status),
+                ],
+              ),
+              const Divider(height: 18, color: AppTheme.silverBorder),
               Text(
-                loan.loanNo,
-                maxLines: 1,
-                overflow:
-                    TextOverflow.ellipsis,
-                style:
-                    const TextStyle(
-                  fontSize: 17,
-                  fontWeight:
-                      FontWeight.w900,
-                  color:
-                      AppTheme.darkNavy,
+                loan.customerName ?? 'Customer',
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  color: AppTheme.darkNavy,
                 ),
               ),
-
-              const SizedBox(height: 3),
-
               Text(
-                _getLoanTypeName(
-                  loan.loanType,
-                ),
-                maxLines: 1,
-                overflow:
-                    TextOverflow.ellipsis,
-                style:
-                    const TextStyle(
-                  fontSize: 9,
-                  fontWeight:
-                      FontWeight.w800,
-                  color:
-                      AppTheme.silverDark,
-                ),
+                '${loan.customerCode ?? ''} • ${loan.customerMobile ?? ''}',
+                style: const TextStyle(fontSize: 11.5, color: AppTheme.silverDark),
               ),
-
-              const SizedBox(height: 5),
-
-              Text(
-                loan.customerName ??
-                    'Customer',
-                maxLines: 1,
-                overflow:
-                    TextOverflow.ellipsis,
-                style:
-                    const TextStyle(
-                  fontSize: 13,
-                  fontWeight:
-                      FontWeight.w700,
-                ),
-              ),
-
-              if ((loan.customerCode ??
-                      '')
-                  .isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(
-                  loan.customerCode!,
-                  maxLines: 1,
-                  overflow:
-                      TextOverflow.ellipsis,
-                  style:
-                      const TextStyle(
-                    fontSize: 10,
-                    color:
-                        AppTheme.silverDark,
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Principal Loan', style: TextStyle(fontSize: 10.5, color: AppTheme.silverDark)),
+                      Text(
+                        AppConstants.formatCurrency(loan.principalAmount),
+                        style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.bold),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-
-              if (loan.manualLoanNo !=
-                      null &&
-                  loan.manualLoanNo!
-                      .isNotEmpty) ...[
-                const SizedBox(height: 3),
-                Text(
-                  'Manual No: ${loan.manualLoanNo}',
-                  maxLines: 1,
-                  overflow:
-                      TextOverflow.ellipsis,
-                  style:
-                      const TextStyle(
-                    fontSize: 10,
-                    fontWeight:
-                        FontWeight.w600,
-                    color:
-                        AppTheme.silverDark,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Text('Outstanding Dues', style: TextStyle(fontSize: 10.5, color: AppTheme.silverDark)),
+                      Text(
+                        AppConstants.formatCurrency(loan.remainingBalance),
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                          color: loan.remainingBalance > 0 ? const Color(0xFFE11D48) : const Color(0xFF059669),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ],
-          ),
-        ),
-
-        const SizedBox(width: 6),
-
-        GoldBadge(
-          status: loan.status,
-          fontSize: 9,
-        ),
-      ],
-    );
-  }
-
-  // ============================================================
-  // MOBILE FINANCIAL GRID
-  // ============================================================
-
-  Widget _buildMobileFinancialGrid(
-    Loan loan,
-  ) {
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _mobileInfoItem(
-                label: 'Principal',
-                value:
-                    AppConstants
-                        .formatCurrency(
-                  loan.principalAmount,
-                ),
-                valueColor:
-                    AppTheme.darkNavy,
+                ],
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _mobileInfoItem(
-                label: 'Total Due',
-                value:
-                    AppConstants
-                        .formatCurrency(
-                  loan.totalDue,
-                ),
-                valueColor:
-                    AppTheme.darkNavy,
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 8),
-
-        Row(
-          children: [
-            Expanded(
-              child: _mobileInfoItem(
-                label: 'Total Paid',
-                value:
-                    AppConstants
-                        .formatCurrency(
-                  loan.totalPaid,
-                ),
-                valueColor:
-                    const Color(
-                  0xFF065F46,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _mobileInfoItem(
-                label: 'Remaining',
-                value:
-                    AppConstants
-                        .formatCurrency(
-                  loan.remainingBalance,
-                ),
-                valueColor:
-                    loan.remainingBalance >
-                            0
-                        ? AppTheme
-                            .goldDark
-                        : AppTheme
-                            .silverDark,
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 8),
-
-        Row(
-          children: [
-            Expanded(
-              child: _mobileInfoItem(
-                label: 'Interest',
-                value:
-                    AppConstants
-                        .formatCurrency(
-                  loan.totalInterest +
-                      loan
-                          .manualFinalInterest,
-                ),
-                valueColor:
-                    AppTheme.darkNavy,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _mobileInfoItem(
-                label: 'Collateral',
-                value:
-                    '${AppConstants.formatWeight(loan.totalPledgedWeight)} • ${loan.totalItemsCount} item${loan.totalItemsCount == 1 ? '' : 's'}',
-                valueColor:
-                    AppTheme.darkNavy,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  // ============================================================
-  // MOBILE INFO ITEM
-  // ============================================================
-
-  Widget _mobileInfoItem({
-    required String label,
-    required String value,
-    required Color valueColor,
-  }) {
-    return Container(
-      width: double.infinity,
-      constraints:
-          const BoxConstraints(
-        minHeight: 62,
-      ),
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 9,
-      ),
-      decoration: BoxDecoration(
-        color:
-            AppTheme.backgroundLight,
-        borderRadius:
-            BorderRadius.circular(10),
-        border: Border.all(
-          color:
-              AppTheme.silverBorder,
-          width: 0.7,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
-        mainAxisAlignment:
-            MainAxisAlignment.center,
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow:
-                TextOverflow.ellipsis,
-            style:
-                const TextStyle(
-              fontSize: 9,
-              color:
-                  AppTheme.silverDark,
-              fontWeight:
-                  FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            maxLines: 1,
-            overflow:
-                TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight:
-                  FontWeight.w900,
-              color: valueColor,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ============================================================
-  // MOBILE META
-  // ============================================================
-
-  Widget _buildMobileLoanMeta(
-    Loan loan,
-  ) {
-    return Row(
-      children: [
-        Expanded(
-          child: _mobileMetaItem(
-            icon:
-                Icons.inventory_2_outlined,
-            label: 'Collateral',
-            value:
-                '${AppConstants.formatWeight(loan.totalPledgedWeight)} • ${loan.totalItemsCount} item${loan.totalItemsCount == 1 ? '' : 's'}',
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _mobileMetaItem(
-            icon:
-                Icons.calendar_today_outlined,
-            label: 'Opened',
-            value:
-                AppConstants.formatDate(
-              loan.openedDate,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ============================================================
-  // MOBILE META ITEM
-  // ============================================================
-
-  Widget _mobileMetaItem({
-    required IconData icon,
-    required String label,
-    required String value,
-  }) {
-    return Container(
-      padding:
-          const EdgeInsets.all(9),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(10),
-        border: Border.all(
-          color:
-              AppTheme.silverBorder,
-          width: 0.7,
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
-        children: [
-          Icon(
-            icon,
-            size: 18,
-            color:
-                AppTheme.silverDark,
-          ),
-          const SizedBox(width: 7),
-          Expanded(
-            child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow:
-                      TextOverflow.ellipsis,
-                  style:
-                      const TextStyle(
-                    fontSize: 9,
-                    color:
-                        AppTheme.silverDark,
-                    fontWeight:
-                        FontWeight.w600,
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => _viewDetails(loan),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.darkNavy,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                      ),
+                      child: const Text('View Details', style: TextStyle(fontSize: 11.5)),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  value,
-                  maxLines: 2,
-                  overflow:
-                      TextOverflow.ellipsis,
-                  style:
-                      const TextStyle(
-                    fontSize: 10,
-                    fontWeight:
-                        FontWeight.w800,
+                  if (loan.isActive) ...[
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () => _openPayment(loan),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF059669),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                        ),
+                        child: const Text('Pay', style: TextStyle(fontSize: 11.5)),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(width: 6),
+                  IconButton(
+                    icon: const Icon(Icons.print_outlined, color: AppTheme.goldDark),
+                    onPressed: () => _printReceipt(loan),
                   ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ============================================================
-  // MOBILE ACTIONS
-  // ============================================================
-
-  Widget _buildMobileActions(
-    Loan loan,
-  ) {
-    if (loan.isActive) {
-      return Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child:
-                    _mobileActionButton(
-                  icon:
-                      Icons.visibility_outlined,
-                  label: 'View',
-                  onPressed: () =>
-                      _viewDetails(
-                    loan,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 7),
-              Expanded(
-                child:
-                    _mobileActionButton(
-                  icon:
-                      Icons.print_outlined,
-                  label: 'Print',
-                  onPressed: () =>
-                      _printReceipt(
-                    loan,
-                  ),
-                ),
+                ],
               ),
             ],
-          ),
-
-          const SizedBox(height: 7),
-
-          Row(
-            children: [
-              Expanded(
-                child:
-                    _mobileActionButton(
-                  icon:
-                      Icons.payments_outlined,
-                  label: 'Payment',
-                  iconColor:
-                      const Color(
-                    0xFF065F46,
-                  ),
-                  onPressed: () =>
-                      _openPayment(
-                    loan,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 7),
-              Expanded(
-                child:
-                    _mobileActionButton(
-                  icon:
-                      Icons.lock_open_outlined,
-                  label: 'Release',
-                  iconColor:
-                      AppTheme.goldDark,
-                  onPressed: () =>
-                      _openPartialRelease(
-                    loan,
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 7),
-
-          SizedBox(
-            width: double.infinity,
-            child:
-                _mobileCloseButton(
-              loan,
-            ),
-          ),
-        ],
-      );
-    }
-
-    return Row(
-      children: [
-        Expanded(
-          child: _mobileActionButton(
-            icon:
-                Icons.visibility_outlined,
-            label: 'View',
-            onPressed: () =>
-                _viewDetails(loan),
-          ),
-        ),
-        const SizedBox(width: 7),
-        Expanded(
-          child: _mobileActionButton(
-            icon:
-                Icons.print_outlined,
-            label: 'Print',
-            onPressed: () =>
-                _printReceipt(loan),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ============================================================
-  // MOBILE ACTION BUTTON
-  // ============================================================
-
-  Widget _mobileActionButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onPressed,
-    Color? iconColor,
-  }) {
-    return Material(
-      color: Colors.white,
-      borderRadius:
-          BorderRadius.circular(9),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius:
-            BorderRadius.circular(9),
-        child: Container(
-          height: 44,
-          padding:
-              const EdgeInsets.symmetric(
-            horizontal: 5,
-            vertical: 5,
-          ),
-          decoration: BoxDecoration(
-            color:
-                AppTheme.backgroundLight,
-            borderRadius:
-                BorderRadius.circular(9),
-            border: Border.all(
-              color:
-                  AppTheme.silverBorder,
-              width: 0.7,
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment:
-                MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 17,
-                color: iconColor ??
-                    AppTheme.darkNavy,
-              ),
-              const SizedBox(width: 5),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow:
-                      TextOverflow.ellipsis,
-                  textAlign:
-                      TextAlign.center,
-                  style:
-                      const TextStyle(
-                    fontSize: 9,
-                    fontWeight:
-                        FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ============================================================
-  // MOBILE CLOSE BUTTON
-  // ============================================================
-
-  Widget _mobileCloseButton(
-    Loan loan,
-  ) {
-    return SizedBox(
-      height: 44,
-      child: OutlinedButton.icon(
-        onPressed: () =>
-            _closeLoan(loan),
-        icon: const Icon(
-          Icons.lock_outline,
-          size: 17,
-        ),
-        label: const Text(
-          'Close Loan',
-        ),
-        style:
-            OutlinedButton.styleFrom(
-          foregroundColor:
-              AppTheme.statusDanger,
-          side: BorderSide(
-            color:
-                AppTheme.statusDanger
-                    .withValues(
-              alpha: 0.45,
-            ),
-          ),
-          shape:
-              RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(9),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ============================================================
-  // TABLET GRID
-  // ============================================================
-
-  Widget _buildTabletCards(
-    List<Loan> loans,
-  ) {
-    return LayoutBuilder(
-      builder:
-          (context, constraints) {
-        final columns =
-            constraints.maxWidth >= 850
-                ? 2
-                : 1;
-
-        return Scrollbar(
-          thumbVisibility: true,
-          child: GridView.builder(
-            primary: true,
-            physics:
-                const AlwaysScrollableScrollPhysics(),
-            padding:
-                const EdgeInsets.only(
-              left: 1,
-              right: 1,
-              bottom: 24,
-            ),
-            gridDelegate:
-                SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: columns,
-              crossAxisSpacing: 14,
-              mainAxisSpacing: 14,
-              mainAxisExtent:
-                  columns == 2
-                      ? 390
-                      : 375,
-            ),
-            itemCount: loans.length,
-            itemBuilder:
-                (context, index) {
-              return _buildTabletLoanCard(
-                loans[index],
-              );
-            },
           ),
         );
       },
-    );
-  }
-
-  // ============================================================
-  // TABLET CARD
-  // ============================================================
-
-  Widget _buildTabletLoanCard(
-    Loan loan,
-  ) {
-    final type =
-        loan.loanType.toUpperCase().trim();
-
-    final isNew =
-        type == 'NEW_LOAN' ||
-        type == 'NEW' ||
-        type == '*';
-
-    final isExisting =
-        type == 'EXISTING_LOAN' ||
-        type == 'EXISTING' ||
-        type == '#';
-
-    final symbol = isNew
-        ? '*'
-        : isExisting
-            ? '#'
-            : 'ADDITIONAL';
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(16),
-        border: Border.all(
-          color: AppTheme.silverBorder,
-          width: 0.8,
-        ),
-        boxShadow: [
-          BoxShadow(
-            blurRadius: 8,
-            offset:
-                const Offset(0, 2),
-            color: Colors.black
-                .withValues(
-              alpha: 0.05,
-            ),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius:
-              BorderRadius.circular(16),
-          onTap: () =>
-              _viewDetails(loan),
-          child: Padding(
-            padding:
-                const EdgeInsets.all(15),
-            child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
-              children: [
-                // HEADER
-                Row(
-                  crossAxisAlignment:
-                      CrossAxisAlignment
-                          .start,
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      alignment:
-                          Alignment.center,
-                      decoration:
-                          BoxDecoration(
-                        color: isNew
-                            ? Colors.blue
-                                .withValues(
-                                alpha: 0.09,
-                              )
-                            : isExisting
-                                ? Colors
-                                    .deepPurple
-                                    .withValues(
-                                    alpha: 0.09,
-                                  )
-                                : AppTheme
-                                    .silverLight,
-                        borderRadius:
-                            BorderRadius
-                                .circular(
-                          10,
-                        ),
-                        border:
-                            Border.all(
-                          color: isNew
-                              ? Colors.blue
-                                  .withValues(
-                                  alpha:
-                                      0.25,
-                                )
-                              : isExisting
-                                  ? Colors
-                                      .deepPurple
-                                      .withValues(
-                                      alpha:
-                                          0.25,
-                                    )
-                                  : AppTheme
-                                      .silverBorder,
-                        ),
-                      ),
-                      child: Text(
-                        symbol,
-                        textAlign:
-                            TextAlign.center,
-                        maxLines: 1,
-                        overflow:
-                            TextOverflow
-                                .clip,
-                        style:
-                            TextStyle(
-                          fontSize: isNew ||
-                                  isExisting
-                              ? 22
-                              : 7,
-                          fontWeight:
-                              FontWeight
-                                  .w900,
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(
-                      width: 10,
-                    ),
-
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment
-                                .start,
-                        children: [
-                          Text(
-                            loan.loanNo,
-                            maxLines: 1,
-                            overflow:
-                                TextOverflow
-                                    .ellipsis,
-                            style:
-                                const TextStyle(
-                              fontSize: 16,
-                              fontWeight:
-                                  FontWeight
-                                      .w900,
-                              color: AppTheme
-                                  .darkNavy,
-                            ),
-                          ),
-
-                          const SizedBox(
-                            height: 3,
-                          ),
-
-                          Text(
-                            _getLoanTypeName(
-                              loan.loanType,
-                            ),
-                            maxLines: 1,
-                            overflow:
-                                TextOverflow
-                                    .ellipsis,
-                            style:
-                                const TextStyle(
-                              fontSize: 9,
-                              fontWeight:
-                                  FontWeight
-                                      .w800,
-                              color: AppTheme
-                                  .silverDark,
-                            ),
-                          ),
-
-                          const SizedBox(
-                            height: 5,
-                          ),
-
-                          Text(
-                            loan.customerName ??
-                                'Customer',
-                            maxLines: 1,
-                            overflow:
-                                TextOverflow
-                                    .ellipsis,
-                            style:
-                                const TextStyle(
-                              fontSize: 12,
-                              fontWeight:
-                                  FontWeight
-                                      .w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(
-                      width: 6,
-                    ),
-
-                    GoldBadge(
-                      status:
-                          loan.status,
-                      fontSize: 9,
-                    ),
-                  ],
-                ),
-
-                const SizedBox(
-                  height: 10,
-                ),
-
-                if (loan.manualLoanNo !=
-                        null &&
-                    loan.manualLoanNo!
-                        .isNotEmpty)
-                  _tabletManualLoan(
-                    loan.manualLoanNo!,
-                  ),
-
-                const SizedBox(
-                  height: 10,
-                ),
-
-                // MONEY ROW 1
-                Row(
-                  children: [
-                    Expanded(
-                      child:
-                          _tabletAmountBox(
-                        'Principal',
-                        AppConstants
-                            .formatCurrency(
-                          loan
-                              .principalAmount,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(
-                      width: 8,
-                    ),
-                    Expanded(
-                      child:
-                          _tabletAmountBox(
-                        'Total Due',
-                        AppConstants
-                            .formatCurrency(
-                          loan.totalDue,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(
-                  height: 8,
-                ),
-
-                // MONEY ROW 2
-                Row(
-                  children: [
-                    Expanded(
-                      child:
-                          _tabletAmountBox(
-                        'Total Paid',
-                        AppConstants
-                            .formatCurrency(
-                          loan.totalPaid,
-                        ),
-                        valueColor:
-                            const Color(
-                          0xFF065F46,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(
-                      width: 8,
-                    ),
-                    Expanded(
-                      child:
-                          _tabletAmountBox(
-                        'Remaining',
-                        AppConstants
-                            .formatCurrency(
-                          loan
-                              .remainingBalance,
-                        ),
-                        valueColor:
-                            loan.remainingBalance >
-                                    0
-                                ? AppTheme
-                                    .goldDark
-                                : AppTheme
-                                    .silverDark,
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(
-                  height: 8,
-                ),
-
-                // DETAILS
-                Row(
-                  children: [
-                    Expanded(
-                      child:
-                          _tabletDetailBox(
-                        Icons
-                            .inventory_2_outlined,
-                        'Collateral',
-                        '${AppConstants.formatWeight(loan.totalPledgedWeight)} • ${loan.totalItemsCount} item${loan.totalItemsCount == 1 ? '' : 's'}',
-                      ),
-                    ),
-                    const SizedBox(
-                      width: 8,
-                    ),
-                    Expanded(
-                      child:
-                          _tabletDetailBox(
-                        Icons
-                            .calendar_today_outlined,
-                        'Opened',
-                        AppConstants
-                            .formatDate(
-                          loan.openedDate,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-
-                const Spacer(),
-
-                // ACTIONS
-                _buildTabletActions(
-                  loan,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ============================================================
-  // TABLET MANUAL NUMBER
-  // ============================================================
-
-  Widget _tabletManualLoan(
-    String manualLoanNo,
-  ) {
-    return Container(
-      width: double.infinity,
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 9,
-        vertical: 7,
-      ),
-      decoration: BoxDecoration(
-        color:
-            AppTheme.backgroundLight,
-        borderRadius:
-            BorderRadius.circular(8),
-        border: Border.all(
-          color:
-              AppTheme.silverBorder,
-          width: 0.6,
-        ),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.tag,
-            size: 14,
-            color:
-                AppTheme.silverDark,
-          ),
-          const SizedBox(width: 5),
-          const Text(
-            'Manual Loan No:',
-            style:
-                TextStyle(
-              fontSize: 9,
-              color:
-                  AppTheme.silverDark,
-              fontWeight:
-                  FontWeight.w600,
-            ),
-          ),
-          const SizedBox(width: 5),
-          Expanded(
-            child: Text(
-              manualLoanNo,
-              maxLines: 1,
-              overflow:
-                  TextOverflow.ellipsis,
-              style:
-                  const TextStyle(
-                fontSize: 10,
-                fontWeight:
-                    FontWeight.w800,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ============================================================
-  // TABLET AMOUNT BOX
-  // ============================================================
-
-  Widget _tabletAmountBox(
-    String label,
-    String value, {
-    Color? valueColor,
-  }) {
-    return Container(
-      height: 57,
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 8,
-      ),
-      decoration: BoxDecoration(
-        color:
-            AppTheme.backgroundLight,
-        borderRadius:
-            BorderRadius.circular(9),
-        border: Border.all(
-          color:
-              AppTheme.silverBorder,
-          width: 0.7,
-        ),
-      ),
-      child: Column(
-        mainAxisAlignment:
-            MainAxisAlignment.center,
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow:
-                TextOverflow.ellipsis,
-            style:
-                const TextStyle(
-              fontSize: 8,
-              color:
-                  AppTheme.silverDark,
-              fontWeight:
-                  FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            value,
-            maxLines: 1,
-            overflow:
-                TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight:
-                  FontWeight.w900,
-              color: valueColor ??
-                  AppTheme.darkNavy,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ============================================================
-  // TABLET DETAIL BOX
-  // ============================================================
-
-  Widget _tabletDetailBox(
-    IconData icon,
-    String label,
-    String value,
-  ) {
-    return Container(
-      height: 57,
-      padding:
-          const EdgeInsets.all(9),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(9),
-        border: Border.all(
-          color:
-              AppTheme.silverBorder,
-          width: 0.7,
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            icon,
-            size: 18,
-            color:
-                AppTheme.silverDark,
-          ),
-          const SizedBox(width: 7),
-          Expanded(
-            child: Column(
-              mainAxisAlignment:
-                  MainAxisAlignment.center,
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow:
-                      TextOverflow.ellipsis,
-                  style:
-                      const TextStyle(
-                    fontSize: 8,
-                    color:
-                        AppTheme.silverDark,
-                    fontWeight:
-                        FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(
-                  height: 2,
-                ),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow:
-                      TextOverflow.ellipsis,
-                  style:
-                      const TextStyle(
-                    fontSize: 10,
-                    fontWeight:
-                        FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ============================================================
-  // TABLET ACTIONS
-  // ============================================================
-
-  Widget _buildTabletActions(
-    Loan loan,
-  ) {
-    if (loan.isActive) {
-      return Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _tabletAction(
-                  Icons.visibility_outlined,
-                  'View',
-                  () =>
-                      _viewDetails(
-                    loan,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _tabletAction(
-                  Icons.print_outlined,
-                  'Print',
-                  () =>
-                      _printReceipt(
-                    loan,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _tabletAction(
-                  Icons.payments_outlined,
-                  'Payment',
-                  () =>
-                      _openPayment(
-                    loan,
-                  ),
-                  color:
-                      const Color(
-                    0xFF065F46,
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 6),
-
-          Row(
-            children: [
-              Expanded(
-                child: _tabletAction(
-                  Icons.lock_open_outlined,
-                  'Release',
-                  () =>
-                      _openPartialRelease(
-                    loan,
-                  ),
-                  color:
-                      AppTheme.goldDark,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                flex: 2,
-                child:
-                    _tabletCloseAction(
-                  loan,
-                ),
-              ),
-            ],
-          ),
-        ],
-      );
-    }
-
-    return Row(
-      children: [
-        Expanded(
-          child: _tabletAction(
-            Icons.visibility_outlined,
-            'View',
-            () =>
-                _viewDetails(loan),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: _tabletAction(
-            Icons.print_outlined,
-            'Print',
-            () =>
-                _printReceipt(loan),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ============================================================
-  // TABLET ACTION BUTTON
-  // ============================================================
-
-  Widget _tabletAction(
-    IconData icon,
-    String label,
-    VoidCallback onPressed, {
-    Color? color,
-  }) {
-    return SizedBox(
-      height: 40,
-      child: OutlinedButton.icon(
-        onPressed: onPressed,
-        icon: Icon(
-          icon,
-          size: 15,
-          color: color ??
-              AppTheme.darkNavy,
-        ),
-        label: Text(
-          label,
-          maxLines: 1,
-          overflow:
-              TextOverflow.ellipsis,
-          style:
-              const TextStyle(
-            fontSize: 9,
-            fontWeight:
-                FontWeight.w800,
-          ),
-        ),
-        style:
-            OutlinedButton.styleFrom(
-          foregroundColor:
-              color ??
-                  AppTheme.darkNavy,
-          side: const BorderSide(
-            color:
-                AppTheme.silverBorder,
-          ),
-          padding:
-              const EdgeInsets.symmetric(
-            horizontal: 5,
-          ),
-          shape:
-              RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(8),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ============================================================
-  // TABLET CLOSE ACTION
-  // ============================================================
-
-  Widget _tabletCloseAction(
-    Loan loan,
-  ) {
-    return SizedBox(
-      height: 40,
-      child: OutlinedButton.icon(
-        onPressed: () =>
-            _closeLoan(loan),
-        icon: const Icon(
-          Icons.lock_outline,
-          size: 15,
-        ),
-        label: const Text(
-          'Close Loan',
-          maxLines: 1,
-          overflow:
-              TextOverflow.ellipsis,
-        ),
-        style:
-            OutlinedButton.styleFrom(
-          foregroundColor:
-              AppTheme.statusDanger,
-          side: BorderSide(
-            color: AppTheme.statusDanger
-                .withValues(
-              alpha: 0.45,
-            ),
-          ),
-          padding:
-              const EdgeInsets.symmetric(
-            horizontal: 5,
-          ),
-          shape:
-              RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(8),
-          ),
-        ),
-      ),
     );
   }
 }

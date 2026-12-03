@@ -1,6 +1,7 @@
 // lib/screens/payments/payment_history_screen.dart
 
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/constants.dart';
@@ -8,7 +9,8 @@ import '../../config/theme.dart';
 import '../../models/payment.dart';
 import '../../providers/payment_provider.dart';
 import '../../services/api_service.dart';
-import '../../services/pdf_receipt_service.dart';
+import '../../widgets/a4_receipt_viewer.dart';
+import '../../widgets/app_notification.dart';
 import '../../widgets/gold_badge.dart';
 import 'payment_screen.dart';
 
@@ -29,6 +31,8 @@ class PaymentHistoryScreen extends StatefulWidget {
 class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   bool _showPaymentForm = false;
+  String _selectedModeFilter = 'ALL';
+  Map<String, dynamic>? _viewingReceiptData;
 
   @override
   void initState() {
@@ -51,19 +55,11 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
     super.dispose();
   }
 
-  // ============================================================
-  // NEW PAYMENT
-  // ============================================================
-
   void _openNewPaymentModal() {
     setState(() {
       _showPaymentForm = true;
     });
   }
-
-  // ============================================================
-  // PRINT RECEIPT
-  // ============================================================
 
   Future<void> _printReceipt(Payment payment) async {
     try {
@@ -73,27 +69,30 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
         type: 'PAYMENT',
       );
 
-      await PdfReceiptService.printReceipt(
-        receipt.rawData,
-      );
+      if (!mounted) return;
+
+      setState(() {
+        _viewingReceiptData = receipt.rawData;
+      });
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Unable to print receipt: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      if (!mounted) return;
+      AppNotification.error(context, 'Unable to load receipt: $e');
     }
   }
 
-  // ============================================================
-  // BUILD
-  // ============================================================
-
   @override
   Widget build(BuildContext context) {
+    if (_viewingReceiptData != null) {
+      return A4ReceiptViewer(
+        receiptData: _viewingReceiptData!,
+        onClose: () {
+          setState(() {
+            _viewingReceiptData = null;
+          });
+        },
+      );
+    }
+
     if (_showPaymentForm) {
       return Padding(
         padding: const EdgeInsets.all(20),
@@ -108,504 +107,545 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
     }
 
     final provider = context.watch<PaymentProvider>();
-    final payments = provider.payments;
+    final rawPayments = provider.payments;
+
+    // Filter by mode
+    final payments = rawPayments.where((p) {
+      if (_selectedModeFilter != 'ALL') {
+        return p.paymentMode.toUpperCase() == _selectedModeFilter;
+      }
+      return true;
+    }).toList();
 
     final width = MediaQuery.of(context).size.width;
-    final isDesktop =
-        width >= AppConstants.tabletBreakpoint;
+    final isMobile = width < 600;
+    final isTablet = width >= 600 && width < 1100;
+    final isDesktop = width >= 1100;
+
+    // Metrics calculations
+    final int totalCount = rawPayments.length;
+    final double totalAmount = rawPayments.fold<double>(0.0, (sum, p) => sum + p.amountPaid);
+    final double totalPrincipal = rawPayments.fold<double>(0.0, (sum, p) => sum + p.principalPaid);
+    final double totalInterest = rawPayments.fold<double>(0.0, (sum, p) => sum + p.interestPaid);
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundLight,
-      body: Padding(
-        padding: const EdgeInsets.all(20),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.all(isMobile ? 12 : 20),
         child: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ====================================================
-            // TOP CONTROLS BAR
-            // ====================================================
+            // 1. TOP METRICS KPI CARDS
+            _buildKpiSection(
+              totalCount: totalCount,
+              totalAmount: totalAmount,
+              totalPrincipal: totalPrincipal,
+              totalInterest: totalInterest,
+              isMobile: isMobile,
+              isTablet: isTablet,
+            ),
 
+            const SizedBox(height: 18),
+
+            // 2. SEARCH & ACTION BAR
             Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius:
-                    BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppTheme.silverBorder,
-                  width: 0.8,
-                ),
-              ),
-              child: Row(
+              padding: EdgeInsets.all(isMobile ? 12 : 16),
+              decoration: AppTheme.cardDecoration(hasShadow: true),
+              child: Column(
                 children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _searchCtrl,
-                      decoration: InputDecoration(
-                        hintText:
-                            'Search Receipt No, Loan No, Customer...',
-                        prefixIcon: const Icon(
-                          Icons.search,
-                          color:
-                              AppTheme.silverDark,
-                        ),
-                        suffixIcon:
-                            _searchCtrl.text.isNotEmpty
+                  Row(
+                    children: [
+                      // SEARCH
+                      Expanded(
+                        child: TextField(
+                          controller: _searchCtrl,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13.5,
+                            color: AppTheme.darkNavy,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Search Receipt No, Loan No, Customer Name...',
+                            hintStyle: const TextStyle(color: AppTheme.silverDark, fontSize: 13),
+                            prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.goldDark, size: 20),
+                            suffixIcon: _searchCtrl.text.isNotEmpty
                                 ? IconButton(
-                                    icon: const Icon(
-                                      Icons.clear,
-                                    ),
+                                    icon: const Icon(Icons.clear_rounded, size: 18, color: AppTheme.silverDark),
                                     onPressed: () {
                                       _searchCtrl.clear();
-
-                                      provider
-                                          .fetchPayments(
-                                        search: '',
-                                      );
-
+                                      provider.fetchPayments(search: '');
                                       setState(() {});
                                     },
                                   )
                                 : null,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+                            filled: true,
+                            fillColor: AppTheme.silverLight,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: AppTheme.silverBorder, width: 0.8),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: AppTheme.goldPrimary, width: 1.5),
+                            ),
+                          ),
+                          onChanged: (val) {
+                            provider.fetchPayments(search: val.trim());
+                            setState(() {});
+                          },
+                        ),
                       ),
-                      onChanged: (val) {
-                        provider.fetchPayments(
-                          search: val.trim(),
-                        );
 
-                        setState(() {});
-                      },
-                    ),
+                      const SizedBox(width: 12),
+
+                      // RECORD PAYMENT BUTTON
+                      Container(
+                        decoration: BoxDecoration(
+                          gradient: AppTheme.goldGradient,
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x33D4AF37),
+                              blurRadius: 10,
+                              offset: Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: ElevatedButton.icon(
+                          onPressed: _openNewPaymentModal,
+                          icon: const Icon(Icons.payments_rounded, size: 19, color: AppTheme.darkNavy),
+                          label: Text(
+                            isMobile ? 'Pay' : 'Record Payment',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.darkNavy,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: isMobile ? 14 : 20,
+                              vertical: 14,
+                            ),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
 
-                  const SizedBox(width: 14),
+                  const SizedBox(height: 12),
 
-                  ElevatedButton.icon(
-                    onPressed:
-                        _openNewPaymentModal,
-                    icon: const Icon(
-                      Icons.payments,
-                      size: 18,
-                    ),
-                    label: Text(
-                      isDesktop
-                          ? 'Record Payment'
-                          : 'Pay',
-                    ),
-                    style:
-                        ElevatedButton.styleFrom(
-                      backgroundColor:
-                          AppTheme.goldPrimary,
-                    ),
+                  // FILTER CHIPS ROW
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          _buildFilterChip('ALL', 'All Modes (${rawPayments.length})'),
+                          _buildFilterChip('CASH', 'Cash'),
+                          _buildFilterChip('UPI', 'UPI / Online'),
+                          _buildFilterChip('BANK_TRANSFER', 'Bank Transfer'),
+                        ],
+                      ),
+                      if (!isMobile)
+                        Text(
+                          'Showing ${payments.length} Payments',
+                          style: const TextStyle(
+                            color: AppTheme.silverDark,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                    ],
                   ),
                 ],
               ),
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
 
-            // ====================================================
-            // CONTENT
-            // ====================================================
-
-            Expanded(
-              child: provider.isLoading
-                  ? const Center(
-                      child:
-                          CircularProgressIndicator(
-                        color:
-                            AppTheme.goldPrimary,
+            // 3. PAYMENT DATA TABLE / CARDS
+            if (provider.isLoading)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(60),
+                decoration: AppTheme.cardDecoration(),
+                child: const Center(
+                  child: CircularProgressIndicator(color: AppTheme.goldPrimary),
+                ),
+              )
+            else if (payments.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(50),
+                decoration: AppTheme.cardDecoration(),
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppTheme.goldLight.withValues(alpha: 0.5),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.payments_outlined,
+                          size: 48,
+                          color: AppTheme.goldDark,
+                        ),
                       ),
-                    )
-                  : payments.isEmpty
-                      ? const Center(
-                          child: Text(
-                            'No payment records found',
-                            style: TextStyle(
-                              color:
-                                  AppTheme.silverDark,
-                            ),
-                          ),
-                        )
-                      : isDesktop
-                          ? _buildDesktopTable(
-                              payments,
-                            )
-                          : _buildMobileCards(
-                              payments,
-                            ),
-            ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'No Payment Records Found',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.darkNavy,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'No loan payment records match your filter criteria or search query.',
+                        style: TextStyle(color: AppTheme.silverDark, fontSize: 13),
+                      ),
+                      const SizedBox(height: 18),
+                      ElevatedButton.icon(
+                        onPressed: _openNewPaymentModal,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Record New Payment', style: TextStyle(fontWeight: FontWeight.bold)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.goldPrimary,
+                          foregroundColor: AppTheme.darkNavy,
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else if (isDesktop)
+              _buildDesktopTable(payments)
+            else
+              _buildMobileCardsList(payments),
           ],
         ),
       ),
     );
   }
 
-  // ================================================================
-  // DESKTOP TABLE
-  // ================================================================
+  // ============================================================
+  // KPI METRIC CARDS ROW
+  // ============================================================
 
-  Widget _buildDesktopTable(
-      List<Payment> payments) {
-    const headerStyle = TextStyle(
-      fontWeight: FontWeight.bold,
-      fontSize: 12,
-      color: AppTheme.darkNavy,
+  Widget _buildKpiSection({
+    required int totalCount,
+    required double totalAmount,
+    required double totalPrincipal,
+    required double totalInterest,
+    required bool isMobile,
+    required bool isTablet,
+  }) {
+    final int crossAxisCount = isMobile ? 2 : (isTablet ? 2 : 4);
+
+    return GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisCount: crossAxisCount,
+      crossAxisSpacing: isMobile ? 10 : 14,
+      mainAxisSpacing: isMobile ? 10 : 14,
+      childAspectRatio: isMobile ? 1.35 : 1.7,
+      children: [
+        _buildMetricCard(
+          title: 'TOTAL PAYMENTS',
+          value: totalCount.toString(),
+          subtitle: 'Recorded Receipts',
+          icon: Icons.receipt_long_rounded,
+          accentColor: const Color(0xFF2563EB),
+          bgColor: const Color(0xFFEFF6FF),
+        ),
+        _buildMetricCard(
+          title: 'TOTAL COLLECTED',
+          value: AppConstants.formatCurrency(totalAmount),
+          subtitle: 'Received Collections',
+          icon: Icons.payments_rounded,
+          accentColor: const Color(0xFF059669),
+          bgColor: const Color(0xFFECFDF5),
+        ),
+        _buildMetricCard(
+          title: 'PRINCIPAL RECOVERY',
+          value: AppConstants.formatCurrency(totalPrincipal),
+          subtitle: 'Principal Recovered',
+          icon: Icons.account_balance_wallet_outlined,
+          accentColor: const Color(0xFF4F46E5),
+          bgColor: const Color(0xFFEEF2FF),
+        ),
+        _buildMetricCard(
+          title: 'INTEREST REVENUE',
+          value: AppConstants.formatCurrency(totalInterest),
+          subtitle: 'Interest Earned',
+          icon: Icons.trending_up_rounded,
+          accentColor: AppTheme.goldDark,
+          bgColor: const Color(0xFFFEF3C7),
+        ),
+      ],
     );
+  }
 
-    const cellStyle = TextStyle(
-      fontSize: 11,
-      color: AppTheme.darkNavy,
-    );
-
-    Widget header(String text) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 8,
-          vertical: 14,
-        ),
-        child: Text(
-          text,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: headerStyle,
-        ),
-      );
-    }
-
-    Widget cell(
-      Widget child, {
-      Alignment alignment =
-          Alignment.centerLeft,
-    }) {
-      return Container(
-        alignment: alignment,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 8,
-          vertical: 10,
-        ),
-        child: child,
-      );
-    }
-
+  Widget _buildMetricCard({
+    required String title,
+    required String value,
+    required String subtitle,
+    required IconData icon,
+    required Color accentColor,
+    required Color bgColor,
+  }) {
     return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(12),
-        border: Border.all(
-          color: AppTheme.silverBorder,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: AppTheme.cardDecoration(hasShadow: true),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.8,
+                  color: AppTheme.silverDark,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 18, color: accentColor),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+              color: AppTheme.darkNavy,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11,
+              color: AppTheme.silverDark,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterChip(String value, String label) {
+    final isSelected = _selectedModeFilter == value;
+    return ChoiceChip(
+      label: Text(label),
+      selected: isSelected,
+      onSelected: (_) {
+        setState(() {
+          _selectedModeFilter = value;
+        });
+      },
+      selectedColor: AppTheme.darkNavy,
+      backgroundColor: AppTheme.silverLight,
+      labelStyle: TextStyle(
+        fontSize: 11.5,
+        fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+        color: isSelected ? Colors.white : AppTheme.darkNavy,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(
+          color: isSelected ? AppTheme.darkNavy : AppTheme.silverBorder,
           width: 0.8,
         ),
       ),
+      showCheckmark: false,
+    );
+  }
+
+  // ============================================================
+  // DESKTOP DATA TABLE
+  // ============================================================
+
+  Widget _buildDesktopTable(List<Payment> payments) {
+    return Container(
+      width: double.infinity,
+      decoration: AppTheme.cardDecoration(hasShadow: true),
       child: ClipRRect(
-        borderRadius:
-            BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // ==================================================
-            // VERTICAL + HORIZONTAL SCROLL
-            // ==================================================
-
             return Scrollbar(
               thumbVisibility: true,
               child: SingleChildScrollView(
                 primary: true,
-                physics:
-                    const AlwaysScrollableScrollPhysics(),
                 child: SingleChildScrollView(
-                  scrollDirection:
-                      Axis.horizontal,
-                  physics:
-                      const AlwaysScrollableScrollPhysics(),
+                  scrollDirection: Axis.horizontal,
                   child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minWidth:
-                          constraints.maxWidth,
-                    ),
-                    child: Table(
-                      columnWidths: const {
-                        0: FlexColumnWidth(1.45),
-                        1: FlexColumnWidth(0.85),
-                        2: FlexColumnWidth(1.35),
-                        3: FlexColumnWidth(1.05),
-                        4: FlexColumnWidth(1.00),
-                        5: FlexColumnWidth(0.95),
-                        6: FlexColumnWidth(0.95),
-                        7: FlexColumnWidth(1.05),
-                        8: FlexColumnWidth(0.65),
-                        9: FixedColumnWidth(58),
-                      },
-
-                      border: const TableBorder(
-                        horizontalInside:
-                            BorderSide(
-                          color:
-                              AppTheme.silverBorder,
-                          width: 0.7,
-                        ),
-                      ),
-
-                      defaultVerticalAlignment:
-                          TableCellVerticalAlignment
-                              .middle,
-
-                      children: [
-                        // ==================================================
-                        // HEADER
-                        // ==================================================
-
-                        TableRow(
-                          decoration:
-                              const BoxDecoration(
-                            color:
-                                AppTheme.silverLight,
-                          ),
-                          children: [
-                            header('Receipt No'),
-                            header('Loan No'),
-                            header('Customer'),
-                            header('Date & Time'),
-                            header('Amount Paid'),
-                            header('Previous Paid'),
-                            header('Total Paid'),
-                            header('Remaining'),
-                            header('Mode'),
-                            header('Actions'),
-                          ],
-                        ),
-
-                        // ==================================================
-                        // DATA ROWS
-                        // ==================================================
-
-                        ...payments.map(
-                          (p) => TableRow(
-                            children: [
-                              // ==========================================
-                              // RECEIPT NO
-                              // ==========================================
-
-                              cell(
-                                Text(
+                    constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                    child: DataTable(
+                      headingRowColor: WidgetStateProperty.all(const Color(0xFF0F172A)),
+                      dataRowMinHeight: 62,
+                      dataRowMaxHeight: 68,
+                      columnSpacing: 24,
+                      horizontalMargin: 18,
+                      columns: [
+                        _buildTableHeader('Receipt No'),
+                        _buildTableHeader('Loan No'),
+                        _buildTableHeader('Customer Name'),
+                        _buildTableHeader('Amount Paid'),
+                        _buildTableHeader('Principal / Interest'),
+                        _buildTableHeader('Payment Mode'),
+                        _buildTableHeader('Date & Time'),
+                        _buildTableHeader('Actions'),
+                      ],
+                      rows: payments.map((p) {
+                        return DataRow(
+                          cells: [
+                            // RECEIPT NO
+                            DataCell(
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.silverLight,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: AppTheme.silverBorder),
+                                ),
+                                child: Text(
                                   p.receiptNo,
-                                  maxLines: 2,
-                                  overflow:
-                                      TextOverflow
-                                          .ellipsis,
-                                  style:
-                                      const TextStyle(
-                                    fontWeight:
-                                        FontWeight.bold,
-                                    fontSize: 11,
-                                    color:
-                                        AppTheme
-                                            .darkNavy,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontWeight: FontWeight.w800,
+                                    color: AppTheme.darkNavy,
+                                    fontSize: 12.5,
                                   ),
                                 ),
                               ),
+                            ),
 
-                              // ==========================================
-                              // LOAN NO
-                              // ==========================================
-
-                              cell(
-                                Text(
-                                  p.loanNo ?? '-',
-                                  maxLines: 1,
-                                  overflow:
-                                      TextOverflow
-                                          .ellipsis,
-                                  style: cellStyle,
+                            // LOAN NO
+                            DataCell(
+                              Text(
+                                p.displayLoanNo,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: AppTheme.darkNavy,
                                 ),
                               ),
+                            ),
 
-                              // ==========================================
-                              // CUSTOMER
-                              // ==========================================
-
-                              cell(
-                                Text(
-                                  '${p.customerName ?? 'Customer'}'
-                                  ' (${p.customerCode ?? ''})',
-                                  maxLines: 2,
-                                  overflow:
-                                      TextOverflow
-                                          .ellipsis,
-                                  style: cellStyle,
-                                ),
-                              ),
-
-                              // ==========================================
-                              // DATE & TIME
-                              // ==========================================
-
-                              cell(
-                                Text(
-                                  '${AppConstants.formatDate(p.paymentDate)}\n'
-                                  '${AppConstants.formatTime(p.paymentTime)}',
-                                  maxLines: 2,
-                                  overflow:
-                                      TextOverflow
-                                          .ellipsis,
-                                  style:
-                                      const TextStyle(
-                                    fontSize: 10,
-                                    color: AppTheme
-                                        .silverDark,
-                                  ),
-                                ),
-                              ),
-
-                              // ==========================================
-                              // AMOUNT PAID
-                              // ==========================================
-
-                              cell(
-                                Text(
-                                  AppConstants
-                                      .formatCurrency(
-                                    p.amount,
-                                  ),
-                                  maxLines: 1,
-                                  overflow:
-                                      TextOverflow
-                                          .ellipsis,
-                                  style:
-                                      const TextStyle(
-                                    fontWeight:
-                                        FontWeight.bold,
-                                    fontSize: 11,
-                                    color:
-                                        Color(
-                                      0xFF065F46,
+                            // CUSTOMER
+                            DataCell(
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    p.customerName ?? 'Customer',
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                      color: AppTheme.darkNavy,
                                     ),
                                   ),
+                                  if ((p.customerCode ?? '').isNotEmpty)
+                                    Text(
+                                      p.customerCode!,
+                                      style: const TextStyle(fontSize: 10.5, color: AppTheme.silverDark),
+                                    ),
+                                ],
+                              ),
+                            ),
+
+                            // AMOUNT PAID
+                            DataCell(
+                              Text(
+                                AppConstants.formatCurrency(p.amountPaid),
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 13.5,
+                                  color: const Color(0xFF059669),
                                 ),
                               ),
+                            ),
 
-                              // ==========================================
-                              // PREVIOUS PAID
-                              // ==========================================
-
-                              cell(
-                                Text(
-                                  AppConstants
-                                      .formatCurrency(
-                                    p.previousPaid,
-                                  ),
-                                  maxLines: 1,
-                                  overflow:
-                                      TextOverflow
-                                          .ellipsis,
-                                  style: cellStyle,
-                                ),
+                            // PRINCIPAL / INTEREST BREAKDOWN
+                            DataCell(
+                              Text(
+                                '${AppConstants.formatCurrency(p.principalPaid)} / ${AppConstants.formatCurrency(p.interestPaid)}',
+                                style: const TextStyle(fontSize: 11.5, color: AppTheme.silverDark),
                               ),
+                            ),
 
-                              // ==========================================
-                              // TOTAL PAID
-                              // ==========================================
-
-                              cell(
-                                Text(
-                                  AppConstants
-                                      .formatCurrency(
-                                    p.newTotalPaid,
-                                  ),
-                                  maxLines: 1,
-                                  overflow:
-                                      TextOverflow
-                                          .ellipsis,
-                                  style:
-                                      const TextStyle(
-                                    fontWeight:
-                                        FontWeight.bold,
+                            // PAYMENT MODE
+                            DataCell(
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEFF6FF),
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: const Color(0xFF93C5FD)),
+                                ),
+                                child: Text(
+                                  p.paymentMode.toUpperCase(),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
                                     fontSize: 11,
-                                    color:
-                                        AppTheme
-                                            .darkNavy,
+                                    color: Color(0xFF1D4ED8),
                                   ),
                                 ),
                               ),
+                            ),
 
-                              // ==========================================
-                              // REMAINING BALANCE
-                              // ==========================================
-
-                              cell(
-                                Text(
-                                  AppConstants
-                                      .formatCurrency(
-                                    p.remainingBalance,
-                                  ),
-                                  maxLines: 1,
-                                  overflow:
-                                      TextOverflow
-                                          .ellipsis,
-                                  style:
-                                      const TextStyle(
-                                    fontWeight:
-                                        FontWeight.bold,
-                                    fontSize: 11,
-                                    color:
-                                        AppTheme
-                                            .goldDark,
-                                  ),
-                                ),
+                            // DATE & TIME
+                            DataCell(
+                              Text(
+                                p.displayPaymentDate,
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.darkNavy),
                               ),
+                            ),
 
-                              // ==========================================
-                              // PAYMENT MODE
-                              // ==========================================
-
-                              cell(
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment:
-                                      Alignment
-                                          .centerLeft,
-                                  child: GoldBadge(
-                                    status:
-                                        p.paymentMode,
-                                  ),
-                                ),
+                            // ACTIONS
+                            DataCell(
+                              IconButton(
+                                tooltip: 'Print Payment Receipt',
+                                icon: const Icon(Icons.print_outlined, size: 18, color: AppTheme.goldDark),
+                                onPressed: () => _printReceipt(p),
                               ),
-
-                              // ==========================================
-                              // ACTIONS
-                              // ==========================================
-
-                              cell(
-                                IconButton(
-                                  tooltip:
-                                      'Print A4 Receipt',
-                                  padding:
-                                      EdgeInsets.zero,
-                                  constraints:
-                                      const BoxConstraints(
-                                    minWidth: 36,
-                                    minHeight: 36,
-                                  ),
-                                  icon:
-                                      const Icon(
-                                    Icons.print,
-                                    size: 18,
-                                    color:
-                                        AppTheme
-                                            .darkNavy,
-                                  ),
-                                  onPressed: () =>
-                                      _printReceipt(p),
-                                ),
-                                alignment:
-                                    Alignment.center,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                            ),
+                          ],
+                        );
+                      }).toList(),
                     ),
                   ),
                 ),
@@ -617,181 +657,116 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
     );
   }
 
-  // ================================================================
-  // MOBILE CARDS
-  // ================================================================
+  DataColumn _buildTableHeader(String label) {
+    return DataColumn(
+      label: Text(
+        label,
+        style: GoogleFonts.plusJakartaSans(
+          fontWeight: FontWeight.bold,
+          fontSize: 12.5,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
 
-  Widget _buildMobileCards(
-      List<Payment> payments) {
-    return Scrollbar(
-      thumbVisibility: true,
-      child: ListView.builder(
-        primary: true,
-        physics:
-            const AlwaysScrollableScrollPhysics(),
-        itemCount: payments.length,
-        itemBuilder: (context, index) {
-          final p = payments[index];
+  // ============================================================
+  // MOBILE CARDS LIST
+  // ============================================================
 
-          return Card(
-            margin: const EdgeInsets.only(
-              bottom: 12,
-            ),
-            child: Padding(
-              padding:
-                  const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+  Widget _buildMobileCardsList(List<Payment> payments) {
+    return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: payments.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final p = payments[index];
+
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: AppTheme.cardDecoration(hasShadow: true),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // ==================================================
-                  // HEADER
-                  // ==================================================
-
-                  Row(
-                    mainAxisAlignment:
-                        MainAxisAlignment
-                            .spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          p.receiptNo,
-                          maxLines: 1,
-                          overflow:
-                              TextOverflow.ellipsis,
-                          style:
-                              const TextStyle(
-                            fontWeight:
-                                FontWeight.bold,
-                            fontSize: 13,
-                            color:
-                                AppTheme.darkNavy,
-                          ),
-                        ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppTheme.silverLight,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: AppTheme.silverBorder),
+                    ),
+                    child: Text(
+                      p.receiptNo,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                        color: AppTheme.darkNavy,
                       ),
-
-                      IconButton(
-                        icon: const Icon(
-                          Icons.print,
-                          size: 18,
-                          color:
-                              AppTheme.darkNavy,
-                        ),
-                        onPressed: () =>
-                            _printReceipt(p),
-                      ),
-                    ],
-                  ),
-
-                  // ==================================================
-                  // LOAN / CUSTOMER
-                  // ==================================================
-
-                  Text(
-                    'Loan: ${p.loanNo} • ${p.customerName}',
-                    maxLines: 2,
-                    overflow:
-                        TextOverflow.ellipsis,
-                    style:
-                        const TextStyle(
-                      fontSize: 12,
                     ),
                   ),
-
-                  Text(
-                    '${AppConstants.formatDate(p.paymentDate)} '
-                    '${AppConstants.formatTime(p.paymentTime)}',
-                    style:
-                        const TextStyle(
-                      fontSize: 11,
-                      color:
-                          AppTheme.silverDark,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: const Color(0xFF93C5FD)),
                     ),
-                  ),
-
-                  const Divider(height: 16),
-
-                  // ==================================================
-                  // FINANCIAL INFORMATION
-                  // ==================================================
-
-                  Row(
-                    mainAxisAlignment:
-                        MainAxisAlignment
-                            .spaceBetween,
-                    children: [
-                      // AMOUNT PAID
-                      Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment
-                                .start,
-                        children: [
-                          const Text(
-                            'Amount Paid',
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: AppTheme
-                                  .silverDark,
-                            ),
-                          ),
-                          Text(
-                            AppConstants
-                                .formatCurrency(
-                              p.amount,
-                            ),
-                            style:
-                                const TextStyle(
-                              fontWeight:
-                                  FontWeight.bold,
-                              fontSize: 14,
-                              color:
-                                  Color(
-                                0xFF065F46,
-                              ),
-                            ),
-                          ),
-                        ],
+                    child: Text(
+                      p.paymentMode.toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF1D4ED8),
                       ),
-
-                      // REMAINING BALANCE
-                      Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment
-                                .end,
-                        children: [
-                          const Text(
-                            'Remaining Balance',
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: AppTheme
-                                  .silverDark,
-                            ),
-                          ),
-                          Text(
-                            AppConstants
-                                .formatCurrency(
-                              p.remainingBalance,
-                            ),
-                            style:
-                                const TextStyle(
-                              fontWeight:
-                                  FontWeight.w800,
-                              fontSize: 13,
-                              color:
-                                  AppTheme
-                                      .goldDark,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),
-            ),
-          );
-        },
-      ),
+              const Divider(height: 18, color: AppTheme.silverBorder),
+              Text(
+                p.customerName ?? 'Customer',
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  color: AppTheme.darkNavy,
+                ),
+              ),
+              Text(
+                'Loan: ${p.displayLoanNo} • ${p.displayPaymentDate}',
+                style: const TextStyle(fontSize: 11.5, color: AppTheme.silverDark),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Amount Paid', style: TextStyle(fontSize: 10.5, color: AppTheme.silverDark)),
+                      Text(
+                        AppConstants.formatCurrency(p.amountPaid),
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w900,
+                          color: const Color(0xFF059669),
+                        ),
+                      ),
+                    ],
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.print_outlined, color: AppTheme.goldDark),
+                    onPressed: () => _printReceipt(p),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

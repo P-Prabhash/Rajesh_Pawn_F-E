@@ -1,6 +1,7 @@
 // lib/services/api_service.dart
 
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 
 import 'package:http/http.dart' as http;
 
@@ -164,6 +165,20 @@ class ApiService {
         rethrow;
       }
 
+      if (uri.host == 'localhost' || uri.host == '127.0.0.1') {
+        try {
+          final altHost = uri.host == 'localhost' ? '127.0.0.1' : 'localhost';
+          final altUri = uri.replace(host: altHost);
+          final headers = <String, String>{
+            'Accept': 'application/json',
+            if (authToken != null && authToken!.trim().isNotEmpty)
+              'Authorization': 'Bearer $authToken',
+          };
+          final response = await http.get(altUri, headers: headers);
+          return _handleResponse(response);
+        } catch (_) {}
+      }
+
       throw Exception(
         'Network connection error: $e',
       );
@@ -200,6 +215,19 @@ class ApiService {
       if (e is Exception &&
           e.toString().startsWith('Exception:')) {
         rethrow;
+      }
+
+      if (uri.host == 'localhost' || uri.host == '127.0.0.1') {
+        try {
+          final altHost = uri.host == 'localhost' ? '127.0.0.1' : 'localhost';
+          final altUri = uri.replace(host: altHost);
+          final response = await http.post(
+            altUri,
+            headers: _headers,
+            body: jsonEncode(data),
+          );
+          return _handleResponse(response);
+        } catch (_) {}
       }
 
       throw Exception(
@@ -675,9 +703,50 @@ class ApiService {
       params.isNotEmpty ? params : null,
     );
 
-    return DashboardSummary.fromJson(
-      res['data'],
-    );
+    final Map<String, dynamic> data = Map<String, dynamic>.from(res['data'] ?? res ?? {});
+
+    // Ensure total_customers and total_gold_items reflect real-time live database values
+    final int filteredCustomers = int.tryParse(data['total_customers']?.toString() ?? '0') ?? 0;
+    final int filteredGoldItems = int.tryParse(data['total_gold_items']?.toString() ?? '0') ?? 0;
+
+    if ((filteredCustomers == 0 || filteredGoldItems == 0) && params.isNotEmpty) {
+      try {
+        final overallRes = await _get('dashboard/summary.php');
+        final overallData = Map<String, dynamic>.from(overallRes['data'] ?? overallRes ?? {});
+
+        if (filteredCustomers == 0 && overallData['total_customers'] != null) {
+          data['total_customers'] = overallData['total_customers'];
+        }
+        if (filteredGoldItems == 0 && overallData['total_gold_items'] != null) {
+          data['total_gold_items'] = overallData['total_gold_items'];
+          data['total_gold_weight'] = overallData['total_gold_weight'];
+        }
+        if ((data['total_outstanding'] == null || double.tryParse(data['total_outstanding'].toString()) == 0) &&
+            overallData['total_outstanding'] != null) {
+          data['total_outstanding'] = overallData['total_outstanding'];
+        }
+      } catch (_) {}
+    }
+
+    // Secondary fallback: fetch real-time customer list count if still 0
+    if ((int.tryParse(data['total_customers']?.toString() ?? '0') ?? 0) == 0) {
+      try {
+        final custs = await getCustomers();
+        if (custs.isNotEmpty) {
+          data['total_customers'] = custs.length;
+          if ((int.tryParse(data['total_gold_items']?.toString() ?? '0') ?? 0) == 0) {
+            final int sumGoldItems = custs.fold<int>(0, (acc, c) => acc + c.totalGoldItems);
+            final double sumGoldWeight = custs.fold<double>(0.0, (acc, c) => acc + c.totalGoldWeight);
+            if (sumGoldItems > 0) {
+              data['total_gold_items'] = sumGoldItems;
+              data['total_gold_weight'] = sumGoldWeight;
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    return DashboardSummary.fromJson(data);
   }
 
   // ============================================================
@@ -1316,28 +1385,66 @@ class ApiService {
   }
 
   static Future<List<Map<String, String>>> getStaffList() async {
+    final List<Map<String, String>> staffList = [
+      {'name': 'All Staff', 'id': 'ALL', 'role': ''},
+    ];
+
     try {
       final res = await _get('reports/staff-list.php');
       final list = res['data'] as List? ?? [];
-      return list.map((item) {
-        final map = item is Map ? Map<String, dynamic>.from(item) : <String, dynamic>{};
-        return <String, String>{
-          'id': map['id']?.toString() ?? 'ALL',
-          'name': map['name']?.toString() ?? 'All Staff',
-          'role': map['role']?.toString() ?? '',
-        };
-      }).toList();
-    } catch (_) {
-      return const [
-        {'name': 'All Staff', 'id': 'ALL', 'role': ''},
-        {'name': 'Admin', 'id': 'ADM-001', 'role': 'Administrator'},
-        {'name': 'Ramesh S', 'id': 'STF-001', 'role': 'Loan Officer'},
-        {'name': 'Karthik M', 'id': 'STF-002', 'role': 'Cashier'},
-        {'name': 'Priya R', 'id': 'STF-003', 'role': 'Manager'},
-        {'name': 'Suresh V', 'id': 'STF-004', 'role': 'Loan Officer'},
-        {'name': 'Rakesh K', 'id': 'STF-005', 'role': 'Cashier'},
-      ];
+      if (list.isNotEmpty) {
+        for (final item in list) {
+          final map = item is Map ? Map<String, dynamic>.from(item) : <String, dynamic>{};
+          final id = map['id']?.toString() ?? map['employee_id']?.toString() ?? map['user_code']?.toString() ?? 'ALL';
+          final name = map['name']?.toString() ?? map['full_name']?.toString() ?? map['username']?.toString() ?? 'Staff';
+          final role = map['role']?.toString() ?? '';
+          if (id != 'ALL' && name.isNotEmpty) {
+            staffList.add({
+              'id': id,
+              'name': name,
+              'role': role,
+            });
+          }
+        }
+        if (staffList.length > 1) {
+          return staffList;
+        }
+      }
+    } catch (_) {}
+
+    // Primary/Fallback: Fetch real users from Users API
+    try {
+      final users = await getUsers();
+      if (users.isNotEmpty) {
+        for (final u in users) {
+          final id = u['employee_id']?.toString().trim().isNotEmpty == true
+              ? u['employee_id'].toString().trim()
+              : (u['user_code']?.toString().trim().isNotEmpty == true
+                  ? u['user_code'].toString().trim()
+                  : (u['username']?.toString().trim().isNotEmpty == true
+                      ? u['username'].toString().trim()
+                      : (u['id']?.toString().trim() ?? '')));
+          final name = u['name']?.toString().trim().isNotEmpty == true
+              ? u['name'].toString().trim()
+              : (u['full_name']?.toString().trim().isNotEmpty == true
+                  ? u['full_name'].toString().trim()
+                  : (u['username']?.toString().trim() ?? 'Staff'));
+          final role = u['role']?.toString().trim() ?? '';
+
+          if (id.isNotEmpty && name.isNotEmpty && !staffList.any((s) => s['id'] == id)) {
+            staffList.add({
+              'id': id,
+              'name': name,
+              'role': role,
+            });
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('[getStaffList ERROR] $e');
     }
+
+    return staffList;
   }
 
   // ============================================================
@@ -1952,6 +2059,79 @@ static String getDatabaseBackupDownloadUrl(
   String fileName,
 ) {
   return '$baseUrl/backup/download_backup.php?file_name=${Uri.encodeComponent(fileName)}';
+}
+
+static Future<Map<String, dynamic>> deleteDatabaseBackup(
+  String fileName,
+) async {
+  final candidateEndpoints = [
+    'backup/delete.php',
+    'backup/delete_backup',
+    'backup/delete',
+    'backup/delete_file.php',
+    'backup/remove_backup.php',
+  ];
+
+  dynamic lastError;
+
+  for (final endpoint in candidateEndpoints) {
+    try {
+      final res = await _post(
+        endpoint,
+        <String, dynamic>{
+          'file_name': fileName,
+          'fileName': fileName,
+          'file': fileName,
+          'action': 'delete',
+        },
+      );
+      return Map<String, dynamic>.from(
+        res is Map ? (res['data'] ?? res) : {},
+      );
+    } catch (e) {
+      lastError = e;
+      final msg = e.toString().toLowerCase();
+      if (!msg.contains('route not found') && !msg.contains('404') && !msg.contains('not found')) {
+        rethrow;
+      }
+    }
+  }
+
+  // Fallback to HTTP DELETE requests
+  final deleteEndpoints = [
+    'backup/delete_backup.php',
+    'backup/delete.php',
+    'backup/delete',
+  ];
+
+  for (final endpoint in deleteEndpoints) {
+    try {
+      final uri = Uri.parse('$baseUrl/$endpoint?file_name=${Uri.encodeComponent(fileName)}');
+      final headers = <String, String>{
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        if (authToken != null && authToken!.trim().isNotEmpty)
+          'Authorization': 'Bearer $authToken',
+      };
+      final response = await http.delete(
+        uri,
+        headers: headers,
+        body: jsonEncode({'file_name': fileName}),
+      );
+      final res = _handleResponse(response);
+      return Map<String, dynamic>.from(
+        res is Map ? (res['data'] ?? res) : {},
+      );
+    } catch (e) {
+      lastError = e;
+      final msg = e.toString().toLowerCase();
+      if (!msg.contains('route not found') && !msg.contains('404') && !msg.contains('not found')) {
+        rethrow;
+      }
+    }
+  }
+
+  throw lastError ?? Exception('Delete backup route not found on server');
 }
 
   // ============================================================

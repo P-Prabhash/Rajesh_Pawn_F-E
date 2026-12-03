@@ -796,7 +796,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           crossAxisAlignment: pw.CrossAxisAlignment.start,
                           children: [
                             pw.Text(
-                              'JAIN GOLD & PAWN SHOP',
+                              'RAJESH GOLD & PAWN SHOP',
                               style: const pw.TextStyle(
                                 color: PdfColor.fromInt(0xFFD4AF37),
                                 fontSize: 13,

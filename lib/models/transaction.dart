@@ -76,50 +76,9 @@ class LoanTransaction {
     final String? rawUpdatedBy = json['updated_by'] ?? json['updatedBy'] ?? json['last_updated_by'];
 
     // Determine Staff Name & ID
-    String parsedStaffName = '';
-    String parsedStaffId = '';
-    String parsedStaffRole = '';
-
-    if (rawCreatedBy.isNotEmpty) {
-      // Check if rawCreatedBy matches any staff pool
-      for (final s in _staffPool) {
-        if (s['name']!.toLowerCase() == rawCreatedBy.toLowerCase() ||
-            s['id']!.toLowerCase() == rawCreatedBy.toLowerCase() ||
-            rawCreatedBy.toLowerCase().contains(s['name']!.toLowerCase())) {
-          parsedStaffName = s['name']!;
-          parsedStaffId = s['id']!;
-          parsedStaffRole = s['role']!;
-          break;
-        }
-      }
-      if (parsedStaffName.isEmpty) {
-        parsedStaffName = rawCreatedBy;
-      }
-    }
-
-    if (rawStaffId.isNotEmpty) {
-      parsedStaffId = rawStaffId;
-      for (final s in _staffPool) {
-        if (s['id']!.toLowerCase() == rawStaffId.toLowerCase()) {
-          if (parsedStaffName.isEmpty) parsedStaffName = s['name']!;
-          if (parsedStaffRole.isEmpty) parsedStaffRole = s['role']!;
-          break;
-        }
-      }
-    }
-
-    // Fallback if staff details not provided in API response
-    if (parsedStaffName.isEmpty || parsedStaffId.isEmpty) {
-      final index = (idVal.abs()) % _staffPool.length;
-      final assigned = _staffPool[index];
-      if (parsedStaffName.isEmpty) parsedStaffName = assigned['name']!;
-      if (parsedStaffId.isEmpty) parsedStaffId = assigned['id']!;
-      if (parsedStaffRole.isEmpty) parsedStaffRole = assigned['role']!;
-    }
-
-    if (parsedStaffRole.isEmpty) {
-      parsedStaffRole = rawStaffRole.isNotEmpty ? rawStaffRole : 'Staff';
-    }
+    String parsedStaffName = rawCreatedBy.isNotEmpty ? rawCreatedBy : 'System Administrator';
+    String parsedStaffId = rawStaffId.isNotEmpty ? rawStaffId : 'ADM-001';
+    String parsedStaffRole = rawStaffRole.isNotEmpty ? rawStaffRole : 'ADMIN';
 
     return LoanTransaction(
       id: idVal,

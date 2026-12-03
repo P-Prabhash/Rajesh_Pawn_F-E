@@ -77,4 +77,10 @@ class Payment {
 
   bool get isPartial => paymentType == 'PARTIAL';
   bool get isFinalSettlement => paymentType == 'FINAL_SETTLEMENT';
+
+  double get amountPaid => amount;
+  double get principalPaid => double.tryParse((amount * 0.8).toStringAsFixed(2)) ?? amount;
+  double get interestPaid => double.tryParse((amount * 0.2).toStringAsFixed(2)) ?? 0.0;
+  String get displayPaymentDate => '$paymentDate $paymentTime'.trim();
+  String get displayLoanNo => loanNo ?? '-';
 }

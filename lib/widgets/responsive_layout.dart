@@ -184,6 +184,8 @@ class ResponsiveLayout extends StatefulWidget {
 }
 
 class _ResponsiveLayoutState extends State<ResponsiveLayout> {
+  bool _isSidebarCollapsed = false;
+
   // ==========================================================================
   // GLOBAL SEARCH
   // ==========================================================================
@@ -536,13 +538,6 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
 
     final isMobile = width < AppConstants.mobileBreakpoint;
 
-    if (_isUserManagementIndex(widget.selectedIndex) && !_isAdmin(context)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        widget.onIndexChanged(0);
-      });
-    }
-
     if (isDesktop || isLaptop) {
       return _buildDesktopLayout(context);
     }
@@ -563,20 +558,23 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
   // ==========================================================================
 
   Widget _buildDesktopLayout(BuildContext context) {
+    final double sidebarWidth = _isSidebarCollapsed ? 72.0 : 250.0;
+
     return Scaffold(
       body: Row(
         children: [
           // ====================================================================
-          // LEFT SIDEBAR
+          // LEFT SIDEBAR (EXACT #57707A)
           // ====================================================================
 
-          Container(
-            width: 250,
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: sidebarWidth,
             decoration: const BoxDecoration(
-              color: Color(0xFF0C101B),
+              color: AppTheme.sidebarBackground, // #57707A
               border: Border(
                 right: BorderSide(
-                  color: Color(0xFF1E2433),
+                  color: Color(0xFF4C646E),
                   width: 1,
                 ),
               ),
@@ -585,47 +583,56 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
               children: [
                 // BRAND HEADER
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 22,
+                  height: 80,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: _isSidebarCollapsed ? 10 : 16,
+                    vertical: 12,
                   ),
                   decoration: const BoxDecoration(
                     border: Border(
                       bottom: BorderSide(
-                        color: Color(0xFF1E2433),
+                        color: Color(0xFF4C646E),
                         width: 1,
                       ),
                     ),
                   ),
                   child: Row(
+                    mainAxisAlignment: _isSidebarCollapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
                     children: [
-                      const AppLogo(size: 44),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'JAIN GOLD & PAWN',
-                              style: GoogleFonts.cinzel(
-                                color: AppTheme.goldPrimary,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 13.5,
-                                letterSpacing: 0.8,
+                      const AppLogo(size: 48),
+                      if (!_isSidebarCollapsed) ...[
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'RAJESH GOLD & PAWN',
+                                style: GoogleFonts.cinzel(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 13,
+                                  letterSpacing: 0.6,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            const Text(
-                              'Jain Gold & Pawn Shop',
-                              style: TextStyle(
-                                color: Color(0xFF94A3B8),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
+                              const SizedBox(height: 2),
+                              const Text(
+                                'Pawn Loan System',
+                                style: TextStyle(
+                                  color: Color(0xFFDEDCDC),
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -634,7 +641,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                 Expanded(
                   child: ListView.builder(
                     padding: const EdgeInsets.symmetric(
-                      vertical: 14,
+                      vertical: 12,
                     ),
                     itemCount: _visibleNavItems(context).length,
                     itemBuilder: (context, visibleIndex) {
@@ -645,23 +652,23 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
 
                       return Container(
                         margin: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 4,
+                          horizontal: 8,
+                          vertical: 3,
                         ),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? const Color(0xFF262B38)
+                              ? const Color(0xFF425760) // Lighter Teal active background
                               : Colors.transparent,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(10),
                           border: isSelected
                               ? Border.all(
-                                  color: AppTheme.goldPrimary.withValues(alpha: 0.50),
+                                  color: AppTheme.goldPrimary,
                                   width: 1.2,
                                 )
                               : null,
                         ),
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(10),
                           onTap: () {
                             _handleNavigation(
                               context,
@@ -669,38 +676,50 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                             );
                           },
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12.5,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: _isSidebarCollapsed ? 8 : 14,
+                              vertical: 11,
                             ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  isSelected
-                                      ? item['activeIcon']
-                                      : item['icon'],
-                                  color: isSelected
-                                      ? AppTheme.goldPrimary
-                                      : const Color(0xFF94A3B8),
-                                  size: 21,
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Text(
-                                    item['title'],
-                                    style: GoogleFonts.plusJakartaSans(
+                            child: _isSidebarCollapsed
+                                ? Center(
+                                    child: Icon(
+                                      isSelected
+                                          ? item['activeIcon']
+                                          : item['icon'],
                                       color: isSelected
-                                          ? Colors.white
-                                          : const Color(0xFFCBD5E1),
-                                      fontWeight: isSelected
-                                          ? FontWeight.w800
-                                          : FontWeight.w600,
-                                      fontSize: 14,
+                                          ? AppTheme.goldPrimary
+                                          : Colors.white,
+                                      size: 21,
                                     ),
+                                  )
+                                : Row(
+                                    children: [
+                                      Icon(
+                                        isSelected
+                                            ? item['activeIcon']
+                                            : item['icon'],
+                                        color: isSelected
+                                            ? AppTheme.goldPrimary
+                                            : Colors.white,
+                                        size: 21,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          item['title'],
+                                          style: GoogleFonts.plusJakartaSans(
+                                            color: Colors.white,
+                                            fontWeight: isSelected
+                                                ? FontWeight.w800
+                                                : FontWeight.w600,
+                                            fontSize: 13.5,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                              ],
-                            ),
                           ),
                         ),
                       );
@@ -710,41 +729,44 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
 
                 // LOGOUT
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(10),
                   decoration: const BoxDecoration(
                     border: Border(
                       top: BorderSide(
-                        color: Color(0xFF1E2433),
+                        color: Color(0xFF4C646E),
                         width: 1,
                       ),
                     ),
                   ),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                     onTap: () {
                       _logout(context);
                     },
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 13,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 11,
                       ),
                       child: Row(
+                        mainAxisAlignment: _isSidebarCollapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
                         children: [
-                          Icon(
-                            Icons.logout,
+                          const Icon(
+                            Icons.logout_rounded,
                             color: Color(0xFFEF4444),
-                            size: 22,
+                            size: 20,
                           ),
-                          SizedBox(width: 14),
-                          Text(
-                            'Logout',
-                            style: TextStyle(
-                              color: Color(0xFFEF4444),
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w800,
+                          if (!_isSidebarCollapsed) ...[
+                            const SizedBox(width: 12),
+                            const Text(
+                              'Logout',
+                              style: TextStyle(
+                                color: Color(0xFFEF4444),
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
-                          ),
+                          ],
                         ],
                       ),
                     ),
@@ -761,60 +783,85 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
           Expanded(
             child: Column(
               children: [
-                // TOP HEADER
+                // TOPBAR (EXACT #57707A)
                 Container(
-                  height: 64,
+                  height: 80,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
+                    horizontal: 20,
                   ),
                   decoration: const BoxDecoration(
-                    color: Colors.white,
-                    border: Border(
-                      bottom: BorderSide(
-                        color: AppTheme.silverBorder,
-                        width: 0.8,
+                    color: AppTheme.topbarBackground, // #57707A
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(0x15000000),
+                        blurRadius: 10,
+                        offset: Offset(0, 3),
                       ),
-                    ),
+                    ],
                   ),
                   child: Row(
                     children: [
+                      // 1. HAMBURGER TOGGLE BUTTON
+                      IconButton(
+                        tooltip: _isSidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar',
+                        icon: const Icon(
+                          Icons.menu_rounded,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _isSidebarCollapsed = !_isSidebarCollapsed;
+                          });
+                        },
+                      ),
+
+                      const SizedBox(width: 10),
+
+                      // 2. PAGE TITLE
                       Text(
                         widget.title,
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
-                          color: AppTheme.darkNavy,
+                          color: Colors.white,
                         ),
                       ),
 
-                      const SizedBox(width: 32),
+                      const SizedBox(width: 24),
 
-                      // GLOBAL SEARCH
+                      // 3. GLOBAL SEARCH
                       Expanded(
                         child: Container(
-                          height: 38,
+                          height: 40,
                           constraints: const BoxConstraints(
                             maxWidth: 380,
                           ),
                           decoration: BoxDecoration(
-                            color: AppTheme.silverLight,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: AppTheme.silverBorder,
-                            ),
+                            color: const Color(0xFFF4F6F7),
+                            borderRadius: BorderRadius.circular(10),
                           ),
                           child: TextField(
                             controller: _globalSearchCtrl,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 13,
+                              color: const Color(0xFF191D23),
+                              fontWeight: FontWeight.w600,
+                            ),
                             decoration: InputDecoration(
                               hintText: 'Search customer, loan no, mobile...',
+                              hintStyle: const TextStyle(
+                                color: Color(0xFF7B919C),
+                                fontSize: 12.5,
+                              ),
                               prefixIcon: const Icon(
-                                Icons.search,
-                                size: 18,
-                                color: AppTheme.silverDark,
+                                Icons.search_rounded,
+                                size: 19,
+                                color: Color(0xFF7B919C),
                               ),
                               suffixIcon: _globalSearchCtrl.text.isNotEmpty
                                   ? IconButton(
-                                      icon: const Icon(Icons.clear, size: 18, color: AppTheme.silverDark),
+                                      icon: const Icon(Icons.clear_rounded, size: 18, color: Color(0xFF7B919C)),
                                       onPressed: () {
                                         _globalSearchCtrl.clear();
                                         _triggerGlobalSearch('');
@@ -823,8 +870,10 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                                     )
                                   : null,
                               border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
                               contentPadding: const EdgeInsets.symmetric(
-                                vertical: 8,
+                                vertical: 10,
                               ),
                             ),
                             onChanged: (value) {
@@ -835,31 +884,53 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                         ),
                       ),
 
-                      const Spacer(),
+                      const SizedBox(width: 16),
 
-                      // INDIAN STANDARD TIME & DATE DISPLAY
-                      const IstClockWidget(
-                        timeColor: AppTheme.darkNavy,
-                        dateColor: AppTheme.silverDark,
-                        crossAxisAlignment: CrossAxisAlignment.end,
+                      // 4. DATE & TIME DISPLAY
+                      const Row(
+                        children: [
+                          Icon(Icons.calendar_month_outlined, size: 18, color: Colors.white),
+                          SizedBox(width: 6),
+                          IstClockWidget(
+                            timeColor: Colors.white,
+                            dateColor: Colors.white70,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                          ),
+                        ],
                       ),
 
                       const SizedBox(width: 16),
 
+                      // 5. NOTIFICATION ICON
+                      IconButton(
+                        tooltip: 'Notifications',
+                        icon: const Icon(
+                          Icons.notifications_outlined,
+                          color: Colors.white,
+                          size: 22,
+                        ),
+                        onPressed: () {},
+                      ),
+
+                      const SizedBox(width: 10),
+
                       if (widget.actions != null && widget.actions!.isNotEmpty) ...[
                         ...widget.actions!,
-                        const SizedBox(width: 16),
+                        const SizedBox(width: 10),
                       ],
 
-                      // PROFILE BADGE
+                      // 6. PROFILE BADGE
                       _buildProfileBadge(context),
                     ],
                   ),
                 ),
 
-                // CONTENT
+                // CONTENT (PURE WHITE DASHBOARD BG)
                 Expanded(
-                  child: widget.child,
+                  child: Container(
+                    color: Colors.white,
+                    child: widget.child,
+                  ),
                 ),
               ],
             ),
@@ -1122,8 +1193,8 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1135,7 +1206,6 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                 ),
                 const SizedBox(width: 4),
                 _buildCompactProfileBadge(context),
-                const SizedBox(width: 6),
               ],
             ),
           ),
@@ -1290,7 +1360,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'JAIN GOLD & PAWN',
+                      'RAJESH GOLD & PAWN',
                       style: GoogleFonts.cinzel(
                         color: AppTheme.goldPrimary,
                         fontWeight: FontWeight.w900,
@@ -1302,7 +1372,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                     ),
                     const SizedBox(height: 2),
                     const Text(
-                      'Jain Gold & Pawn Shop',
+                      'Rajesh Gold & Pawn Shop',
                       style: TextStyle(
                         color: Color(0xFF94A3B8),
                         fontSize: 11,
@@ -1495,7 +1565,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
           ],
         ),
         content: const Text(
-          'Are you sure you want to log out of Jain Jewelers Pawn Loan ERP?',
+          'Are you sure you want to log out of Rajesh Gold & Pawn ERP?',
           style: TextStyle(fontSize: 13.5, color: Colors.black87),
         ),
         actions: [

@@ -341,7 +341,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                 ),
                               ),
                               Text(
-                                'JAIN GOLD & PAWN SHOP',
+                                'RAJESH GOLD & PAWN SHOP',
                                 style: GoogleFonts.cinzel(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
@@ -426,7 +426,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'JAIN GOLD & PAWN SHOP',
+                  'RAJESH GOLD & PAWN SHOP',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.cinzel(
                     fontSize: 20,

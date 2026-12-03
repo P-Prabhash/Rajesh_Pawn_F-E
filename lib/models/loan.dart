@@ -92,32 +92,46 @@ class Loan {
       '0',
     ) ?? 0;
 
+    final double principal = double.tryParse(json['principal_amount']?.toString() ?? json['principal']?.toString() ?? json['amount']?.toString() ?? '0.0') ?? 0.0;
+    final double interest = double.tryParse(json['total_interest']?.toString() ?? json['interest_amount']?.toString() ?? json['interest']?.toString() ?? '0.0') ?? 0.0;
+    final double paid = double.tryParse(json['total_paid']?.toString() ?? json['paid_amount']?.toString() ?? '0.0') ?? 0.0;
+
+    double due = double.tryParse(json['total_due']?.toString() ?? json['total_amount_due']?.toString() ?? json['due']?.toString() ?? '0.0') ?? 0.0;
+    if (due <= 0.0 && principal > 0.0) {
+      due = principal + interest;
+    }
+
+    double balance = double.tryParse(json['remaining_balance']?.toString() ?? json['balance']?.toString() ?? json['outstanding']?.toString() ?? json['remaining_amount']?.toString() ?? '-1') ?? -1;
+    if (balance < 0) {
+      balance = (due - paid).clamp(0.0, double.infinity);
+    }
+
     return Loan(
       id: int.tryParse(json['id']?.toString() ?? '0') ?? 0,
-      loanNo: json['loan_no'] ?? '',
+      loanNo: json['loan_no'] ?? json['loan_code'] ?? '',
       manualLoanNo: json['manual_loan_no'],
-      customerId: int.tryParse(json['customer_id']?.toString() ?? '0') ?? 0,
+      customerId: int.tryParse(json['customer_id']?.toString() ?? json['customerId']?.toString() ?? '0') ?? 0,
       loanType: json['loan_type'] ?? 'NEW_LOAN',
-      openedDate: json['opened_date'] ?? '',
+      openedDate: json['opened_date'] ?? json['created_at'] ?? '',
       manualOpenedDate: json['manual_opened_date'],
       closedDate: json['closed_date'],
       manualClosedDate: json['manual_closed_date'],
-      principalAmount: double.tryParse(json['principal_amount']?.toString() ?? '0.0') ?? 0.0,
+      principalAmount: principal,
       monthlyInterestRate: double.tryParse(json['monthly_interest_rate']?.toString() ?? '2.0') ?? 2.0,
       interestType: json['interest_type'] ?? 'MONTHLY_SIMPLE',
-      totalInterest: double.tryParse(json['total_interest']?.toString() ?? '0.0') ?? 0.0,
+      totalInterest: interest,
       manualFinalInterest: double.tryParse(json['manual_final_interest']?.toString() ?? '0.0') ?? 0.0,
-      totalDue: double.tryParse(json['total_due']?.toString() ?? '0.0') ?? 0.0,
-      totalPaid: double.tryParse(json['total_paid']?.toString() ?? '0.0') ?? 0.0,
-      remainingBalance: double.tryParse(json['remaining_balance']?.toString() ?? '0.0') ?? 0.0,
-      status: json['status'] ?? 'ACTIVE',
+      totalDue: due,
+      totalPaid: paid,
+      remainingBalance: balance,
+      status: (json['status']?.toString().toUpperCase() ?? 'ACTIVE'),
       remarks: json['remarks'],
       createdAt: json['created_at'],
       updatedAt: json['updated_at'],
-      customerName: json['customer_name'],
-      customerCode: json['customer_code'],
-      customerMobile: json['customer_mobile'],
-      customerPhoto: json['customer_photo'],
+      customerName: json['customer_name'] ?? json['customerName'],
+      customerCode: json['customer_code'] ?? json['customerCode'],
+      customerMobile: json['customer_mobile'] ?? json['mobile'],
+      customerPhoto: json['customer_photo'] ?? json['photo_url'],
       totalItemsCount: itemsCount,
       totalPledgedWeight: pledgedW,
       totalReleasedWeight: releasedW,

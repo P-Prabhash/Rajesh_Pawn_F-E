@@ -5,78 +5,79 @@ import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
   // ============================================================
-  // GOLD
+  // EXACT PALETTE SPECIFICATION
   // ============================================================
 
-  static const Color goldPrimary =
-      Color(0xFFD4AF37);
+  static const Color sidebarBackground = Color(0xFF57707A); // #57707A Teal
+  static const Color topbarBackground = Color(0xFF57707A); // #57707A Teal
+  static const Color dashboardBg = Color(0xFFFFFFFF); // #FFFFFF Pure White
+  static const Color cardBg = Color(0xFFFFFFFF); // #FFFFFF White Card
+  static const Color primaryText = Color(0xFF191D23); // #191D23 Dark Charcoal
+  static const Color accentDarkTeal = Color(0xFF245B64); // #245B64 Dark Teal
+  static const Color secondaryText = Color(0xFF7B919C); // #7B919C Blue Grey
+  static const Color lightGreyBorder = Color(0xFFE2E8EB); // #E2E8EB Light Grey
+  static const Color mutedBg = Color(0xFFF4F6F7); // #F4F6F7 Light Grey
 
-  static const Color goldDark =
-      Color(0xFFAA7C11);
+  // Gold & Highlights
+  static const Color goldPrimary = Color(0xFFD4AF37); // Imperial Gold
+  static const Color goldDark = Color(0xFFB8860B);
+  static const Color goldLight = Color(0xFFFEF3C7);
+  static const Color goldAccent = Color(0xFFF59E0B);
 
-  static const Color goldLight =
-      Color(0xFFF7E7CE);
+  // Backward Compatibility Aliases
+  static const Color silverPrimary = Color(0xFF7B919C);
+  static const Color silverLight = Color(0xFFF4F6F7);
+  static const Color silverDark = Color(0xFF7B919C);
+  static const Color silverBorder = Color(0xFFE2E8EB);
 
-  static const Color goldAccent =
-      Color(0xFFFFD700);
+  static const Color darkNavy = Color(0xFF191D23);
+  static const Color darkNavyLight = Color(0xFF245B64);
+  static const Color darkCharcoal = Color(0xFF191D23);
 
-  // ============================================================
-  // SILVER
-  // ============================================================
+  static const Color backgroundLight = Color(0xFFFFFFFF);
+  static const Color surfaceWhite = Color(0xFFFFFFFF);
 
-  static const Color silverPrimary =
-      Color(0xFF94A3B8);
+  static const LinearGradient goldGradient = LinearGradient(
+    colors: [Color(0xFFD4AF37), Color(0xFFF59E0B)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
 
-  static const Color silverLight =
-      Color(0xFFF1F5F9);
+  static const LinearGradient darkNavyGradient = LinearGradient(
+    colors: [Color(0xFF57707A), Color(0xFF245B64)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
 
-  static const Color silverDark =
-      Color(0xFF64748B);
+  // Status Badges
+  static const Color statusActive = Color(0xFF059669);
+  static const Color statusClosed = Color(0xFF7B919C);
+  static const Color statusPending = Color(0xFFD97706);
+  static const Color statusDanger = Color(0xFFE11D48);
+  static const Color statusInfo = Color(0xFF2563EB);
 
-  static const Color silverBorder =
-      Color(0xFFCBD5E1);
-
-  // ============================================================
-  // NAVY / DARK
-  // ============================================================
-
-  static const Color darkNavy =
-      Color(0xFF0F172A);
-
-  static const Color darkNavyLight =
-      Color(0xFF1E293B);
-
-  static const Color darkCharcoal =
-      Color(0xFF1A1A1A);
-
-  // ============================================================
-  // BACKGROUNDS
-  // ============================================================
-
-  static const Color backgroundLight =
-      Color(0xFFF8FAFC);
-
-  static const Color surfaceWhite =
-      Color(0xFFFFFFFF);
-
-  // ============================================================
-  // STATUS
-  // ============================================================
-
-  static const Color statusActive =
-      Color(0xFF0D9488);
-
-  static const Color statusClosed =
-      Color(0xFF64748B);
-
-  static const Color statusPending =
-      Color(0xFFD97706);
-
-  static const Color statusDanger =
-      Color(0xFFDC2626);
-
-  static const Color statusInfo =
-      Color(0xFF2563EB);
+  // Card Decoration Helper
+  static BoxDecoration cardDecoration({
+    Color backgroundColor = Colors.white,
+    Color borderColor = lightGreyBorder,
+    double borderRadius = 14.0,
+    bool hasShadow = true,
+  }) {
+    return BoxDecoration(
+      color: backgroundColor,
+      borderRadius: BorderRadius.circular(borderRadius),
+      border: Border.all(color: borderColor, width: 1.0),
+      boxShadow: hasShadow
+          ? const [
+              BoxShadow(
+                color: Color(0x0A000000),
+                blurRadius: 14,
+                offset: Offset(0, 4),
+              ),
+            ]
+          : null,
+    );
+  }
 
   // ============================================================
   // GLOBAL LIGHT THEME
@@ -1021,43 +1022,6 @@ class AppTheme {
       ),
     );
   }
-
-  // ============================================================
-  // GOLD GRADIENT
-  // ============================================================
-
-  static const LinearGradient goldGradient =
-      LinearGradient(
-    colors: [
-      Color(0xFFE5C058),
-      Color(0xFFD4AF37),
-      Color(0xFFAA7C11),
-    ],
-
-    begin:
-        Alignment.topLeft,
-
-    end:
-        Alignment.bottomRight,
-  );
-
-  // ============================================================
-  // DARK NAVY GRADIENT
-  // ============================================================
-
-  static const LinearGradient darkNavyGradient =
-      LinearGradient(
-    colors: [
-      Color(0xFF0F172A),
-      Color(0xFF1E293B),
-    ],
-
-    begin:
-        Alignment.topLeft,
-
-    end:
-        Alignment.bottomRight,
-  );
 
   // ============================================================
   // SILVER GRADIENT

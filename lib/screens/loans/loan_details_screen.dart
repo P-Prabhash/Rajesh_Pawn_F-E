@@ -133,7 +133,10 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
       if (mounted) {
         showResponsiveDialog(
           context: context,
-          child: A4ReceiptViewer(receiptData: receiptMap),
+          child: A4ReceiptViewer(
+            receiptData: receiptMap,
+            isDialog: true,
+          ),
         );
       }
     } catch (e) {
@@ -248,7 +251,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
     final double remainingPledgedWeight = double.tryParse(weights['remaining_pledged_weight']?.toString() ?? '0') ?? 0.0;
     final double progress = loan.totalDue > 0 ? (loan.totalPaid / loan.totalDue).clamp(0.0, 1.0) : 0.0;
 
-    return Material(
+    final mainContent = Material(
       color: AppTheme.backgroundLight,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -257,7 +260,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
             title: '${loan.loanNo} • ${loan.loanType.replaceAll('_', ' ')}',
             subtitle: 'Opened: ${loan.displayCreationDate}',
             icon: Icons.description_outlined,
-            onBack: widget.onBack ?? () => Navigator.of(context).pop(),
+            onBack: widget.onBack ?? (Navigator.canPop(context) ? () => Navigator.of(context).pop() : null),
           ),
           Expanded(
             child: SingleChildScrollView(
@@ -349,6 +352,23 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
   ],
 ),
 );
+
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    if (widget.onBack == null && canPop) {
+      return ResponsiveLayout(
+        selectedIndex: 2,
+        title: '${loan.loanNo} • ${loan.loanType.replaceAll('_', ' ')}',
+        onIndexChanged: (idx) {
+          Navigator.of(context).pop();
+          if (widget.onNavigate != null) {
+            widget.onNavigate!(idx);
+          }
+        },
+        child: mainContent,
+      );
+    }
+
+    return mainContent;
 }
 
   // Panel 1: Customer Card

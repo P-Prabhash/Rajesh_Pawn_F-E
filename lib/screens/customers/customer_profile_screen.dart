@@ -15,6 +15,7 @@ import '../../providers/mobile_title_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/gold_badge.dart';
 import '../../widgets/module_header.dart';
+import '../../widgets/responsive_layout.dart';
 import '../gold/add_gold_screen.dart';
 import '../loans/create_new_loan_screen.dart';
 import '../loans/loan_details_screen.dart';
@@ -153,7 +154,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
       );
     }
 
-    return Material(
+    final mainContent = Material(
       color: AppTheme.backgroundLight,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -162,7 +163,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
             title: '${customer.name} (${customer.customerCode})',
             subtitle: 'Customer ID: ${customer.customerCode} • Phone: ${customer.mobile}',
             icon: Icons.person_outline,
-            onBack: widget.onBack ?? () => Navigator.of(context).pop(),
+            onBack: widget.onBack ?? (Navigator.canPop(context) ? () => Navigator.of(context).pop() : null),
           ),
           Expanded(
             child: SingleChildScrollView(
@@ -202,6 +203,23 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
         ],
       ),
     );
+
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    if (widget.onBack == null && canPop) {
+      return ResponsiveLayout(
+        selectedIndex: 1,
+        title: 'Customer Profile',
+        onIndexChanged: (idx) {
+          Navigator.of(context).pop();
+          if (widget.onNavigate != null) {
+            widget.onNavigate!(idx);
+          }
+        },
+        child: mainContent,
+      );
+    }
+
+    return mainContent;
   }
 
   Widget _buildCustomerAvatar(String? photoUrl, String name, {required double radius}) {
@@ -364,11 +382,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
 
     return Container(
       padding: EdgeInsets.all(isMobile ? 12 : isTablet ? 16 : 20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.silverBorder, width: 0.8),
-      ),
+      decoration: AppTheme.cardDecoration(hasShadow: true),
       child: isMobile
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -809,15 +823,19 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
               onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => LoanDetailsScreen(
-                      loanId: l.id,
-                      onNavigate: widget.onNavigate,
+                if (widget.onNavigate != null) {
+                  widget.onNavigate!(2, initialParams: {'action': 'view_loan', 'loan_id': l.id});
+                } else {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => LoanDetailsScreen(
+                        loanId: l.id,
+                        onNavigate: widget.onNavigate,
+                      ),
                     ),
-                  ),
-                );
+                  );
+                }
               },
               child: Container(
                 padding: const EdgeInsets.all(12),
@@ -993,15 +1011,19 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
 
           return InkWell(
             onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => LoanDetailsScreen(
-                    loanId: l.id,
-                    onNavigate: widget.onNavigate,
+              if (widget.onNavigate != null) {
+                widget.onNavigate!(2, initialParams: {'action': 'view_loan', 'loan_id': l.id});
+              } else {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => LoanDetailsScreen(
+                      loanId: l.id,
+                      onNavigate: widget.onNavigate,
+                    ),
                   ),
-                ),
-              );
+                );
+              }
             },
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 11),
@@ -1104,15 +1126,19 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> with Sing
 
         return InkWell(
           onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => LoanDetailsScreen(
-                  loanId: l.id,
-                  onNavigate: widget.onNavigate,
+            if (widget.onNavigate != null) {
+              widget.onNavigate!(2, initialParams: {'action': 'view_loan', 'loan_id': l.id});
+            } else {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => LoanDetailsScreen(
+                    loanId: l.id,
+                    onNavigate: widget.onNavigate,
+                  ),
                 ),
-              ),
-            );
+              );
+            }
           },
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),

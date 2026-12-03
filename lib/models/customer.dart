@@ -52,11 +52,11 @@ class Customer {
       status: json['status'] ?? 'ACTIVE',
       createdAt: json['created_at'],
       updatedAt: json['updated_at'],
-      totalGoldItems: int.tryParse(json['total_gold_items']?.toString() ?? '0') ?? 0,
-      totalGoldWeight: double.tryParse(json['total_gold_weight']?.toString() ?? '0.0') ?? 0.0,
-      totalLoans: int.tryParse(json['total_loans']?.toString() ?? '0') ?? 0,
-      activeLoans: int.tryParse(json['active_loans']?.toString() ?? '0') ?? 0,
-      totalOutstanding: double.tryParse(json['total_outstanding']?.toString() ?? '0.0') ?? 0.0,
+      totalGoldItems: int.tryParse(json['total_gold_items']?.toString() ?? json['gold_items']?.toString() ?? json['total_items']?.toString() ?? '0') ?? 0,
+      totalGoldWeight: double.tryParse(json['total_gold_weight']?.toString() ?? json['gold_weight']?.toString() ?? json['pledged_weight']?.toString() ?? '0.0') ?? 0.0,
+      totalLoans: int.tryParse(json['total_loans']?.toString() ?? json['loans_count']?.toString() ?? '0') ?? 0,
+      activeLoans: int.tryParse(json['active_loans']?.toString() ?? json['active_loans_count']?.toString() ?? '0') ?? 0,
+      totalOutstanding: double.tryParse(json['total_outstanding']?.toString() ?? json['outstanding']?.toString() ?? '0.0') ?? 0.0,
     );
   }
 

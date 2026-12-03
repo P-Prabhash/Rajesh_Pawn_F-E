@@ -205,7 +205,7 @@ class _SplashScreenState extends State<SplashScreen>
                               children: [
                                 // SHOP NAME
                                 Text(
-                                  'Jain Jewelers',
+                                  'Rajesh Gold & Pawn',
                                   textAlign: TextAlign.center,
                                   style: GoogleFonts.cinzel(
                                     fontSize: 42,

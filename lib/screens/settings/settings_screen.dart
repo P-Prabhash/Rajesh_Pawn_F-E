@@ -1264,18 +1264,8 @@ class _SettingsScreenState
   }) {
     return Container(
       width: double.infinity,
-      padding:
-          const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(12),
-        border: Border.all(
-          color:
-              AppTheme.silverBorder,
-          width: 0.8,
-        ),
-      ),
+      padding: const EdgeInsets.all(20),
+      decoration: AppTheme.cardDecoration(hasShadow: true),
       child: child,
     );
   }

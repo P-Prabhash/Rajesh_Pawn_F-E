@@ -1529,6 +1529,7 @@ class _CreateExistingLoanScreenState
                     receiptData: receipt is Map<String, dynamic>
                         ? receipt
                         : Map<String, dynamic>.from(receipt as Map),
+                    isDialog: true,
                   ),
                 );
               },

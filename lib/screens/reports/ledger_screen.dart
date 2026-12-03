@@ -12,6 +12,7 @@ import '../../providers/mobile_title_provider.dart';
 import '../../providers/report_provider.dart';
 import '../../services/ledger_print_service.dart';
 import '../../widgets/app_notification.dart';
+import '../../widgets/responsive_layout.dart';
 import '../../widgets/swipe_back_detector.dart';
 
 class LedgerScreen extends StatefulWidget {
@@ -43,12 +44,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
   // Fallback Staff Members list for filter
   static const List<Map<String, String>> _fallbackStaffList = [
     {'name': 'All Staff', 'id': 'ALL', 'role': ''},
-    {'name': 'Admin', 'id': 'ADM-001', 'role': 'Administrator'},
-    {'name': 'Ramesh S', 'id': 'STF-001', 'role': 'Loan Officer'},
-    {'name': 'Karthik M', 'id': 'STF-002', 'role': 'Cashier'},
-    {'name': 'Priya R', 'id': 'STF-003', 'role': 'Manager'},
-    {'name': 'Suresh V', 'id': 'STF-004', 'role': 'Loan Officer'},
-    {'name': 'Rakesh K', 'id': 'STF-005', 'role': 'Cashier'},
   ];
 
   // Modules list for filter
@@ -86,6 +81,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
 
   bool _isMobile(double width) => width < mobileBreakpoint;
   bool _isTablet(double width) => width >= mobileBreakpoint && width < desktopBreakpoint;
+
 
   num _toNum(dynamic value) {
     if (value == null) return 0;
@@ -256,7 +252,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
             ? filteredTransactions.sublist(startIndex, (startIndex + _rowsPerPage).clamp(0, filteredTransactions.length))
             : filteredTransactions);
 
-    return SwipeBackDetector(
+    final mainContent = SwipeBackDetector(
       enabled: mobile,
       onSwipeBack: widget.onBack,
       child: Scaffold(
@@ -340,6 +336,20 @@ class _LedgerScreenState extends State<LedgerScreen> {
         ),
       ),
     );
+
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    if (widget.onBack == null && canPop) {
+      return ResponsiveLayout(
+        selectedIndex: 7,
+        title: 'Central Transaction Ledger',
+        onIndexChanged: (idx) {
+          Navigator.of(context).pop();
+        },
+        child: mainContent,
+      );
+    }
+
+    return mainContent;
   }
 
   // ============================================================
@@ -1227,13 +1237,18 @@ class _LedgerScreenState extends State<LedgerScreen> {
   }
 
   Color _getAvatarColor(String name) {
-    final lower = name.toLowerCase();
-    if (lower.contains('ramesh')) return const Color(0xFF2563EB);
-    if (lower.contains('karthik')) return const Color(0xFF9333EA);
-    if (lower.contains('priya')) return const Color(0xFFEC4899);
-    if (lower.contains('suresh')) return const Color(0xFF16A34A);
-    if (lower.contains('rakesh')) return const Color(0xFF0284C7);
-    return AppTheme.goldDark;
+    if (name.trim().isEmpty) return AppTheme.goldDark;
+    final hash = name.codeUnits.fold<int>(0, (prev, elem) => prev + elem);
+    const colors = [
+      Color(0xFF2563EB),
+      Color(0xFF9333EA),
+      Color(0xFFEC4899),
+      Color(0xFF16A34A),
+      Color(0xFF0284C7),
+      Color(0xFFD97706),
+      Color(0xFF0D9488),
+    ];
+    return colors[hash % colors.length];
   }
 
   String _sanitizeRemark(String? remark) {

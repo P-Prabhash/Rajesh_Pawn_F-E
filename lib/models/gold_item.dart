@@ -69,6 +69,9 @@ class GoldItem {
     };
   }
 
+  String get name => itemName;
+  String get itemCode => lockerNo ?? 'G-${id.toString().padLeft(3, '0')}';
+
   bool get isAvailable => status == 'AVAILABLE';
   bool get isPledged => status == 'PLEDGED';
   bool get isReleased => status == 'RELEASED';

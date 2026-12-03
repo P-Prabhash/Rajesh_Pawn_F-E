@@ -251,7 +251,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         Text(
           label,
           style: const TextStyle(
-            color: Colors.white70,
+            color: Color(0xFF7B919C),
             fontSize: 11,
             fontWeight: FontWeight.w600,
           ),
@@ -264,8 +264,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             height: 38,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: const Color(0xFFF4F6F7),
               borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFE2E8EB)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -273,7 +274,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Text(
                   dateStr,
                   style: GoogleFonts.plusJakartaSans(
-                    color: AppTheme.darkNavy,
+                    color: const Color(0xFF191D23),
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                   ),
@@ -282,7 +283,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 const Icon(
                   Icons.calendar_today_outlined,
                   size: 15,
-                  color: AppTheme.darkNavy,
+                  color: Color(0xFF245B64),
                 ),
               ],
             ),
@@ -302,7 +303,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         const Text(
           'Type',
           style: TextStyle(
-            color: Colors.white70,
+            color: Color(0xFF7B919C),
             fontSize: 11,
             fontWeight: FontWeight.w600,
           ),
@@ -312,8 +313,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           height: 38,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: const Color(0xFFF4F6F7),
             borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: const Color(0xFFE2E8EB)),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
@@ -322,10 +324,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               icon: const Icon(
                 Icons.keyboard_arrow_down_rounded,
                 size: 20,
-                color: AppTheme.darkNavy,
+                color: Color(0xFF245B64),
               ),
               style: GoogleFonts.plusJakartaSans(
-                color: AppTheme.darkNavy,
+                color: const Color(0xFF191D23),
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
@@ -1020,17 +1022,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
         vertical: mobile ? 12 : 16,
       ),
       decoration: BoxDecoration(
-        gradient: AppTheme.darkNavyGradient,
-        borderRadius: BorderRadius.circular(18),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppTheme.goldPrimary.withValues(alpha: 0.5),
-          width: 1.2,
+          color: const Color(0xFFE2E8EB),
+          width: 1.0,
         ),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
+            color: Color(0x0A000000),
             blurRadius: 12,
-            offset: const Offset(0, 6),
+            offset: Offset(0, 4),
           )
         ],
       ),
@@ -1050,20 +1052,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  "JAIN JEWELERS",
+                  "RAJESH GOLD & PAWN",
                   style: GoogleFonts.cinzel(
-                    color: AppTheme.goldPrimary,
+                    color: const Color(0xFF191D23),
                     fontSize: mobile ? 18 : 22,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0.8,
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
+                const Text(
                   "Gold & Silver Pawn Loan Management System",
                   style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: mobile ? 11 : 13,
+                    color: Color(0xFF7B919C),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],

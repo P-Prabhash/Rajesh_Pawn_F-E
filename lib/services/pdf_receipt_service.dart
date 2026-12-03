@@ -272,7 +272,7 @@ class PdfReceiptService {
                   pw.CrossAxisAlignment.start,
               children: [
                 pw.Text(
-                  'JAIN GOLD & PAWN SHOP',
+                  'RAJESH GOLD & PAWN SHOP',
                   style: const pw.TextStyle(
                     color: pdfGold,
                     fontSize: 13,

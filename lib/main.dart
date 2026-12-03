@@ -332,21 +332,26 @@ class _MainScreenState extends State<MainScreen> {
 
   Widget _buildBody() {
     if (!_canAccessTab(_currentTabIndex)) {
+      int firstValidTab = -1;
       for (int i = 0; i < _titles.length; i++) {
         if (_canAccessTab(i)) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              setState(() {
-                _currentTabIndex = i;
-              });
-            }
-          });
-          return const Center(
-            child: CircularProgressIndicator(color: AppTheme.goldPrimary),
-          );
+          firstValidTab = i;
+          break;
         }
       }
-      return _buildAccessDeniedScreen();
+      if (firstValidTab == -1) {
+        return _buildAccessDeniedScreen();
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _currentTabIndex != firstValidTab) {
+          setState(() {
+            _currentTabIndex = firstValidTab;
+          });
+        }
+      });
+      return const Center(
+        child: CircularProgressIndicator(color: AppTheme.goldPrimary),
+      );
     }
 
     switch (_currentTabIndex) {
@@ -444,17 +449,7 @@ class _MainScreenState extends State<MainScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     if (!auth.isAuthenticated) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
-        }
-      });
-      return const Scaffold(
-        backgroundColor: AppTheme.darkNavy,
-        body: Center(
-          child: CircularProgressIndicator(color: AppTheme.goldPrimary),
-        ),
-      );
+      return const LoginScreen();
     }
 
     return ResponsiveLayout(

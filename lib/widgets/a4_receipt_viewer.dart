@@ -12,18 +12,21 @@ import '../config/theme.dart';
 import '../providers/mobile_title_provider.dart';
 import '../services/api_service.dart';
 import '../services/pdf_receipt_service.dart';
+import 'responsive_layout.dart';
 import 'swipe_back_detector.dart';
 
 class A4ReceiptViewer extends StatefulWidget {
   final Map<String, dynamic> receiptData;
   final VoidCallback? onClose;
   final bool isDialog;
+  final bool showToolbar;
 
   const A4ReceiptViewer({
     super.key,
     required this.receiptData,
     this.onClose,
     this.isDialog = true,
+    this.showToolbar = true,
   });
 
   @override
@@ -37,6 +40,11 @@ class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
   void initState() {
     super.initState();
     _scrollController = ScrollController();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<MobileTitleProvider>().setTitle('Receipts');
+      }
+    });
   }
 
   @override
@@ -357,20 +365,12 @@ class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
     final mobile = _isMobile(width);
     final tablet = _isTablet(width);
 
-    if (mobile) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          context.read<MobileTitleProvider>().setTitle('Receipts');
-        }
-      });
-    }
-
-    return SwipeBackDetector(
+    final mainContent = SwipeBackDetector(
       enabled: mobile,
       onSwipeBack: () => _handleClose(context),
       child: Material(
         color: AppTheme.backgroundLight,
-        child: Container(
+        child: SizedBox(
           width: double.infinity,
           height: double.infinity,
           child: _buildViewerContainer(
@@ -381,6 +381,22 @@ class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
         ),
       ),
     );
+
+    final hasResponsiveLayout = context.findAncestorWidgetOfExactType<ResponsiveLayout>() != null;
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+
+    if (!widget.isDialog && !hasResponsiveLayout && canPop) {
+      return ResponsiveLayout(
+        selectedIndex: 6,
+        title: 'A4 Official Receipt Preview',
+        onIndexChanged: (idx) {
+          _handleClose(context);
+        },
+        child: mainContent,
+      );
+    }
+
+    return mainContent;
   }
 
   // ============================================================
@@ -396,11 +412,12 @@ class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
       color: Colors.white,
       child: Column(
         children: [
-          _buildToolbar(
-            context,
-            mobile: mobile,
-            tablet: tablet,
-          ),
+          if (widget.showToolbar)
+            _buildToolbar(
+              context,
+              mobile: mobile,
+              tablet: tablet,
+            ),
           Expanded(
             child: Container(
               color: AppTheme.backgroundLight,
@@ -747,7 +764,7 @@ class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'JAIN GOLD & PAWN SHOP',
+          'RAJESH GOLD & PAWN SHOP',
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: GoogleFonts.cinzel(

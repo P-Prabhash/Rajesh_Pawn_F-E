@@ -8,7 +8,7 @@ class AppConstants {
   // ============================================================
 
   static const String appName =
-      'Jain Jewelers';
+      'Rajesh Gold & Pawn';
 
   static const String appVersion = '1.0.0';
 
@@ -19,7 +19,7 @@ class AppConstants {
   // static const String defaultApiBaseUrl =
   //   'https://api.jainjawellery.com';
   static const String defaultApiBaseUrl =
-    'http://localhost:5000';
+    'http://127.0.0.1:5000';
 
   static const String baseUrl =
       defaultApiBaseUrl;
