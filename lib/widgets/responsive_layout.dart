@@ -571,27 +571,21 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
             duration: const Duration(milliseconds: 200),
             width: sidebarWidth,
             decoration: const BoxDecoration(
-              color: AppTheme.sidebarBackground, // #57707A
-              border: Border(
-                right: BorderSide(
-                  color: Color(0xFF4C646E),
-                  width: 1,
-                ),
-              ),
+              color: AppTheme.sidebarBackground, // #005B55
             ),
             child: Column(
               children: [
                 // BRAND HEADER
                 Container(
-                  height: 80,
+                  height: 72,
                   padding: EdgeInsets.symmetric(
                     horizontal: _isSidebarCollapsed ? 4 : 12,
-                    vertical: 12,
+                    vertical: 10,
                   ),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     border: Border(
                       bottom: BorderSide(
-                        color: Color(0xFF4C646E),
+                        color: Colors.white.withValues(alpha: 0.12),
                         width: 1,
                       ),
                     ),
@@ -812,21 +806,14 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
           Expanded(
             child: Column(
               children: [
-                // TOPBAR (EXACT #57707A)
+                // TOPBAR (EXACT #005B55 SEAMLESS MERGE)
                 Container(
-                  height: 80,
+                  height: 72,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                   ),
                   decoration: const BoxDecoration(
-                    color: AppTheme.topbarBackground, // #57707A
-                    boxShadow: [
-                      BoxShadow(
-                        color: Color(0x15000000),
-                        blurRadius: 10,
-                        offset: Offset(0, 3),
-                      ),
-                    ],
+                    color: AppTheme.sidebarBackground, // Seamless merge with sidebar #005B55
                   ),
                   child: Row(
                     children: [
@@ -869,7 +856,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                           child: Container(
                             height: 40,
                             constraints: const BoxConstraints(
-                              maxWidth: 420,
+                              maxWidth: 460,
                             ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF4F6F7),
@@ -889,9 +876,9 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                                   fontWeight: FontWeight.w600,
                                 ),
                                 decoration: InputDecoration(
-                                  filled: false, // Prevents theme rectangular fill from overlaying rounded pill
+                                  filled: false,
                                   fillColor: Colors.transparent,
-                                  hintText: 'Search customer, loan no, mobile...',
+                                  hintText: 'Search customer, loan no, mobile, aadhaar...',
                                   hintStyle: const TextStyle(
                                     color: Color(0xFF7B919C),
                                     fontSize: 12.5,
@@ -930,29 +917,21 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
 
                       const SizedBox(width: 16),
 
-                      // 4. RIGHT TRAILING CONTROLS (DATE/TIME, NOTIFICATION, ADMIN PROFILE)
+                      // 4. RIGHT TRAILING CONTROLS (CLOCK BOX, NOTIFICATION BELL, ADMIN PROFILE BADGE)
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.calendar_month_outlined, size: 18, color: Colors.white),
-                            const SizedBox(width: 6),
-                            const IstClockWidget(
-                              timeColor: Colors.white,
-                              dateColor: Colors.white70,
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            Container(
+                              width: 1.2,
+                              height: 26,
+                              color: Colors.white.withValues(alpha: 0.22),
                             ),
-                            const SizedBox(width: 14),
-                            IconButton(
-                              tooltip: 'Notifications',
-                              icon: const Icon(
-                                Icons.notifications_outlined,
-                                color: Colors.white,
-                                size: 22,
-                              ),
-                              onPressed: () {},
-                            ),
+                            const SizedBox(width: 12),
+                            _buildClockBoxWidget(),
+                            const SizedBox(width: 10),
+                            _buildNotificationBell(),
                             if (widget.actions != null && widget.actions!.isNotEmpty) ...[
                               const SizedBox(width: 6),
                               ...widget.actions!,
@@ -982,8 +961,106 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
   }
 
   // ==========================================================================
-  // PROFILE BADGES
+  // TOPBAR HELPER WIDGETS
   // ==========================================================================
+
+  Widget _buildClockBoxWidget() {
+    final utc = DateTime.now().toUtc();
+    final ist = utc.add(const Duration(hours: 5, minutes: 30));
+
+    final timeStr = DateFormat('hh:mm a', 'en_US').format(ist);
+    final dateStr = DateFormat('dd MMM yyyy', 'en_US').format(ist);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.25),
+          width: 1.0,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.calendar_today_outlined,
+            color: Colors.white,
+            size: 17,
+          ),
+          const SizedBox(width: 8),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                timeStr,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                  height: 1.1,
+                ),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                dateStr,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white70,
+                  height: 1.1,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNotificationBell() {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        IconButton(
+          tooltip: 'Notifications',
+          icon: const Icon(
+            Icons.notifications_outlined,
+            color: Colors.white,
+            size: 22,
+          ),
+          onPressed: () {},
+        ),
+        Positioned(
+          top: 6,
+          right: 6,
+          child: Container(
+            padding: const EdgeInsets.all(2),
+            decoration: const BoxDecoration(
+              color: Color(0xFFEF4444),
+              shape: BoxShape.circle,
+            ),
+            constraints: const BoxConstraints(
+              minWidth: 16,
+              minHeight: 16,
+            ),
+            child: const Text(
+              '1',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 9,
+                fontWeight: FontWeight.w900,
+                height: 1.0,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget _buildProfileBadge(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
@@ -997,29 +1074,25 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
 
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 7,
+        horizontal: 12,
+        vertical: 6,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.darkNavy,
+        color: AppTheme.accentGold, // #F4C542 Gold
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppTheme.goldPrimary.withValues(alpha: 0.40),
-          width: 1,
-        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           CircleAvatar(
-            radius: 12,
-            backgroundColor: AppTheme.goldPrimary,
+            radius: 11,
+            backgroundColor: AppTheme.primaryDarkTeal, // #005B55 Dark Teal
             child: Text(
               badgeLetter,
               style: const TextStyle(
-                color: AppTheme.darkNavy,
+                color: AppTheme.accentGold,
                 fontWeight: FontWeight.w900,
-                fontSize: 12,
+                fontSize: 11,
                 height: 1.0,
               ),
             ),
@@ -1028,11 +1101,17 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
           Text(
             role,
             style: const TextStyle(
-              color: AppTheme.goldPrimary,
+              color: AppTheme.primaryDarkTeal, // #005B55 Dark Teal
               fontSize: 12,
               fontWeight: FontWeight.w900,
-              letterSpacing: 0.8,
+              letterSpacing: 0.6,
             ),
+          ),
+          const SizedBox(width: 4),
+          const Icon(
+            Icons.keyboard_arrow_down_rounded,
+            color: AppTheme.primaryDarkTeal,
+            size: 18,
           ),
         ],
       ),
