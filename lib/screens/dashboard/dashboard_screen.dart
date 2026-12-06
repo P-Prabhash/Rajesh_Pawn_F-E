@@ -1193,6 +1193,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                     const SizedBox(width: 16),
 
+                    // VERTICAL DIVIDER LINE
+                    Container(
+                      width: 1.2,
+                      height: 32,
+                      color: Colors.white.withValues(alpha: 0.22),
+                    ),
+
+                    const SizedBox(width: 16),
+
                     // RIGHT SECTION: FROM DATE, TO DATE, TYPE DROPDOWN
                     FittedBox(
                       fit: BoxFit.scaleDown,

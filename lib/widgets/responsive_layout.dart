@@ -832,7 +832,16 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                         },
                       ),
 
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 6),
+
+                      // VERTICAL DIVIDER
+                      Container(
+                        width: 1.2,
+                        height: 24,
+                        color: Colors.white.withValues(alpha: 0.22),
+                      ),
+
+                      const SizedBox(width: 12),
 
                       // 2. PAGE TITLE
                       Flexible(
@@ -915,7 +924,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                         ),
                       ),
 
-                      const SizedBox(width: 16),
+                      const SizedBox(width: 20),
 
                       // 4. RIGHT TRAILING CONTROLS (CLOCK BOX, NOTIFICATION BELL, ADMIN PROFILE BADGE) - PINNED TO FAR TOP RIGHT
                       Row(
@@ -924,18 +933,30 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                         children: [
                           Container(
                             width: 1.2,
-                            height: 28,
-                            color: Colors.white.withValues(alpha: 0.25),
+                            height: 26,
+                            color: Colors.white.withValues(alpha: 0.22),
                           ),
                           const SizedBox(width: 14),
                           _buildClockBoxWidget(),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 14),
+                          Container(
+                            width: 1.2,
+                            height: 26,
+                            color: Colors.white.withValues(alpha: 0.22),
+                          ),
+                          const SizedBox(width: 10),
                           _buildNotificationBell(),
                           if (widget.actions != null && widget.actions!.isNotEmpty) ...[
                             const SizedBox(width: 8),
                             ...widget.actions!,
                           ],
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 10),
+                          Container(
+                            width: 1.2,
+                            height: 26,
+                            color: Colors.white.withValues(alpha: 0.22),
+                          ),
+                          const SizedBox(width: 14),
                           _buildProfileBadge(context),
                         ],
                       ),
