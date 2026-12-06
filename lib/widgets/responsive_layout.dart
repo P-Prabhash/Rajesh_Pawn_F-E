@@ -844,17 +844,15 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                       const SizedBox(width: 12),
 
                       // 2. PAGE TITLE
-                      Flexible(
-                        child: Text(
-                          widget.title,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                      Text(
+                        widget.title,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
 
                       const SizedBox(width: 20),
