@@ -848,12 +848,16 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                       const SizedBox(width: 8),
 
                       // 2. PAGE TITLE
-                      Text(
-                        widget.title,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                      Flexible(
+                        child: Text(
+                          widget.title,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
 
@@ -1098,31 +1102,29 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4),
-            child: IstClockWidget(
-              timeColor: AppTheme.goldPrimary,
-              dateColor: Colors.white70,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              isCompact: true,
-            ),
-          ),
-          const SizedBox(width: 4),
-          _buildCompactProfileBadge(context),
-          if (widget.actions != null && widget.actions!.isNotEmpty) ...[
-            const SizedBox(width: 4),
-            Flexible(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: widget.actions!,
-                ),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const IstClockWidget(
+                    timeColor: AppTheme.goldPrimary,
+                    dateColor: Colors.white70,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    isCompact: true,
+                  ),
+                  const SizedBox(width: 4),
+                  _buildCompactProfileBadge(context),
+                  if (widget.actions != null && widget.actions!.isNotEmpty) ...[
+                    const SizedBox(width: 4),
+                    ...widget.actions!,
+                  ],
+                ],
               ),
             ),
-          ],
-          const SizedBox(width: 8),
+          ),
         ],
       ),
       body: Row(
@@ -1232,18 +1234,25 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const IstClockWidget(
-                  timeColor: AppTheme.goldPrimary,
-                  dateColor: Colors.white70,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  isCompact: true,
-                ),
-                const SizedBox(width: 4),
-                _buildCompactProfileBadge(context),
-              ],
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const IstClockWidget(
+                    timeColor: AppTheme.goldPrimary,
+                    dateColor: Colors.white70,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    isCompact: true,
+                  ),
+                  const SizedBox(width: 4),
+                  _buildCompactProfileBadge(context),
+                  if (widget.actions != null && widget.actions!.isNotEmpty) ...[
+                    const SizedBox(width: 4),
+                    ...widget.actions!,
+                  ],
+                ],
+              ),
             ),
           ),
         ],

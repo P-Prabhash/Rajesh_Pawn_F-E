@@ -1194,24 +1194,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     const SizedBox(width: 16),
 
                     // RIGHT SECTION: FROM DATE, TO DATE, TYPE DROPDOWN
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        _buildBannerDateControl(
-                          label: 'From',
-                          date: _fromDate,
-                          onTap: () => _selectFromDate(context),
-                        ),
-                        const SizedBox(width: 8),
-                        _buildBannerDateControl(
-                          label: 'To',
-                          date: _toDate,
-                          onTap: () => _selectToDate(context),
-                        ),
-                        const SizedBox(width: 10),
-                        _buildBannerTypeDropdown(),
-                      ],
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          _buildBannerDateControl(
+                            label: 'From',
+                            date: _fromDate,
+                            onTap: () => _selectFromDate(context),
+                          ),
+                          const SizedBox(width: 8),
+                          _buildBannerDateControl(
+                            label: 'To',
+                            date: _toDate,
+                            onTap: () => _selectToDate(context),
+                          ),
+                          const SizedBox(width: 10),
+                          _buildBannerTypeDropdown(),
+                        ],
+                      ),
                     ),
                   ],
                 ),
