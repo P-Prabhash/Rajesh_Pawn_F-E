@@ -1359,11 +1359,11 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
       // PERMANENT BOTTOM NAVIGATION
       bottomNavigationBar: bottomNavItems.length >= 2
           ? Container(
-              decoration: const BoxDecoration(
-                color: Color(0xFF0C101B),
+              decoration: BoxDecoration(
+                color: AppTheme.sidebarBackground, // #005B55 Dark Teal
                 border: Border(
                   top: BorderSide(
-                    color: Color(0xFF1E2433),
+                    color: Colors.white.withValues(alpha: 0.15),
                     width: 1,
                   ),
                 ),
@@ -1373,9 +1373,9 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                     ? bottomCurrentPosition
                     : 0,
                 type: BottomNavigationBarType.fixed,
-                backgroundColor: const Color(0xFF0C101B),
-                selectedItemColor: AppTheme.goldPrimary,
-                unselectedItemColor: const Color(0xFF94A3B8),
+                backgroundColor: AppTheme.sidebarBackground, // #005B55 Dark Teal
+                selectedItemColor: AppTheme.sidebarActiveMint, // #BCEAD5 Soft Mint Teal
+                unselectedItemColor: Colors.white70,
                 selectedLabelStyle: GoogleFonts.plusJakartaSans(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w800,
@@ -1419,7 +1419,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
     final visibleItems = _visibleNavItems(context);
 
     return Drawer(
-      backgroundColor: const Color(0xFF0C101B),
+      backgroundColor: AppTheme.sidebarBackground, // #005B55 Dark Teal
       child: SafeArea(
         top: false,
         bottom: true,
@@ -1427,10 +1427,10 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _buildHeaderAndProfileSection(context, topPadding),
-            const Divider(color: Color(0xFF1E2433), height: 1),
+            Divider(color: Colors.white.withValues(alpha: 0.15), height: 1),
             Expanded(
               child: ListView.builder(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.symmetric(vertical: 8),
                 itemCount: visibleItems.length,
                 itemBuilder: (context, idx) {
                   final entry = visibleItems[idx];
@@ -1452,14 +1452,14 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                 },
               ),
             ),
-            const Divider(color: Color(0xFF1E2433), height: 1),
+            Divider(color: Colors.white.withValues(alpha: 0.15), height: 1),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               child: _buildUniformNavButton(
                 context: context,
                 originalIndex: -1,
                 title: 'Logout',
-                icon: Icons.logout,
+                icon: Icons.logout_rounded,
                 isSelected: false,
                 isLogout: true,
                 height: 44.0,
@@ -1481,8 +1481,8 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
     final String badgeLetter = role.isNotEmpty ? role[0] : 'A';
 
     return Container(
-      color: const Color(0xFF0C101B),
-      padding: EdgeInsets.fromLTRB(14, topPadding + 8, 14, 10),
+      color: AppTheme.sidebarBackground, // #005B55 Dark Teal
+      padding: EdgeInsets.fromLTRB(14, topPadding + 10, 14, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -1500,9 +1500,9 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                     Text(
                       'RAJESH GOLD & PAWN',
                       style: GoogleFonts.cinzel(
-                        color: AppTheme.goldPrimary,
+                        color: Colors.white,
                         fontWeight: FontWeight.w900,
-                        fontSize: 14,
+                        fontSize: 13.5,
                         letterSpacing: 0.6,
                       ),
                       maxLines: 1,
@@ -1510,10 +1510,10 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                     ),
                     const SizedBox(height: 2),
                     const Text(
-                      'Rajesh Gold & Pawn Shop',
+                      'Pawn Loan System',
                       style: TextStyle(
-                        color: Color(0xFF94A3B8),
-                        fontSize: 11,
+                        color: Colors.white70,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.w600,
                       ),
                       maxLines: 1,
@@ -1525,16 +1525,16 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
             ],
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
 
           // ADMIN PROFILE / USER SECTION
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFF171D2B),
-              borderRadius: BorderRadius.circular(10),
+              color: Colors.white.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: AppTheme.goldPrimary.withValues(alpha: 0.35),
+                color: Colors.white.withValues(alpha: 0.25),
                 width: 1,
               ),
             ),
@@ -1542,11 +1542,11 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
               children: [
                 CircleAvatar(
                   radius: 12,
-                  backgroundColor: AppTheme.goldPrimary,
+                  backgroundColor: AppTheme.sidebarActiveMint, // #BCEAD5 Soft Mint Teal
                   child: Text(
                     badgeLetter,
                     style: const TextStyle(
-                      color: AppTheme.darkNavy,
+                      color: AppTheme.primaryDarkTeal, // #005B55 Dark Teal
                       fontWeight: FontWeight.w900,
                       fontSize: 12,
                       height: 1.0,
@@ -1572,9 +1572,9 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                       Text(
                         'Role: $role',
                         style: const TextStyle(
-                          color: AppTheme.goldPrimary,
+                          color: AppTheme.sidebarActiveMint, // #BCEAD5
                           fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                           letterSpacing: 0.5,
                         ),
                         maxLines: 1,
@@ -1609,11 +1609,11 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
         : (isSelected ? AppTheme.primaryDarkTeal : Colors.white);
 
     final bgColor = isLogout
-        ? const Color(0xFF1C1318)
+        ? Colors.white.withValues(alpha: 0.08)
         : (isSelected ? AppTheme.sidebarActiveMint : Colors.transparent);
 
     final borderColor = isLogout
-        ? const Color(0xFF7F1D1D).withValues(alpha: 0.5)
+        ? const Color(0xFFEF4444).withValues(alpha: 0.4)
         : (isSelected ? AppTheme.sidebarActiveMint : Colors.transparent);
 
     return SizedBox(
@@ -1622,7 +1622,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(14),
           onTap: () {
             if (isLogout) {
               _logout(context);
@@ -1636,10 +1636,10 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
               color: bgColor,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: borderColor,
-                width: isSelected ? 1.5 : 0.8,
+                width: isSelected ? 1.0 : 0.0,
               ),
             ),
             child: Row(
@@ -1657,17 +1657,11 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.plusJakartaSans(
                       color: textColor,
-                      fontWeight: (isSelected || isLogout) ? FontWeight.w800 : FontWeight.w600,
-                      fontSize: 13,
+                      fontWeight: (isSelected || isLogout) ? FontWeight.w800 : FontWeight.w700,
+                      fontSize: 13.5,
                     ),
                   ),
                 ),
-                if (isSelected)
-                  const Icon(
-                    Icons.chevron_right,
-                    color: AppTheme.goldPrimary,
-                    size: 18,
-                  ),
               ],
             ),
           ),
