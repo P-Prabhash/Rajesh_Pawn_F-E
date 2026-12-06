@@ -1095,7 +1095,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
         vertical: 6,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.accentGold, // #F4C542 Gold
+        color: AppTheme.sidebarActiveMint, // #BCEAD5 Soft Mint Teal
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -1107,7 +1107,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
             child: Text(
               badgeLetter,
               style: const TextStyle(
-                color: AppTheme.accentGold,
+                color: AppTheme.sidebarActiveMint, // #BCEAD5 Soft Mint Teal
                 fontWeight: FontWeight.w900,
                 fontSize: 11,
                 height: 1.0,
@@ -1148,23 +1148,19 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
       decoration: BoxDecoration(
-        color: AppTheme.darkNavyLight,
+        color: AppTheme.sidebarActiveMint, // #BCEAD5 Soft Mint Teal
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AppTheme.goldPrimary.withValues(alpha: 0.40),
-          width: 1,
-        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           CircleAvatar(
             radius: 9,
-            backgroundColor: AppTheme.goldPrimary,
+            backgroundColor: AppTheme.primaryDarkTeal, // #005B55 Dark Teal
             child: Text(
               badgeLetter,
               style: const TextStyle(
-                color: AppTheme.darkNavy,
+                color: AppTheme.sidebarActiveMint, // #BCEAD5
                 fontWeight: FontWeight.w900,
                 fontSize: 9.5,
                 height: 1.0,
@@ -1175,7 +1171,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
           Text(
             role,
             style: const TextStyle(
-              color: AppTheme.goldPrimary,
+              color: AppTheme.primaryDarkTeal, // #005B55
               fontSize: 10,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.5,

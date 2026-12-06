@@ -10,7 +10,7 @@ class AppTheme {
 
   static const Color primaryDarkTeal = Color(0xFF005B55); // #005B55 Primary Dark Teal
   static const Color secondaryTeal = Color(0xFF087F75);   // #087F75 Secondary Teal
-  static const Color accentGold = Color(0xFFF4C542);      // #F4C542 Gold
+  static const Color accentGold = Color(0xFFBCEAD5);      // #BCEAD5 Soft Mint Teal (Sidebar Active Color)
 
   // Soft Pastel Card Backgrounds
   static const Color kpiCustomerBlue = Color(0xFFEAF2FF);       // #EAF2FF
@@ -32,11 +32,11 @@ class AppTheme {
   static const Color borderLight = Color(0xFFE3E8EC);        // #E3E8EC
   static const Color mainBackground = Color(0xFFFFFFFF);    // #FFFFFF
 
-  // Backward Compatibility Aliases
-  static const Color goldPrimary = Color(0xFFF4C542);
-  static const Color goldDark = Color(0xFFB8860B);
-  static const Color goldLight = Color(0xFFFFF6DA);
-  static const Color goldAccent = Color(0xFFF4C542);
+  // Backward Compatibility Aliases - Mapped to Sidebar Active Soft Mint Teal (#BCEAD5)
+  static const Color goldPrimary = Color(0xFFBCEAD5); // #BCEAD5 Soft Mint Teal
+  static const Color goldDark = Color(0xFF087F75);    // #087F75 Secondary Dark Teal
+  static const Color goldLight = Color(0xFFE4FAEF);   // #E4FAEF Light Mint
+  static const Color goldAccent = Color(0xFFBCEAD5);  // #BCEAD5 Soft Mint Teal
 
   static const Color primaryText = Color(0xFF151B23);
   static const Color accentDarkTeal = Color(0xFF005B55);
@@ -56,7 +56,7 @@ class AppTheme {
   static const Color surfaceWhite = Color(0xFFFFFFFF);
 
   static const LinearGradient goldGradient = LinearGradient(
-    colors: [Color(0xFFD4AF37), Color(0xFFF59E0B)],
+    colors: [Color(0xFFBCEAD5), Color(0xFF8CE3C3)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
