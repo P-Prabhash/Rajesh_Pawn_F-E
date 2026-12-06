@@ -577,10 +577,10 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
               children: [
                 // BRAND HEADER
                 Container(
-                  height: 72,
+                  height: 80,
                   padding: EdgeInsets.symmetric(
                     horizontal: _isSidebarCollapsed ? 4 : 12,
-                    vertical: 10,
+                    vertical: 12,
                   ),
                   decoration: BoxDecoration(
                     border: Border(
@@ -808,9 +808,9 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
               children: [
                 // TOPBAR (EXACT #005B55 SEAMLESS MERGE)
                 Container(
-                  height: 72,
+                  height: 80,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
+                    horizontal: 20,
                   ),
                   decoration: const BoxDecoration(
                     color: AppTheme.sidebarBackground, // Seamless merge with sidebar #005B55
@@ -832,7 +832,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                         },
                       ),
 
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 10),
 
                       // 2. PAGE TITLE
                       Flexible(
@@ -848,15 +848,15 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                         ),
                       ),
 
-                      const SizedBox(width: 16),
+                      const SizedBox(width: 20),
 
                       // 3. CENTERED ELLIPSE/STADIUM GLOBAL SEARCH BAR
                       Expanded(
                         child: Center(
                           child: Container(
-                            height: 40,
+                            height: 42,
                             constraints: const BoxConstraints(
-                              maxWidth: 460,
+                              maxWidth: 500,
                             ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF4F6F7),
@@ -885,7 +885,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                                   ),
                                   prefixIcon: const Icon(
                                     Icons.search_rounded,
-                                    size: 19,
+                                    size: 20,
                                     color: Color(0xFF7B919C),
                                   ),
                                   suffixIcon: _globalSearchCtrl.text.isNotEmpty
@@ -902,7 +902,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                                   enabledBorder: InputBorder.none,
                                   focusedBorder: InputBorder.none,
                                   contentPadding: const EdgeInsets.symmetric(
-                                    vertical: 9,
+                                    vertical: 10,
                                   ),
                                 ),
                                 onChanged: (value) {
@@ -915,7 +915,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                         ),
                       ),
 
-                      const SizedBox(width: 16),
+                      const SizedBox(width: 20),
 
                       // 4. RIGHT TRAILING CONTROLS (CLOCK BOX, NOTIFICATION BELL, ADMIN PROFILE BADGE)
                       FittedBox(
@@ -925,18 +925,18 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
                           children: [
                             Container(
                               width: 1.2,
-                              height: 26,
-                              color: Colors.white.withValues(alpha: 0.22),
+                              height: 28,
+                              color: Colors.white.withValues(alpha: 0.25),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 16),
                             _buildClockBoxWidget(),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 12),
                             _buildNotificationBell(),
                             if (widget.actions != null && widget.actions!.isNotEmpty) ...[
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 8),
                               ...widget.actions!,
                             ],
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 12),
                             _buildProfileBadge(context),
                           ],
                         ),
@@ -972,7 +972,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
     final dateStr = DateFormat('dd MMM yyyy', 'en_US').format(ist);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(10),
@@ -987,7 +987,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
           const Icon(
             Icons.calendar_today_outlined,
             color: Colors.white,
-            size: 17,
+            size: 18,
           ),
           const SizedBox(width: 8),
           Column(
@@ -997,7 +997,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
               Text(
                 timeStr,
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
                   height: 1.1,
@@ -1007,7 +1007,7 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
               Text(
                 dateStr,
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 10,
+                  fontSize: 10.5,
                   fontWeight: FontWeight.w600,
                   color: Colors.white70,
                   height: 1.1,
