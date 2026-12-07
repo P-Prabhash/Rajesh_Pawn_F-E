@@ -1330,23 +1330,26 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
         ),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const IstClockWidget(
-                  timeColor: AppTheme.sidebarActiveMint,
-                  dateColor: Colors.white70,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  isCompact: true,
-                ),
-                const SizedBox(width: 6),
-                _buildCompactProfileBadge(context),
-                if (widget.actions != null && widget.actions!.isNotEmpty) ...[
+            padding: const EdgeInsets.only(right: 6),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const IstClockWidget(
+                    timeColor: AppTheme.sidebarActiveMint,
+                    dateColor: Colors.white70,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    isCompact: true,
+                  ),
                   const SizedBox(width: 4),
-                  ...widget.actions!,
+                  _buildCompactProfileBadge(context),
+                  if (widget.actions != null && widget.actions!.isNotEmpty) ...[
+                    const SizedBox(width: 4),
+                    ...widget.actions!,
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ],

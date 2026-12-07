@@ -859,9 +859,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       crossAxisCount: 2,
-      crossAxisSpacing: 10,
-      mainAxisSpacing: 10,
-      childAspectRatio: 1.08,
+      crossAxisSpacing: 8,
+      mainAxisSpacing: 8,
+      childAspectRatio: 1.45,
       children: [
         _DashboardCard(
           title: "Customers",
@@ -1117,28 +1117,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ],
                     ),
                     const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildBannerDateControl(
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        children: [
+                          _buildBannerDateControl(
                             label: 'From',
                             date: _fromDate,
                             onTap: () => _selectFromDate(context),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _buildBannerDateControl(
+                          const SizedBox(width: 6),
+                          _buildBannerDateControl(
                             label: 'To',
                             date: _toDate,
                             onTap: () => _selectToDate(context),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _buildBannerTypeDropdown(),
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          _buildBannerTypeDropdown(),
+                        ],
+                      ),
                     ),
                   ],
                 )
