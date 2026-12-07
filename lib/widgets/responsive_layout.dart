@@ -1358,57 +1358,121 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
       // BODY
       body: widget.child,
 
-      // PERMANENT BOTTOM NAVIGATION
+      // PERMANENT FLOATING STADIUM BOTTOM NAVIGATION
       bottomNavigationBar: bottomNavItems.length >= 2
-          ? Container(
-              decoration: BoxDecoration(
-                color: AppTheme.sidebarBackground, // #005B55 Dark Teal
-                border: Border(
-                  top: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    width: 1,
-                  ),
-                ),
-              ),
-              child: BottomNavigationBar(
-                currentIndex: (bottomCurrentPosition >= 0 && bottomCurrentPosition < bottomNavItems.length)
-                    ? bottomCurrentPosition
-                    : 0,
-                type: BottomNavigationBarType.fixed,
-                backgroundColor: AppTheme.sidebarBackground, // #005B55 Dark Teal
-                selectedItemColor: AppTheme.sidebarActiveMint, // #BCEAD5 Soft Mint Teal
-                unselectedItemColor: Colors.white70,
-                selectedLabelStyle: GoogleFonts.plusJakartaSans(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                ),
-                unselectedLabelStyle: GoogleFonts.plusJakartaSans(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                ),
-                elevation: 8,
-                onTap: (visibleIndex) {
-                  if (visibleIndex < 0 || visibleIndex >= bottomNavItems.length) {
-                    return;
-                  }
-                  _handleNavigation(
-                    context,
-                    bottomNavItems[visibleIndex].key,
-                  );
-                },
-                items: bottomNavItems.map(
-                  (entry) {
-                    final item = entry.value;
-                    return BottomNavigationBarItem(
-                      icon: Icon(item['icon']),
-                      activeIcon: Icon(item['activeIcon']),
-                      label: item['title'].toString(),
-                    );
-                  },
-                ).toList(),
-              ),
-            )
+          ? _buildFloatingBottomNavBar(context, bottomNavItems, bottomCurrentPosition)
           : null,
+    );
+  }
+
+  Widget _buildFloatingBottomNavBar(
+    BuildContext context,
+    List<MapEntry<int, Map<String, dynamic>>> bottomNavItems,
+    int bottomCurrentPosition,
+  ) {
+    final activeIndex = (bottomCurrentPosition >= 0 && bottomCurrentPosition < bottomNavItems.length)
+        ? bottomCurrentPosition
+        : 0;
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: const EdgeInsets.only(left: 12, right: 12, bottom: 10),
+        height: 58,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x22000000),
+              blurRadius: 16,
+              offset: Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          children: bottomNavItems.asMap().entries.map((entry) {
+            final idx = entry.key;
+            final navEntry = entry.value;
+            final item = navEntry.value;
+            final isSelected = idx == activeIndex;
+
+            // Icon assignment matching reference image
+            IconData iconData;
+            if (navEntry.key == 0) {
+              iconData = Icons.home_rounded;
+            } else if (navEntry.key == 1) {
+              iconData = Icons.people_alt_rounded;
+            } else if (navEntry.key == 2) {
+              iconData = Icons.currency_rupee_rounded;
+            } else if (navEntry.key == 3) {
+              iconData = Icons.credit_card_rounded;
+            } else {
+              iconData = item['icon'] as IconData;
+            }
+
+            return Expanded(
+              child: Row(
+                children: [
+                  if (idx > 0)
+                    Container(
+                      width: 1,
+                      height: 22,
+                      color: const Color(0xFFE2E8F0),
+                    ),
+                  Expanded(
+                    child: InkWell(
+                      onTap: () {
+                        _handleNavigation(context, navEntry.key);
+                      },
+                      borderRadius: BorderRadius.circular(28),
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
+                        alignment: Alignment.center,
+                        decoration: isSelected
+                            ? BoxDecoration(
+                                color: AppTheme.primaryDarkTeal, // #005B55 Dark Teal
+                                borderRadius: BorderRadius.circular(24),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x22005B55),
+                                    blurRadius: 6,
+                                    offset: Offset(0, 2),
+                                  ),
+                                ],
+                              )
+                            : null,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              iconData,
+                              size: 19,
+                              color: isSelected ? Colors.white : const Color(0xFF475569),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              item['title'].toString(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 10,
+                                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                                color: isSelected ? Colors.white : const Color(0xFF475569),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }).toList(),
+        ),
+      ),
     );
   }
 
