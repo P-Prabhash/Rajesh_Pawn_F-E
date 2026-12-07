@@ -1,13 +1,10 @@
-// lib/screens/payments/payment_screen.dart
-
 import 'dart:math';
 import 'package:flutter/material.dart';
-
 import 'package:provider/provider.dart';
+
 import '../../config/constants.dart';
 import '../../config/theme.dart';
 import '../../models/loan.dart';
-
 import '../../providers/mobile_title_provider.dart';
 import '../../providers/payment_provider.dart';
 import '../../services/api_service.dart';
@@ -39,919 +36,1083 @@ class PaymentScreen extends StatefulWidget {
 }
 
 class _PaymentScreenState extends State<PaymentScreen> {
-  final _formKey = GlobalKey<FormState>();
-  Map<String, dynamic>? _activeReceiptData;
-  int? _selectedLoanId;
-  final _paymentAmountCtrl = TextEditingController();
-  final _manualInterestCtrl = TextEditingController(text: '0.00');
-  final _remarksCtrl = TextEditingController();
-  String _paymentMode = 'CASH';
-
-  List<Loan> _activeLoans = [];
-  List<Loan> _filteredLoans = [];
-  Loan? _selectedLoan;
-
-  final TextEditingController _loanSearchCtrl =
-      TextEditingController();
-
-  bool _showLoanResults = false;
-  bool _isLoadingLoans = false;
-  bool _isSubmitting = false;
-
-  double _previousPaid = 0.0;
-  double _currentPayment = 0.0;
-  double _manualInterest = 0.0;
-  double _totalAmountReceived = 0.0;
-  double _newRemainingBalance = 0.0;
+final _formKey = GlobalKey<FormState>();
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        context.read<MobileTitleProvider>().setTitle('Payments');
-      }
-    });
-    _selectedLoanId = widget.preselectedLoanId;
+Map<String, dynamic>? _activeReceiptData;
+int? _selectedLoanId;
 
-    if (widget.initialLoan != null) {
-      _selectedLoan = widget.initialLoan;
-      _selectedLoanId = _selectedLoan!.id;
-      _loanSearchCtrl.text = "${_selectedLoan!.loanNo} - ${_selectedLoan!.customerName}";
-      _onLoanSelected(_selectedLoan);
-    } else if (widget.initialLoanData != null) {
-      try {
-        final l = Loan.fromJson(widget.initialLoanData!);
-        _selectedLoan = l;
-        _selectedLoanId = l.id;
-        _loanSearchCtrl.text = "${l.loanNo} - ${l.customerName}";
-        _onLoanSelected(l);
-      } catch (_) {}
-    }
+final _paymentAmountCtrl = TextEditingController();
+final _manualInterestCtrl = TextEditingController(text: '0.00');
+final _remarksCtrl = TextEditingController();
+final _loanSearchCtrl = TextEditingController();
 
-    _fetchActiveLoans();
-  }
+String _paymentMode = 'CASH';
 
-  Future<void> _fetchActiveLoans() async {
-    setState(() => _isLoadingLoans = true);
-    final loans = await ApiService.getLoans(status: 'ACTIVE');
-    setState(() {
-      _activeLoans = loans;
-      _filteredLoans = loans;
-      _isLoadingLoans = false;
-      if (_selectedLoanId != null) {
-        final match = _activeLoans.where((l) => l.id == _selectedLoanId).toList();
-        if (match.isNotEmpty) {
-          _selectedLoan = match.first;
-          _loanSearchCtrl.text = "${_selectedLoan!.loanNo} - ${_selectedLoan!.customerName}";
-          _onLoanSelected(_selectedLoan);
-        }
-      }
-    });
-  }
+List<Loan> _activeLoans = [];
+List<Loan> _filteredLoans = [];
 
+Loan? _selectedLoan;
 
-  void _searchLoan(String value) {
+bool _showLoanResults = false;
+bool _isLoadingLoans = false;
+bool _isSubmitting = false;
 
-    setState(() {
+double _previousPaid = 0.0;
+double _currentPayment = 0.0;
+double _manualInterest = 0.0;
+double _totalAmountReceived = 0.0;
+double _newRemainingBalance = 0.0;
 
-      if(value.trim().isEmpty){
+@override
+void initState() {
+super.initState();
 
-        _filteredLoans = _activeLoans;
-        _showLoanResults = false;
+WidgetsBinding.instance.addPostFrameCallback((_) {
+if (mounted) {
+context.read<MobileTitleProvider>().setTitle('Payments');
+}
+});
 
-        return;
-      }
+_selectedLoanId = widget.preselectedLoanId;
 
+if (widget.initialLoan != null) {
+_selectedLoan = widget.initialLoan;
+_selectedLoanId = _selectedLoan!.id;
+
+_loanSearchCtrl.text =
+"${_selectedLoan!.loanNo} - ${_selectedLoan!.customerName}";
+
+_onLoanSelected(_selectedLoan);
+} else if (widget.initialLoanData != null) {
+try {
+final loan = Loan.fromJson(widget.initialLoanData!);
 
-      final search =
-          value.toLowerCase();
+_selectedLoan = loan;
+_selectedLoanId = loan.id;
 
+_loanSearchCtrl.text =
+"${loan.loanNo} - ${loan.customerName}";
 
-      _filteredLoans =
-          _activeLoans.where((loan){
+_onLoanSelected(loan);
+} catch (_) {}
+}
 
-            return loan.loanNo
-                .toString()
-                .toLowerCase()
-                .contains(search)
-                ||
-                loan.customerName
-                .toString()
-                .toLowerCase()
-                .contains(search);
+_fetchActiveLoans();
+}
 
-          }).toList();
+Future<void> _fetchActiveLoans() async {
+setState(() => _isLoadingLoans = true);
 
+final loans = await ApiService.getLoans(status: 'ACTIVE');
 
-      _showLoanResults = true;
+if (!mounted) return;
 
-    });
+setState(() {
+_activeLoans = loans;
+_filteredLoans = loans;
+_isLoadingLoans = false;
 
-  }
+if (_selectedLoanId != null) {
+final match = _activeLoans
+.where((loan) => loan.id == _selectedLoanId)
+.toList();
 
+if (match.isNotEmpty) {
+_selectedLoan = match.first;
 
+_loanSearchCtrl.text =
+"${_selectedLoan!.loanNo} - ${_selectedLoan!.customerName}";
 
+_onLoanSelected(_selectedLoan);
+}
+}
+});
+}
 
-  void _selectLoan(Loan loan){
+void _searchLoan(String value) {
+setState(() {
+if (value.trim().isEmpty) {
+_filteredLoans = _activeLoans;
+_showLoanResults = false;
+return;
+}
 
-    _loanSearchCtrl.text =
-        "${loan.loanNo} - ${loan.customerName}";
+final search = value.toLowerCase();
 
+_filteredLoans = _activeLoans.where((loan) {
+return loan.loanNo.toString().toLowerCase().contains(search) ||
+loan.customerName.toString().toLowerCase().contains(search);
+}).toList();
+
+_showLoanResults = true;
+});
+}
+
+void _selectLoan(Loan loan) {
+_loanSearchCtrl.text = "${loan.loanNo} - ${loan.customerName}";
 
-    setState(() {
+setState(() {
+_showLoanResults = false;
+});
 
-      _showLoanResults = false;
-
-    });
-
-
-    _onLoanSelected(loan);
-
-  }
-
-
-
-  @override
-  void dispose() {
-    _paymentAmountCtrl.dispose();
-    _manualInterestCtrl.dispose();
-    _remarksCtrl.dispose();
-    _loanSearchCtrl.dispose();
-    super.dispose();
-  }
-
-  void _onLoanSelected(Loan? loan) {
-    setState(() {
-      _selectedLoan = loan;
-      _selectedLoanId = loan?.id;
-      if (loan != null) {
-        _previousPaid = loan.totalPaid;
-        _recalculate();
-      }
-    });
-  }
-
-  void _recalculate() {
-    if (_selectedLoan == null) return;
-    final principalPay = double.tryParse(_paymentAmountCtrl.text.trim()) ?? 0.0;
-    final interest = double.tryParse(_manualInterestCtrl.text.trim()) ?? 0.0;
-
-    _currentPayment = principalPay;
-    _manualInterest = interest;
-    _totalAmountReceived = principalPay + interest;
-
-    _previousPaid = _selectedLoan!.totalPaid;
-    _newRemainingBalance = max(0.0, _selectedLoan!.remainingBalance - principalPay);
-  }
-
-  void _setFullRemaining() {
-    if (_selectedLoan == null) return;
-    setState(() {
-      _paymentAmountCtrl.text = _selectedLoan!.remainingBalance.toStringAsFixed(2);
-      _recalculate();
-    });
-  }
-
-  Future<void> _handleSubmit() async {
-    if (!_formKey.currentState!.validate()) return;
-    if (_selectedLoanId == null) {
-      AppNotification.validation(context, 'Please select an active loan before processing payment.');
-      return;
-    }
-
-    setState(() => _isSubmitting = true);
-
-    final provider = context.read<PaymentProvider>();
-    final principalPay = double.tryParse(_paymentAmountCtrl.text.trim()) ?? 0.0;
-    final manualInterest = double.tryParse(_manualInterestCtrl.text.trim()) ?? 0.0;
-    final totalReceived = principalPay + manualInterest;
-
-    final res = await provider.processPayment({
-      'loan_id': _selectedLoanId,
-      'amount': principalPay,
-      'principal_payment': principalPay,
-      'principal_payment_amount': principalPay,
-      'manual_interest': manualInterest,
-      'manual_interest_amount': manualInterest,
-      'total_received': totalReceived,
-      'payment_mode': _paymentMode,
-      'remarks': _remarksCtrl.text.trim(),
-    });
-
-    setState(() => _isSubmitting = false);
-
-    if (res != null && res['success'] == true && mounted) {
-      final receipt = res['data']?['receipt'] ?? res['receipt'];
-
-      SuccessDialog.show(
-        context: context,
-        title: 'Payment Created Successfully',
-        message: 'Payment transaction has been processed successfully.',
-        onOk: () {
-          if (widget.onSuccess != null) {
-            widget.onSuccess!();
-          } else if (widget.onBack != null) {
-            widget.onBack!();
-          }
-        },
-        printLabel: 'Print Receipt',
-        onPrint: () {
-          final receiptData = receipt is Map<String, dynamic>
-              ? receipt
-              : (receipt is Map ? Map<String, dynamic>.from(receipt) : null);
-
-          if (receiptData != null) {
-            if (widget.onNavigate != null) {
-              widget.onNavigate!(6, initialParams: {'receiptData': receiptData});
-            } else {
-              setState(() {
-                _activeReceiptData = receiptData;
-              });
-            }
-          } else if (widget.onSuccess != null) {
-            widget.onSuccess!();
-          }
-        },
-      );
-    } else if (provider.errorMessage != null && mounted) {
-      AppNotification.error(context, provider.errorMessage!);
-    }
-  }
-
-  void _handleCancel() {
-    if (_isSubmitting) return;
-    if (widget.onBack != null) {
-      widget.onBack!();
-    } else if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_activeReceiptData != null) {
-      return A4ReceiptViewer(
-        receiptData: _activeReceiptData!,
-        onClose: () {
-          if (widget.onSuccess != null) {
-            widget.onSuccess!();
-          } else if (widget.onBack != null) {
-            widget.onBack!();
-          } else {
-            setState(() {
-              _activeReceiptData = null;
-            });
-          }
-        },
-      );
-    }
-
-    final mediaQuery = MediaQuery.of(context);
-    final width = mediaQuery.size.width;
-
-    final bool isMobile = width < 600;
-    final bool isTablet = width >= 600 && width < 1200;
-
-    return SwipeBackDetector(
-      enabled: isMobile,
-      onSwipeBack: _handleCancel,
-      child: Material(
-        color: AppTheme.backgroundLight,
-        child: SizedBox(
-          width: double.infinity,
-          height: double.infinity,
-          child: Column(
-          children: [
-            _buildPaymentHeader(isMobile),
-            Expanded(
-              child: SingleChildScrollView(
-              padding: EdgeInsets.all(isMobile ? 6 : 20),
-              child: Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(isMobile ? 8 : 12),
-                  border: Border.all(color: AppTheme.silverBorder, width: 0.8),
-                  boxShadow: const [BoxShadow(color: Color(0x05000000), blurRadius: 10, offset: Offset(0, 4))],
-                ),
-                padding: EdgeInsets.all(isMobile ? 10 : 24),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _buildLoanSearchSection(isMobile),
-
-                        if (_selectedLoan != null) ...[
-                          SizedBox(height: isMobile ? 8 : 14),
-                          _buildLoanSummary(
-                            isMobile,
-                            isTablet,
-                          ),
-                        ],
-
-                        SizedBox(height: isMobile ? 8 : 14),
-
-                        _buildPaymentAmountSection(
-                          isMobile,
-                        ),
-
-                        SizedBox(height: isMobile ? 8 : 14),
-
-                        _buildPaymentDetailsSection(
-                          isMobile,
-                        ),
-
-                        if (_selectedLoan != null) ...[
-                          SizedBox(height: isMobile ? 8 : 14),
-                          _buildLivePreview(),
-                        ],
-
-                        SizedBox(height: isMobile ? 12 : 18),
-
-                        _buildActionButtons(
-                          isMobile,
-                          isTablet,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-    );
-  }
-
-  // ============================================================
-  // PAYMENT HEADER
-  // ============================================================
-
-  Widget _buildPaymentHeader(bool mobile) {
-    if (mobile) return const SizedBox.shrink();
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        horizontal: mobile ? 12 : 24,
-        vertical: mobile ? 12 : 16,
-      ),
-      decoration: const BoxDecoration(
-        color: AppTheme.darkNavy,
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Back',
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(
-              minWidth: 36,
-              minHeight: 36,
-            ),
-            icon: const Icon(
-              Icons.arrow_back,
-              color: Colors.white,
-            ),
-            onPressed: _handleCancel,
-          ),
-          const SizedBox(width: 6),
-          Container(
-            width: mobile ? 32 : 36,
-            height: mobile ? 32 : 36,
-            decoration: BoxDecoration(
-              color: AppTheme.goldPrimary,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(
-              Icons.payments,
-              color: AppTheme.darkNavy,
-              size: mobile ? 18 : 20,
-            ),
-          ),
-          const SizedBox(width: 10),
-          const Expanded(
-            child: Text(
-              'Record Loan Payment / Partial Payment',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Close',
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(
-              minWidth: 40,
-              minHeight: 40,
-            ),
-            icon: const Icon(
-              Icons.close,
-              color: Colors.white70,
-            ),
-            onPressed: () =>
-                Navigator.of(context).pop(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ============================================================
-  // LOAN SEARCH
-  // ============================================================
-
-  Widget _buildLoanSearchSection(bool mobile) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _isLoadingLoans
-            ? const Padding(
-                padding: EdgeInsets.symmetric(
-                  vertical: 24,
-                ),
-                child: Center(
-                  child: CircularProgressIndicator(
-                    color: AppTheme.goldPrimary,
-                  ),
-                ),
-              )
-            : Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: _loanSearchCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Search Active Loan *',
-                      hintText:
-                          'Loan No / Customer Name',
-                      prefixIcon: Icon(
-                        Icons.search,
-                        color: AppTheme.goldDark,
-                      ),
-                    ),
-                    onChanged: _searchLoan,
-                  ),
-
-                  if (_showLoanResults)
-                    Container(
-                      margin: const EdgeInsets.only(
-                        top: 5,
-                      ),
-                      constraints:
-                          const BoxConstraints(
-                        maxHeight: 180,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border.all(
-                          color:
-                              AppTheme.silverBorder,
-                        ),
-                        borderRadius:
-                            BorderRadius.circular(8),
-                      ),
-                      child: ListView.builder(
-                        shrinkWrap: true,
-                        itemCount:
-                            _filteredLoans.length,
-                        itemBuilder:
-                            (context, index) {
-                          final loan =
-                              _filteredLoans[index];
-
-                          return Material(
-                            color: Colors.transparent,
-                            child: ListTile(
-                              dense: true,
-                              contentPadding:
-                                  const EdgeInsets
-                                      .symmetric(
-                                horizontal: 10,
-                              ),
-                              title: Text(
-                                loan.loanNo,
-                                maxLines: 1,
-                                overflow:
-                                    TextOverflow
-                                        .ellipsis,
-                              ),
-                              subtitle: Text(
-                                '${loan.customerName}  |  '
-                                '${AppConstants.formatCurrency(loan.remainingBalance)}',
-                                maxLines: 1,
-                                overflow:
-                                    TextOverflow
-                                        .ellipsis,
-                              ),
-                              onTap: () =>
-                                  _selectLoan(loan),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                ],
-              ),
-      ],
-    );
-  }
-
-  // ============================================================
-  // LOAN SUMMARY
-  // ============================================================
-
-  Widget _buildLoanSummary(
-    bool mobile,
-    bool tablet,
-  ) {
-    final loan = _selectedLoan!;
-
-    return Container(
-      padding: EdgeInsets.all(
-        mobile ? 11 : 14,
-      ),
-      decoration: BoxDecoration(
-        color: AppTheme.silverLight,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: AppTheme.silverBorder,
-        ),
-      ),
-      child: Column(
-        children: [
-          if (mobile)
-            Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Borrower: ${loan.customerName}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  'Loan Type: ${loan.loanType.replaceAll('_', ' ')} • Created: ${loan.displayCreationDate}',
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: AppTheme.silverDark,
-                  ),
-                ),
-              ],
-            )
-          else
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Borrower: ${loan.customerName}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  'Loan Type: ${loan.loanType.replaceAll('_', ' ')} • Created: ${loan.displayCreationDate}',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppTheme.silverDark,
-                  ),
-                ),
-              ],
-            ),
-
-          const Divider(height: 14),
-
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final bool compact =
-                  constraints.maxWidth < 430;
-
-              if (compact) {
-                return Column(
-                  children: [
-                    _loanSummaryValue(
-                      'Principal Amount',
-                      AppConstants.formatCurrency(
-                        loan.principalAmount,
-                      ),
-                      CrossAxisAlignment.start,
-                    ),
-                    const SizedBox(height: 8),
-                    _loanSummaryValue(
-                      'Total Amount Due',
-                      AppConstants.formatCurrency(
-                        loan.totalDue,
-                      ),
-                      CrossAxisAlignment.start,
-                    ),
-                    const SizedBox(height: 8),
-                    _loanSummaryValue(
-                      'Current Remaining',
-                      AppConstants.formatCurrency(
-                        loan.remainingBalance,
-                      ),
-                      CrossAxisAlignment.start,
-                      highlight: true,
-                    ),
-                  ],
-                );
-              }
-
-              return Row(
-                children: [
-                  Expanded(
-                    child: _loanSummaryValue(
-                      'Principal Amount',
-                      AppConstants.formatCurrency(
-                        loan.principalAmount,
-                      ),
-                      CrossAxisAlignment.start,
-                    ),
-                  ),
-                  Expanded(
-                    child: _loanSummaryValue(
-                      'Total Amount Due',
-                      AppConstants.formatCurrency(
-                        loan.totalDue,
-                      ),
-                      CrossAxisAlignment.center,
-                    ),
-                  ),
-                  Expanded(
-                    child: _loanSummaryValue(
-                      'Current Remaining',
-                      AppConstants.formatCurrency(
-                        loan.remainingBalance,
-                      ),
-                      CrossAxisAlignment.end,
-                      highlight: true,
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _loanSummaryValue(
-    String title,
-    String value,
-    CrossAxisAlignment alignment, {
-    bool highlight = false,
-  }) {
-    return Column(
-      crossAxisAlignment: alignment,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 10,
-            color: AppTheme.silverDark,
-          ),
-        ),
-        const SizedBox(height: 2),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            value,
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: highlight ? 13 : 12,
-              color: highlight
-                  ? AppTheme.goldDark
-                  : AppTheme.darkNavy,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ============================================================
-  // PAYMENT AMOUNT
-  // ============================================================
-
-  Widget _buildPaymentAmountSection(bool mobile) {
-    final amountField = TextFormField(
-      controller: _paymentAmountCtrl,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      decoration: const InputDecoration(
-        labelText: 'Principal Payment Amount (Rs) *',
-        hintText: 'e.g. 5000',
-        prefixIcon: Icon(
-          Icons.payments_outlined,
-          color: AppTheme.goldDark,
-        ),
-      ),
-      onChanged: (_) {
-        setState(() {
-          _recalculate();
-        });
-      },
-      validator: (val) {
-        if (val == null || val.trim().isEmpty) {
-          return 'Principal payment amount is required';
-        }
-        final d = double.tryParse(val.trim());
-        if (d == null || d < 0) {
-          return 'Enter valid amount';
-        }
-        if (_selectedLoan != null && d > _selectedLoan!.remainingBalance + 0.01) {
-          return 'Cannot exceed remaining principal balance';
-        }
-        return null;
-      },
-    );
-
-    final manualInterestField = TextFormField(
-      controller: _manualInterestCtrl,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      decoration: const InputDecoration(
-        labelText: 'Manual Interest Amount (Rs)',
-        hintText: 'e.g. 100',
-        prefixIcon: Icon(
-          Icons.percent_outlined,
-          color: AppTheme.goldDark,
-        ),
-      ),
-      onChanged: (_) {
-        setState(() {
-          _recalculate();
-        });
-      },
-      validator: (val) {
-        if (val == null || val.trim().isEmpty) return null;
-        final d = double.tryParse(val.trim());
-        if (d == null || d < 0) {
-          return 'Enter valid interest amount';
-        }
-        return null;
-      },
-    );
-
-    final fullDueButton = _selectedLoan == null
-        ? null
-        : ElevatedButton(
-            onPressed: _setFullRemaining,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.darkNavy,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 16,
-              ),
-            ),
-            child: const Text(
-              'FULL DUE',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 11,
-              ),
-            ),
-          );
-
-    if (mobile) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          amountField,
-          const SizedBox(height: 12),
-          manualInterestField,
-          if (fullDueButton != null) ...[
-            const SizedBox(height: 9),
-            SizedBox(
-              height: 46,
-              child: fullDueButton,
-            ),
-          ],
-        ],
-      );
-    }
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: amountField,
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: manualInterestField,
-        ),
-        if (fullDueButton != null) ...[
-          const SizedBox(width: 10),
-          SizedBox(
-            height: 56,
-            child: fullDueButton,
-          ),
-        ],
-      ],
-    );
-  }
-
-  // ============================================================
-  // PAYMENT MODE + REMARKS
-  // ============================================================
-
-  Widget _buildPaymentDetailsSection(
-    bool mobile,
-  ) {
-    final modeField =
-        DropdownButtonFormField<String>(
-      initialValue: _paymentMode,
-      decoration: const InputDecoration(
-        labelText: 'Payment Mode *',
-        prefixIcon: Icon(
-          Icons.account_balance,
-          color: AppTheme.silverDark,
-        ),
-      ),
-      items: [
-        'CASH',
-        'BANK_TRANSFER',
-        'UPI',
-        'CHEQUE',
-      ].map(
-        (m) {
-          return DropdownMenuItem(
-            value: m,
-            child: Text(
-              m.replaceAll('_', ' '),
-              style: const TextStyle(
-                fontSize: 13,
-              ),
-            ),
-          );
-        },
-      ).toList(),
-      onChanged: (val) {
-        setState(() {
-          _paymentMode = val ?? 'CASH';
-        });
-      },
-    );
-
-    final remarksField =
-        TextFormField(
-      controller: _remarksCtrl,
-      maxLines: mobile ? 2 : 1,
-      decoration: const InputDecoration(
-        labelText: 'Remarks (Optional)',
-        prefixIcon: Icon(
-          Icons.notes,
-          color: AppTheme.silverDark,
-        ),
-      ),
-    );
-
-    if (mobile) {
-      return Column(
-        children: [
-          modeField,
-          const SizedBox(height: 12),
-          remarksField,
-        ],
-      );
-    }
-
-    return Row(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: modeField,
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: remarksField,
-        ),
-      ],
-    );
-  }
-
-  // ============================================================
-  // LIVE PREVIEW
-  // ============================================================
+_onLoanSelected(loan);
+}
+
+@override
+void dispose() {
+_paymentAmountCtrl.dispose();
+_manualInterestCtrl.dispose();
+_remarksCtrl.dispose();
+_loanSearchCtrl.dispose();
+super.dispose();
+}
+
+void _onLoanSelected(Loan? loan) {
+setState(() {
+_selectedLoan = loan;
+_selectedLoanId = loan?.id;
+
+if (loan != null) {
+_previousPaid = loan.totalPaid;
+_recalculate();
+}
+});
+}
+
+void _recalculate() {
+if (_selectedLoan == null) return;
+
+final principalPay =
+double.tryParse(_paymentAmountCtrl.text.trim()) ?? 0.0;
+
+final interest =
+double.tryParse(_manualInterestCtrl.text.trim()) ?? 0.0;
+
+_currentPayment = principalPay;
+_manualInterest = interest;
+_totalAmountReceived = principalPay + interest;
+
+_previousPaid = _selectedLoan!.totalPaid;
+
+_newRemainingBalance = max(
+0.0,
+_selectedLoan!.remainingBalance - principalPay,
+);
+}
+
+void _setFullRemaining() {
+if (_selectedLoan == null) return;
+
+setState(() {
+_paymentAmountCtrl.text =
+_selectedLoan!.remainingBalance.toStringAsFixed(2);
+
+_recalculate();
+});
+}
+
+Future<void> _handleSubmit() async {
+if (!_formKey.currentState!.validate()) return;
+
+if (_selectedLoanId == null) {
+AppNotification.validation(
+context,
+'Please select an active loan before processing payment.',
+);
+return;
+}
+
+setState(() => _isSubmitting = true);
+
+final provider = context.read<PaymentProvider>();
+
+final principalPay =
+double.tryParse(_paymentAmountCtrl.text.trim()) ?? 0.0;
+
+final manualInterest =
+double.tryParse(_manualInterestCtrl.text.trim()) ?? 0.0;
+
+final totalReceived = principalPay + manualInterest;
+
+final res = await provider.processPayment({
+'loan_id': _selectedLoanId,
+'amount': principalPay,
+'principal_payment': principalPay,
+'principal_payment_amount': principalPay,
+'manual_interest': manualInterest,
+'manual_interest_amount': manualInterest,
+'total_received': totalReceived,
+'payment_mode': _paymentMode,
+'remarks': _remarksCtrl.text.trim(),
+});
+
+if (!mounted) return;
+
+setState(() => _isSubmitting = false);
+
+if (res != null && res['success'] == true) {
+final receipt = res['data']?['receipt'] ?? res['receipt'];
+
+SuccessDialog.show(
+context: context,
+title: 'Payment Created Successfully',
+message: 'Payment transaction has been processed successfully.',
+onOk: () {
+if (widget.onSuccess != null) {
+widget.onSuccess!();
+} else if (widget.onBack != null) {
+widget.onBack!();
+}
+},
+printLabel: 'Print Receipt',
+onPrint: () {
+final receiptData = receipt is Map<String, dynamic>
+? receipt
+: (receipt is Map
+? Map<String, dynamic>.from(receipt)
+: null);
+
+if (receiptData != null) {
+if (widget.onNavigate != null) {
+widget.onNavigate!(
+6,
+initialParams: {'receiptData': receiptData},
+);
+} else {
+setState(() {
+_activeReceiptData = receiptData;
+});
+}
+} else if (widget.onSuccess != null) {
+widget.onSuccess!();
+}
+},
+);
+} else if (provider.errorMessage != null) {
+AppNotification.error(context, provider.errorMessage!);
+}
+}
+
+void _handleCancel() {
+if (_isSubmitting) return;
+
+if (widget.onBack != null) {
+widget.onBack!();
+} else if (Navigator.of(context).canPop()) {
+Navigator.of(context).pop();
+}
+}
+
+@override
+Widget build(BuildContext context) {
+if (_activeReceiptData != null) {
+return A4ReceiptViewer(
+receiptData: _activeReceiptData!,
+onClose: () {
+if (widget.onSuccess != null) {
+widget.onSuccess!();
+} else if (widget.onBack != null) {
+widget.onBack!();
+} else {
+setState(() => _activeReceiptData = null);
+}
+},
+);
+}
+
+final width = MediaQuery.of(context).size.width;
+
+final mobile = width < 650;
+final compact = width < 900;
+
+return SwipeBackDetector(
+enabled: mobile,
+onSwipeBack: _handleCancel,
+child: Scaffold(
+backgroundColor: const Color(0xFFF7FAF9),
+body: SafeArea(
+top: false,
+child: Column(
+children: [
+_buildPaymentHeader(mobile),
+
+Expanded(
+child: SingleChildScrollView(
+padding: EdgeInsets.fromLTRB(
+mobile ? 14 : 24,
+mobile ? 16 : 22,
+mobile ? 14 : 24,
+28,
+),
+child: Center(
+child: ConstrainedBox(
+constraints:
+const BoxConstraints(maxWidth: 1500),
+child: Form(
+key: _formKey,
+child: Column(
+crossAxisAlignment:
+CrossAxisAlignment.stretch,
+children: [
+_sectionCard(
+title: 'Loan Selection',
+icon: Icons.find_in_page_outlined,
+child: _buildLoanSearchSection(mobile),
+),
+
+const SizedBox(height: 20),
+
+_sectionCard(
+title: 'Payment Details',
+icon: Icons.account_balance_wallet_outlined,
+child: Column(
+children: [
+_buildPaymentAmountSection(compact),
+
+const SizedBox(height: 22),
+
+_buildPaymentDetailsSection(compact),
+
+if (_selectedLoan != null) ...[
+const SizedBox(height: 18),
+_buildLivePreview(),
+],
+
+const SizedBox(height: 28),
+
+_buildActionButtons(mobile, compact),
+],
+),
+),
+],
+),
+),
+),
+),
+),
+),
+],
+),
+),
+),
+);
+}
+
+Widget _sectionCard({
+required String title,
+required IconData icon,
+required Widget child,
+}) {
+return Container(
+padding: EdgeInsets.all(
+MediaQuery.of(context).size.width < 650 ? 16 : 24,
+),
+decoration: BoxDecoration(
+color: Colors.white,
+borderRadius: BorderRadius.circular(16),
+border: Border.all(color: const Color(0xFFE5ECE9)),
+boxShadow: const [
+BoxShadow(
+color: Color(0x080B3D32),
+blurRadius: 18,
+offset: Offset(0, 5),
+),
+],
+),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.stretch,
+children: [
+Row(
+children: [
+Container(
+width: 42,
+height: 42,
+decoration: BoxDecoration(
+color: const Color(0xFFE9F7F1),
+borderRadius: BorderRadius.circular(12),
+),
+child: Icon(
+icon,
+color: const Color(0xFF07845D),
+size: 23,
+),
+),
+const SizedBox(width: 12),
+Text(
+title,
+style: const TextStyle(
+color: Color(0xFF172B27),
+fontSize: 19,
+fontWeight: FontWeight.w800,
+letterSpacing: -0.3,
+),
+),
+],
+),
+const SizedBox(height: 18),
+child,
+],
+),
+);
+}
+
+// PAYMENT HEADER
+
+Widget _buildPaymentHeader(bool mobile) {
+return Container(
+width: double.infinity,
+padding: EdgeInsets.symmetric(
+horizontal: mobile ? 16 : 28,
+vertical: mobile ? 15 : 18,
+),
+decoration: const BoxDecoration(
+gradient: LinearGradient(
+colors: [
+Color(0xFF087B5C),
+Color(0xFF005B4B),
+],
+begin: Alignment.centerLeft,
+end: Alignment.centerRight,
+),
+),
+child: Row(
+children: [
+_headerIconButton(
+Icons.arrow_back,
+_handleCancel,
+'Back',
+),
+
+const SizedBox(width: 14),
+
+Container(
+width: 48,
+height: 48,
+decoration: BoxDecoration(
+color: const Color(0xFF35B894),
+borderRadius: BorderRadius.circular(13),
+),
+child: const Icon(
+Icons.account_balance_wallet_rounded,
+color: Colors.white,
+size: 25,
+),
+),
+
+const SizedBox(width: 14),
+
+Expanded(
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Text(
+'Record Loan Payment / Partial Payment',
+maxLines: mobile ? 2 : 1,
+overflow: TextOverflow.ellipsis,
+style: TextStyle(
+color: Colors.white,
+fontSize: mobile ? 16 : 21,
+fontWeight: FontWeight.w800,
+letterSpacing: -0.35,
+),
+),
+
+const SizedBox(height: 4),
+
+const Text(
+'Record full or partial payment for an active loan',
+style: TextStyle(
+color: Color(0xFFE0F4EC),
+fontSize: 13,
+),
+),
+],
+),
+),
+
+const SizedBox(width: 8),
+
+_headerIconButton(
+Icons.close,
+_handleCancel,
+'Close',
+),
+],
+),
+);
+}
+
+Widget _headerIconButton(
+IconData icon,
+VoidCallback onPressed,
+String tooltip,
+) {
+return IconButton(
+tooltip: tooltip,
+onPressed: onPressed,
+style: IconButton.styleFrom(
+backgroundColor: Colors.white.withOpacity(0.10),
+foregroundColor: Colors.white,
+minimumSize: const Size(42, 42),
+shape: RoundedRectangleBorder(
+borderRadius: BorderRadius.circular(12),
+),
+),
+icon: Icon(icon, size: 23),
+);
+}
+
+// LOAN SEARCH
+
+Widget _buildLoanSearchSection(bool mobile) {
+if (_isLoadingLoans) {
+return const Padding(
+padding: EdgeInsets.symmetric(vertical: 18),
+child: Center(
+child: CircularProgressIndicator(
+color: Color(0xFF07845D),
+),
+),
+);
+}
+
+return Column(
+crossAxisAlignment: CrossAxisAlignment.stretch,
+children: [
+TextField(
+controller: _loanSearchCtrl,
+onChanged: _searchLoan,
+decoration: InputDecoration(
+hintText:
+'Search Active Loan (Loan No / Customer Name / Mobile / Aadhaar)',
+hintStyle: const TextStyle(
+color: Color(0xFF778681),
+fontSize: 15,
+),
+prefixIcon: const Icon(
+Icons.search,
+color: Color(0xFF07845D),
+size: 25,
+),
+filled: true,
+fillColor: const Color(0xFFFCFDFC),
+contentPadding: const EdgeInsets.symmetric(
+horizontal: 16,
+vertical: 17,
+),
+border: OutlineInputBorder(
+borderRadius: BorderRadius.circular(12),
+borderSide:
+const BorderSide(color: Color(0xFFDCE6E2)),
+),
+enabledBorder: OutlineInputBorder(
+borderRadius: BorderRadius.circular(12),
+borderSide:
+const BorderSide(color: Color(0xFFDCE6E2)),
+),
+focusedBorder: OutlineInputBorder(
+borderRadius: BorderRadius.circular(12),
+borderSide: const BorderSide(
+color: Color(0xFF07845D),
+width: 1.5,
+),
+),
+),
+),
+
+if (_showLoanResults)
+Container(
+margin: const EdgeInsets.only(top: 8),
+constraints: const BoxConstraints(maxHeight: 220),
+decoration: BoxDecoration(
+color: Colors.white,
+border: Border.all(
+color: const Color(0xFFE1EAE6),
+),
+borderRadius: BorderRadius.circular(12),
+),
+child: _filteredLoans.isEmpty
+? const Padding(
+padding: EdgeInsets.all(16),
+child: Text(
+'No active loans found.',
+style: TextStyle(
+color: Color(0xFF71817B),
+),
+),
+)
+: ListView.separated(
+shrinkWrap: true,
+itemCount: _filteredLoans.length,
+separatorBuilder: (_, __) =>
+const Divider(
+height: 1,
+color: Color(0xFFF0F3F2),
+),
+itemBuilder: (context, index) {
+final loan = _filteredLoans[index];
+
+return ListTile(
+leading: const CircleAvatar(
+backgroundColor: Color(0xFFE9F7F1),
+child: Icon(
+Icons.receipt_long,
+color: Color(0xFF07845D),
+),
+),
+title: Text(
+loan.loanNo,
+style: const TextStyle(
+fontWeight: FontWeight.w700,
+),
+),
+subtitle: Text(
+'${loan.customerName}  •  '
+'${AppConstants.formatCurrency(loan.remainingBalance)}',
+),
+onTap: () => _selectLoan(loan),
+);
+},
+),
+),
+],
+);
+}  // LOAN SUMMARY
+
+Widget _buildLoanSummary(
+bool mobile,
+bool tablet,
+) {
+final loan = _selectedLoan!;
+
+return Container(
+padding: EdgeInsets.all(mobile ? 11 : 14),
+decoration: BoxDecoration(
+color: AppTheme.silverLight,
+borderRadius: BorderRadius.circular(8),
+border: Border.all(
+color: AppTheme.silverBorder,
+),
+),
+child: Column(
+children: [
+if (mobile)
+Column(
+crossAxisAlignment: CrossAxisAlignment.stretch,
+children: [
+Text(
+'Borrower: ${loan.customerName}',
+maxLines: 1,
+overflow: TextOverflow.ellipsis,
+style: const TextStyle(
+fontWeight: FontWeight.bold,
+fontSize: 12,
+),
+),
+const SizedBox(height: 3),
+Text(
+'Loan Type: ${loan.loanType.replaceAll('_', ' ')} • Created: ${loan.displayCreationDate}',
+style: const TextStyle(
+fontSize: 10,
+color: AppTheme.silverDark,
+),
+),
+],
+)
+else
+Row(
+children: [
+Expanded(
+child: Text(
+'Borrower: ${loan.customerName}',
+maxLines: 1,
+overflow: TextOverflow.ellipsis,
+style: const TextStyle(
+fontWeight: FontWeight.bold,
+fontSize: 13,
+),
+),
+),
+const SizedBox(width: 12),
+Text(
+'Loan Type: ${loan.loanType.replaceAll('_', ' ')} • Created: ${loan.displayCreationDate}',
+style: const TextStyle(
+fontSize: 11,
+color: AppTheme.silverDark,
+),
+),
+],
+),
+
+const Divider(height: 14),
+
+LayoutBuilder(
+builder: (context, constraints) {
+final compact = constraints.maxWidth < 430;
+
+if (compact) {
+return Column(
+children: [
+_loanSummaryValue(
+'Principal Amount',
+AppConstants.formatCurrency(
+loan.principalAmount,
+),
+CrossAxisAlignment.start,
+),
+const SizedBox(height: 8),
+_loanSummaryValue(
+'Total Amount Due',
+AppConstants.formatCurrency(
+loan.totalDue,
+),
+CrossAxisAlignment.start,
+),
+const SizedBox(height: 8),
+_loanSummaryValue(
+'Current Remaining',
+AppConstants.formatCurrency(
+loan.remainingBalance,
+),
+CrossAxisAlignment.start,
+highlight: true,
+),
+],
+);
+}
+
+return Row(
+children: [
+Expanded(
+child: _loanSummaryValue(
+'Principal Amount',
+AppConstants.formatCurrency(
+loan.principalAmount,
+),
+CrossAxisAlignment.start,
+),
+),
+Expanded(
+child: _loanSummaryValue(
+'Total Amount Due',
+AppConstants.formatCurrency(
+loan.totalDue,
+),
+CrossAxisAlignment.center,
+),
+),
+Expanded(
+child: _loanSummaryValue(
+'Current Remaining',
+AppConstants.formatCurrency(
+loan.remainingBalance,
+),
+CrossAxisAlignment.end,
+highlight: true,
+),
+),
+],
+);
+},
+),
+],
+),
+);
+}
+
+Widget _loanSummaryValue(
+String title,
+String value,
+CrossAxisAlignment alignment, {
+bool highlight = false,
+}) {
+return Column(
+crossAxisAlignment: alignment,
+children: [
+Text(
+title,
+style: const TextStyle(
+fontSize: 10,
+color: AppTheme.silverDark,
+),
+),
+const SizedBox(height: 2),
+FittedBox(
+fit: BoxFit.scaleDown,
+child: Text(
+value,
+style: TextStyle(
+fontWeight: FontWeight.bold,
+fontSize: highlight ? 13 : 12,
+color: highlight
+? AppTheme.goldDark
+: AppTheme.darkNavy,
+),
+),
+),
+],
+);
+}
+
+// PRINCIPAL PAYMENT + MANUAL INTEREST
+
+Widget _buildPaymentAmountSection(bool compact) {
+final principalField = TextFormField(
+controller: _paymentAmountCtrl,
+keyboardType:
+const TextInputType.numberWithOptions(decimal: true),
+onChanged: (_) => setState(_recalculate),
+validator: (val) {
+if (val == null || val.trim().isEmpty) {
+return 'Principal payment amount is required';
+}
+
+final amount = double.tryParse(val.trim());
+
+if (amount == null || amount < 0) {
+return 'Enter valid amount';
+}
+
+if (_selectedLoan != null &&
+amount > _selectedLoan!.remainingBalance + 0.01) {
+return 'Cannot exceed remaining principal balance';
+}
+
+return null;
+},
+decoration: _paymentInputDecoration(
+label: 'Principal Payment Amount (₹)',
+hint: 'Enter principal amount',
+icon: Icons.account_balance_wallet_outlined,
+required: true,
+),
+);
+
+final interestPanel = Container(
+padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+decoration: BoxDecoration(
+color: const Color(0xFFEAF7F1),
+border: Border.all(
+color: const Color(0xFFD6EEE3),
+),
+borderRadius: BorderRadius.circular(12),
+),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.stretch,
+children: [
+const Text(
+'Manual Interest Amount (₹)',
+style: TextStyle(
+color: Color(0xFF174B3C),
+fontWeight: FontWeight.w700,
+),
+),
+const SizedBox(height: 4),
+Row(
+children: [
+const Icon(
+Icons.percent_rounded,
+color: Color(0xFF07845D),
+size: 23,
+),
+const SizedBox(width: 10),
+Expanded(
+child: TextFormField(
+controller: _manualInterestCtrl,
+keyboardType:
+const TextInputType.numberWithOptions(
+decimal: true,
+),
+onChanged: (_) => setState(_recalculate),
+validator: (val) {
+if (val == null || val.trim().isEmpty) {
+return null;
+}
+
+final amount = double.tryParse(val.trim());
+
+if (amount == null || amount < 0) {
+return 'Enter valid interest amount';
+}
+
+return null;
+},
+decoration: const InputDecoration(
+hintText: '0.00',
+border: InputBorder.none,
+isDense: true,
+contentPadding: EdgeInsets.zero,
+),
+style: const TextStyle(
+color: Color(0xFF087B52),
+fontSize: 23,
+fontWeight: FontWeight.w800,
+),
+),
+),
+],
+),
+],
+),
+);
+
+return LayoutBuilder(
+builder: (context, constraints) {
+final stacked = constraints.maxWidth < 700;
+
+if (stacked) {
+return Column(
+crossAxisAlignment: CrossAxisAlignment.stretch,
+children: [
+principalField,
+const SizedBox(height: 16),
+interestPanel,
+
+if (_selectedLoan != null) ...[
+const SizedBox(height: 12),
+Align(
+alignment: Alignment.centerLeft,
+child: TextButton.icon(
+onPressed: _setFullRemaining,
+icon: const Icon(Icons.done_all, size: 18),
+label: const Text('Use full remaining amount'),
+style: TextButton.styleFrom(
+foregroundColor: const Color(0xFF087B5C),
+),
+),
+),
+],
+],
+);
+}
+
+return Row(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Expanded(child: principalField),
+const SizedBox(width: 22),
+Expanded(child: interestPanel),
+],
+);
+},
+);
+}
+
+InputDecoration _paymentInputDecoration({
+required String label,
+required String hint,
+required IconData icon,
+bool required = false,
+Color filledColor = const Color(0xFFFCFDFC),
+}) {
+final border = OutlineInputBorder(
+borderRadius: BorderRadius.circular(11),
+borderSide: const BorderSide(
+color: Color(0xFFDCE6E2),
+),
+);
+
+return InputDecoration(
+label: Text.rich(
+TextSpan(
+text: label,
+children: required
+? const [
+TextSpan(
+text: ' *',
+style: TextStyle(color: Colors.red),
+),
+]
+: const [],
+),
+),
+hintText: hint,
+prefixIcon: Icon(
+icon,
+color: const Color(0xFF07845D),
+),
+filled: true,
+fillColor: filledColor,
+contentPadding: const EdgeInsets.symmetric(
+horizontal: 15,
+vertical: 16,
+),
+border: border,
+enabledBorder: border,
+focusedBorder: OutlineInputBorder(
+borderRadius: BorderRadius.circular(11),
+borderSide: const BorderSide(
+color: Color(0xFF07845D),
+width: 1.5,
+),
+),
+);
+}
+
+// PAYMENT MODE + REMARKS
+
+Widget _buildPaymentDetailsSection(bool compact) {
+final modeField = DropdownButtonFormField<String>(
+value: _paymentMode,
+isExpanded: true,
+decoration: _paymentInputDecoration(
+label: 'Payment Mode',
+hint: 'Select payment mode',
+icon: Icons.credit_card_outlined,
+required: true,
+),
+items: ['CASH', 'BANK_TRANSFER', 'UPI', 'CHEQUE']
+.map((mode) {
+return DropdownMenuItem(
+value: mode,
+child: Text(
+mode.replaceAll('_', ' '),
+style: const TextStyle(
+fontWeight: FontWeight.w600,
+),
+),
+);
+}).toList(),
+onChanged: (value) {
+setState(() {
+_paymentMode = value ?? 'CASH';
+});
+},
+);
+
+final remarksField = TextFormField(
+controller: _remarksCtrl,
+maxLines: 1,
+decoration: _paymentInputDecoration(
+label: 'Remarks (Optional)',
+hint: 'Enter remarks (optional)',
+icon: Icons.notes_rounded,
+),
+);
+
+return LayoutBuilder(
+builder: (context, constraints) {
+if (constraints.maxWidth < 700) {
+return Column(
+children: [
+modeField,
+const SizedBox(height: 16),
+remarksField,
+],
+);
+}
+
+return Row(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Expanded(child: modeField),
+const SizedBox(width: 22),
+Expanded(child: remarksField),
+],
+);
+},
+);
+}  // LIVE PAYMENT PREVIEW
 
   Widget _buildLivePreview() {
     return Container(
@@ -1007,28 +1168,24 @@ class _PaymentScreenState extends State<PaymentScreen> {
   }
 
   Widget _previewRow(
-    String label,
-    String value, {
-    Color? labelColor,
-    Color? valueColor,
-    bool bold = false,
-    bool large = false,
-  }) {
+      String label,
+      String value, {
+        Color? labelColor,
+        Color? valueColor,
+        bool bold = false,
+        bool large = false,
+      }) {
     return Row(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: Text(
             label,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: bold
-                  ? FontWeight.w800
-                  : FontWeight.normal,
-              color:
-                  labelColor ??
-                  AppTheme.silverDark,
+              fontWeight:
+              bold ? FontWeight.w800 : FontWeight.normal,
+              color: labelColor ?? AppTheme.silverDark,
             ),
           ),
         ),
@@ -1041,12 +1198,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
               value,
               style: TextStyle(
                 fontSize: large ? 16 : 12,
-                fontWeight: bold
-                    ? FontWeight.w900
-                    : FontWeight.bold,
-                color:
-                    valueColor ??
-                    AppTheme.darkNavy,
+                fontWeight:
+                bold ? FontWeight.w900 : FontWeight.bold,
+                color: valueColor ?? AppTheme.darkNavy,
               ),
             ),
           ),
@@ -1055,105 +1209,88 @@ class _PaymentScreenState extends State<PaymentScreen> {
     );
   }
 
-  // ============================================================
   // ACTION BUTTONS
-  // ============================================================
 
-  Widget _buildActionButtons(
-    bool mobile,
-    bool tablet,
-  ) {
-    final cancelButton =
-        OutlinedButton(
-      onPressed: _isSubmitting
-          ? null
-          : () =>
-              Navigator.of(context).pop(),
+  Widget _buildActionButtons(bool mobile, bool tablet) {
+    final cancelButton = OutlinedButton.icon(
+      onPressed: _isSubmitting ? null : _handleCancel,
+      icon: const Icon(Icons.close_rounded, size: 21),
+      label: const Text('Cancel'),
       style: OutlinedButton.styleFrom(
-        minimumSize: Size(
-          mobile ? double.infinity : 120,
-          46,
+        foregroundColor: const Color(0xFF087B5C),
+        side: const BorderSide(
+          color: Color(0xFFD5E2DD),
         ),
-      ),
-      child: const Text(
-        'Cancel',
-        style: TextStyle(
+        minimumSize: Size(
+          mobile ? double.infinity : 142,
+          52,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(11),
+        ),
+        textStyle: const TextStyle(
+          fontSize: 15,
           fontWeight: FontWeight.w700,
         ),
       ),
     );
 
-    final processButton =
-        ElevatedButton(
-      onPressed:
-          _isSubmitting
-              ? null
-              : _handleSubmit,
-      style: ElevatedButton.styleFrom(
-        backgroundColor:
-            AppTheme.goldPrimary,
-        foregroundColor:
-            AppTheme.darkNavy,
-        minimumSize: Size(
-          mobile ? double.infinity : 230,
-          46,
+    final processButton = ElevatedButton.icon(
+      onPressed: _isSubmitting ? null : _handleSubmit,
+      icon: _isSubmitting
+          ? const SizedBox(
+        width: 19,
+        height: 19,
+        child: CircularProgressIndicator(
+          strokeWidth: 2,
+          color: Colors.white,
         ),
-        padding:
-            const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 14,
+      )
+          : const Icon(
+        Icons.print_outlined,
+        size: 21,
+      ),
+      label: Text(
+        _isSubmitting
+            ? 'Processing...'
+            : 'Process & Print Receipt',
+      ),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: const Color(0xFF07845D),
+        foregroundColor: Colors.white,
+        elevation: 0,
+        minimumSize: Size(
+          mobile ? double.infinity : 270,
+          52,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 22),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(11),
+        ),
+        textStyle: const TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w800,
         ),
       ),
-      child: _isSubmitting
-          ? const SizedBox(
-              height: 20,
-              width: 20,
-              child:
-                  CircularProgressIndicator(
-                color: AppTheme.darkNavy,
-                strokeWidth: 2,
-              ),
-            )
-          : const Text(
-              'PROCESS & PRINT RECEIPT',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 11,
-              ),
-            ),
     );
 
     if (mobile) {
       return Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            height: 48,
-            child: processButton,
-          ),
-          const SizedBox(height: 9),
-          SizedBox(
-            height: 46,
-            child: cancelButton,
-          ),
+          processButton,
+          const SizedBox(height: 10),
+          cancelButton,
         ],
       );
     }
 
     return Row(
-      mainAxisAlignment:
-          MainAxisAlignment.end,
+      mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        SizedBox(
-          height: 46,
-          child: cancelButton,
-        ),
-        const SizedBox(width: 12),
-        SizedBox(
-          height: 46,
-          child: processButton,
-        ),
+        cancelButton,
+        const SizedBox(width: 14),
+        processButton,
       ],
     );
   }
