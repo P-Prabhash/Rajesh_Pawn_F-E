@@ -391,11 +391,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     return Container(
       constraints: const BoxConstraints(maxWidth: 440),
       decoration: BoxDecoration(
-        color: const Color(0xFF003833).withValues(alpha: 0.88),
+        color: const Color(0xFF00221E).withValues(alpha: 0.88),
         borderRadius: BorderRadius.circular(isCompact ? 18 : 24),
         border: Border.all(
-          color: const Color(0xFFF4C542).withValues(alpha: 0.7),
-          width: 1.5,
+          color: const Color(0xFF0D524A),
+          width: 1.0,
         ),
         boxShadow: const [
           BoxShadow(
@@ -477,20 +477,20 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                     ],
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: const Color(0xFF00221F).withValues(alpha: 0.8),
+                      fillColor: const Color(0xFF001A17).withValues(alpha: 0.8),
                       contentPadding: EdgeInsets.zero,
                       isDense: isCompact,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: const Color(0xFFF4C542).withValues(alpha: 0.4)),
+                        borderSide: const BorderSide(color: Color(0xFF0D524A), width: 1.0),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: const Color(0xFFF4C542).withValues(alpha: 0.4)),
+                        borderSide: const BorderSide(color: Color(0xFF0D524A), width: 1.0),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Color(0xFFF4C542), width: 2.0),
+                        borderSide: const BorderSide(color: Color(0xFFF4C542), width: 1.2),
                       ),
                     ),
                     onChanged: (val) => _onOtpInputChanged(index, val),

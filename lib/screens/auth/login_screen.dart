@@ -243,11 +243,11 @@ class _LoginScreenState extends State<LoginScreen> {
     return Container(
       constraints: const BoxConstraints(maxWidth: 440),
       decoration: BoxDecoration(
-        color: const Color(0xFF003833).withValues(alpha: 0.88),
+        color: const Color(0xFF00221E).withValues(alpha: 0.88),
         borderRadius: BorderRadius.circular(isCompact ? 18 : 24),
         border: Border.all(
-          color: const Color(0xFFF4C542).withValues(alpha: 0.7),
-          width: 1.5,
+          color: const Color(0xFF0D524A),
+          width: 1.0,
         ),
         boxShadow: const [
           BoxShadow(
@@ -307,7 +307,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 hintText: 'Username',
                 hintStyle: TextStyle(color: const Color(0xFF94A3B8), fontSize: isCompact ? 12 : 13),
                 filled: true,
-                fillColor: const Color(0xFF00221F).withValues(alpha: 0.8),
+                fillColor: const Color(0xFF001A17).withValues(alpha: 0.8),
                 isDense: isCompact,
                 prefixIcon: Container(
                   margin: EdgeInsets.all(isCompact ? 4 : 6),
@@ -321,15 +321,15 @@ class _LoginScreenState extends State<LoginScreen> {
                 contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: isCompact ? 10 : 14),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(28),
-                  borderSide: BorderSide(color: const Color(0xFFF4C542).withValues(alpha: 0.3)),
+                  borderSide: const BorderSide(color: Color(0xFF0D524A), width: 1.0),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(28),
-                  borderSide: BorderSide(color: const Color(0xFFF4C542).withValues(alpha: 0.3)),
+                  borderSide: const BorderSide(color: Color(0xFF0D524A), width: 1.0),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(28),
-                  borderSide: const BorderSide(color: Color(0xFFF4C542), width: 1.5),
+                  borderSide: const BorderSide(color: Color(0xFFF4C542), width: 1.2),
                 ),
               ),
               validator: (val) {
@@ -351,7 +351,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 hintText: 'Password',
                 hintStyle: TextStyle(color: const Color(0xFF94A3B8), fontSize: isCompact ? 12 : 13),
                 filled: true,
-                fillColor: const Color(0xFF00221F).withValues(alpha: 0.8),
+                fillColor: const Color(0xFF001A17).withValues(alpha: 0.8),
                 isDense: isCompact,
                 prefixIcon: Container(
                   margin: EdgeInsets.all(isCompact ? 4 : 6),
@@ -373,15 +373,15 @@ class _LoginScreenState extends State<LoginScreen> {
                 contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: isCompact ? 10 : 14),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(28),
-                  borderSide: BorderSide(color: const Color(0xFFF4C542).withValues(alpha: 0.3)),
+                  borderSide: const BorderSide(color: Color(0xFF0D524A), width: 1.0),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(28),
-                  borderSide: BorderSide(color: const Color(0xFFF4C542).withValues(alpha: 0.3)),
+                  borderSide: const BorderSide(color: Color(0xFF0D524A), width: 1.0),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(28),
-                  borderSide: const BorderSide(color: Color(0xFFF4C542), width: 1.5),
+                  borderSide: const BorderSide(color: Color(0xFFF4C542), width: 1.2),
                 ),
               ),
               validator: (val) {
