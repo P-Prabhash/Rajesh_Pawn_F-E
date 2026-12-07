@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/constants.dart';
@@ -339,10 +340,10 @@ _buildPaymentHeader(mobile),
 Expanded(
 child: SingleChildScrollView(
 padding: EdgeInsets.fromLTRB(
-mobile ? 14 : 24,
-mobile ? 16 : 22,
-mobile ? 14 : 24,
-28,
+mobile ? 10 : 16,
+mobile ? 10 : 12,
+mobile ? 10 : 16,
+16,
 ),
 child: Center(
 child: ConstrainedBox(
@@ -360,7 +361,7 @@ icon: Icons.find_in_page_outlined,
 child: _buildLoanSearchSection(mobile),
 ),
 
-const SizedBox(height: 20),
+const SizedBox(height: 12),
 
 _sectionCard(
 title: 'Payment Details',
@@ -369,16 +370,16 @@ child: Column(
 children: [
 _buildPaymentAmountSection(compact),
 
-const SizedBox(height: 22),
+const SizedBox(height: 12),
 
 _buildPaymentDetailsSection(compact),
 
 if (_selectedLoan != null) ...[
-const SizedBox(height: 18),
+const SizedBox(height: 12),
 _buildLivePreview(),
 ],
 
-const SizedBox(height: 28),
+const SizedBox(height: 16),
 
 _buildActionButtons(mobile, compact),
 ],
@@ -403,19 +404,18 @@ required String title,
 required IconData icon,
 required Widget child,
 }) {
+final mobile = MediaQuery.of(context).size.width < 650;
 return Container(
-padding: EdgeInsets.all(
-MediaQuery.of(context).size.width < 650 ? 16 : 24,
-),
+padding: EdgeInsets.all(mobile ? 12 : 16),
 decoration: BoxDecoration(
 color: Colors.white,
-borderRadius: BorderRadius.circular(16),
+borderRadius: BorderRadius.circular(12),
 border: Border.all(color: const Color(0xFFE5ECE9)),
 boxShadow: const [
 BoxShadow(
 color: Color(0x080B3D32),
-blurRadius: 18,
-offset: Offset(0, 5),
+blurRadius: 10,
+offset: Offset(0, 3),
 ),
 ],
 ),
@@ -425,31 +425,31 @@ children: [
 Row(
 children: [
 Container(
-width: 42,
-height: 42,
+width: 32,
+height: 32,
 decoration: BoxDecoration(
 color: const Color(0xFFE9F7F1),
-borderRadius: BorderRadius.circular(12),
+borderRadius: BorderRadius.circular(8),
 ),
 child: Icon(
 icon,
 color: const Color(0xFF07845D),
-size: 23,
+size: 18,
 ),
 ),
-const SizedBox(width: 12),
+const SizedBox(width: 10),
 Text(
 title,
 style: const TextStyle(
 color: Color(0xFF172B27),
-fontSize: 19,
+fontSize: 15,
 fontWeight: FontWeight.w800,
-letterSpacing: -0.3,
+letterSpacing: -0.2,
 ),
 ),
 ],
 ),
-const SizedBox(height: 18),
+const SizedBox(height: 12),
 child,
 ],
 ),
@@ -459,11 +459,14 @@ child,
 // PAYMENT HEADER
 
 Widget _buildPaymentHeader(bool mobile) {
+if (mobile) return const SizedBox.shrink();
+
 return Container(
 width: double.infinity,
-padding: EdgeInsets.symmetric(
-horizontal: mobile ? 16 : 28,
-vertical: mobile ? 15 : 18,
+height: 60,
+padding: const EdgeInsets.symmetric(
+horizontal: 20,
+vertical: 10,
 ),
 decoration: const BoxDecoration(
 gradient: LinearGradient(
@@ -483,48 +486,48 @@ _handleCancel,
 'Back',
 ),
 
-const SizedBox(width: 14),
+const SizedBox(width: 10),
 
 Container(
-width: 48,
-height: 48,
+width: 36,
+height: 36,
 decoration: BoxDecoration(
 color: const Color(0xFF35B894),
-borderRadius: BorderRadius.circular(13),
+borderRadius: BorderRadius.circular(10),
 ),
 child: const Icon(
 Icons.account_balance_wallet_rounded,
 color: Colors.white,
-size: 25,
+size: 20,
 ),
 ),
 
-const SizedBox(width: 14),
+const SizedBox(width: 12),
 
 Expanded(
 child: Column(
 crossAxisAlignment: CrossAxisAlignment.start,
+mainAxisAlignment: MainAxisAlignment.center,
 children: [
 Text(
 'Record Loan Payment / Partial Payment',
-maxLines: mobile ? 2 : 1,
+maxLines: 1,
 overflow: TextOverflow.ellipsis,
-style: TextStyle(
+style: GoogleFonts.plusJakartaSans(
 color: Colors.white,
-fontSize: mobile ? 16 : 21,
+fontSize: 16,
 fontWeight: FontWeight.w800,
-letterSpacing: -0.35,
 ),
 ),
-
-const SizedBox(height: 4),
-
+const SizedBox(height: 1),
 const Text(
 'Record full or partial payment for an active loan',
 style: TextStyle(
 color: Color(0xFFE0F4EC),
-fontSize: 13,
+fontSize: 11,
 ),
+maxLines: 1,
+overflow: TextOverflow.ellipsis,
 ),
 ],
 ),
@@ -1039,8 +1042,8 @@ color: const Color(0xFF07845D),
 filled: true,
 fillColor: filledColor,
 contentPadding: const EdgeInsets.symmetric(
-horizontal: 15,
-vertical: 16,
+horizontal: 14,
+vertical: 11,
 ),
 border: border,
 enabledBorder: border,
