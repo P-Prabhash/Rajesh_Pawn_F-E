@@ -43,6 +43,8 @@ class _CreateAdditionalLoanScreenState
   final _formKey = GlobalKey<FormState>();
   Map<String, dynamic>? _activeReceiptData;
 
+  int _currentStep = 1; // 1: Select Loan, 2: Loan Details, 3: Confirm
+
   // ============================================================
   // ADDITIONAL LOAN TYPES
   // ============================================================
@@ -101,12 +103,6 @@ class _CreateAdditionalLoanScreenState
     return null;
   }
 
-  int get _currentStepNum {
-    if (_selectedCustomer == null || _selectedLoanId == null) return 1;
-    if (_principalCtrl.text.trim().isEmpty) return 2;
-    return 3;
-  }
-
   // ============================================================
   // INIT
   // ============================================================
@@ -134,6 +130,47 @@ class _CreateAdditionalLoanScreenState
     _monthlyRateCtrl.dispose();
     _remarksCtrl.dispose();
     super.dispose();
+  }
+
+  // ============================================================
+  // STEPPER NAVIGATION
+  // ============================================================
+
+  void _goToStep2() {
+    if (_selectedCustomer == null) {
+      _showError('Please search and select a customer first.');
+      return;
+    }
+    if (_selectedLoanId == null) {
+      _showError('Please select an active pawn loan.');
+      return;
+    }
+    setState(() => _currentStep = 2);
+  }
+
+  void _goToStep3() {
+    if (!_formKey.currentState!.validate()) return;
+
+    final principal = double.tryParse(_principalCtrl.text.trim()) ?? 0.0;
+    if (principal <= 0) {
+      _showError('Please enter a valid additional loan amount.');
+      return;
+    }
+
+    setState(() => _currentStep = 3);
+  }
+
+  void _goToStep(int step) {
+    if (step == 1) {
+      setState(() => _currentStep = 1);
+    } else if (step == 2 && _selectedCustomer != null && _selectedLoanId != null) {
+      setState(() => _currentStep = 2);
+    } else if (step == 3 &&
+        _selectedCustomer != null &&
+        _selectedLoanId != null &&
+        _principalCtrl.text.trim().isNotEmpty) {
+      setState(() => _currentStep = 3);
+    }
   }
 
   // ============================================================
@@ -459,59 +496,113 @@ class _CreateAdditionalLoanScreenState
   // ============================================================
 
   Widget _buildStepperBar(bool isMobile) {
-    if (isMobile) return const SizedBox.shrink();
+    if (isMobile) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: AppTheme.cardDecoration(hasShadow: false),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Step $_currentStep of 3: ${_getStepName(_currentStep)}',
+              style: GoogleFonts.plusJakartaSans(
+                fontWeight: FontWeight.bold,
+                fontSize: 12.5,
+                color: AppTheme.primaryDarkTeal,
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppTheme.sidebarActiveMint,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '$_currentStep/3',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: AppTheme.primaryDarkTeal),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          _buildStepCircle(1, 'Select Loan', _currentStepNum >= 1),
+          _buildStepCircle(1, 'Select Loan', _currentStep >= 1),
           Container(
             width: 70,
-            height: 1.5,
-            color: _currentStepNum >= 2 ? AppTheme.primaryDarkTeal : AppTheme.borderLight,
+            height: 2,
+            color: _currentStep >= 2 ? AppTheme.primaryDarkTeal : AppTheme.borderLight,
             margin: const EdgeInsets.symmetric(horizontal: 14),
           ),
-          _buildStepCircle(2, 'Loan Details', _currentStepNum >= 2),
+          _buildStepCircle(2, 'Loan Details', _currentStep >= 2),
           Container(
             width: 70,
-            height: 1.5,
-            color: _currentStepNum >= 3 ? AppTheme.primaryDarkTeal : AppTheme.borderLight,
+            height: 2,
+            color: _currentStep >= 3 ? AppTheme.primaryDarkTeal : AppTheme.borderLight,
             margin: const EdgeInsets.symmetric(horizontal: 14),
           ),
-          _buildStepCircle(3, 'Confirm', _currentStepNum >= 3),
+          _buildStepCircle(3, 'Confirm', _currentStep >= 3),
         ],
       ),
     );
   }
 
+  String _getStepName(int step) {
+    switch (step) {
+      case 1:
+        return 'Select Loan & Customer';
+      case 2:
+        return 'Loan Details & Collateral';
+      case 3:
+        return 'Confirm & Submit';
+      default:
+        return '';
+    }
+  }
+
   Widget _buildStepCircle(int number, String label, bool isActive) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        CircleAvatar(
-          radius: 13,
-          backgroundColor: isActive ? AppTheme.primaryDarkTeal : const Color(0xFFF1F5F9),
-          child: Text(
-            '$number',
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w800,
-              color: isActive ? Colors.white : AppTheme.secondaryText,
+    final bool isDone = _currentStep > number;
+
+    return InkWell(
+      onTap: () => _goToStep(number),
+      borderRadius: BorderRadius.circular(20),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: 13,
+            backgroundColor: isActive
+                ? AppTheme.primaryDarkTeal
+                : isDone
+                    ? const Color(0xFF10B981)
+                    : const Color(0xFFF1F5F9),
+            child: isDone
+                ? const Icon(Icons.check, size: 13, color: Colors.white)
+                : Text(
+                    '$number',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: isActive ? Colors.white : AppTheme.secondaryText,
+                    ),
+                  ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 13,
+              fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
+              color: isActive ? AppTheme.primaryDarkTeal : AppTheme.secondaryText,
             ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          label,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 13,
-            fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
-            color: isActive ? AppTheme.primaryDarkTeal : AppTheme.secondaryText,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -751,6 +842,765 @@ class _CreateAdditionalLoanScreenState
   }
 
   // ============================================================
+  // STEP 1 CONTENT: SELECT LOAN & CUSTOMER
+  // ============================================================
+
+  Widget _buildStep1Content(bool isMobile) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // INFO NOTICE BANNER
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEBF5FF),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFBFDBFE)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF1E3A8A),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.info_outline_rounded, size: 14, color: Colors.white),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text(
+                  'Additional loan is applied to the selected ACTIVE pawn loan. Choose either new available gold collateral or an additional amount against the existing collateral.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF1E3A8A),
+                    height: 1.3,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 18),
+
+        // TYPE HEADING
+        Row(
+          children: [
+            const Icon(Icons.layers_outlined, color: AppTheme.primaryDarkTeal, size: 20),
+            const SizedBox(width: 8),
+            Text(
+              'Additional Loan Type',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.primaryDarkTeal,
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 10),
+
+        LayoutBuilder(
+          builder: (context, typeConstraints) {
+            final compact = typeConstraints.maxWidth < 520;
+
+            if (compact) {
+              return Column(
+                children: [
+                  _buildTypeCard(
+                    type: goldAdded,
+                    icon: Icons.diamond_outlined,
+                    title: 'Add New Gold',
+                    subtitle: 'Add available gold as new collateral',
+                  ),
+                  const SizedBox(height: 10),
+                  _buildTypeCard(
+                    type: amountOnly,
+                    icon: Icons.currency_rupee_rounded,
+                    title: 'Additional Amount Only',
+                    subtitle: 'Give amount against existing gold',
+                  ),
+                ],
+              );
+            }
+
+            return Row(
+              children: [
+                Expanded(
+                  child: _buildTypeCard(
+                    type: goldAdded,
+                    icon: Icons.diamond_outlined,
+                    title: 'Add New Gold',
+                    subtitle: 'Add available gold as new collateral',
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildTypeCard(
+                    type: amountOnly,
+                    icon: Icons.currency_rupee_rounded,
+                    title: 'Additional Amount Only',
+                    subtitle: 'Give amount against existing gold',
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+
+        const SizedBox(height: 20),
+
+        // CUSTOMER SEARCH HEADING
+        Row(
+          children: [
+            const Icon(Icons.person_search_outlined, color: AppTheme.primaryDarkTeal, size: 20),
+            const SizedBox(width: 8),
+            Text(
+              'Search Customer / Loan',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.primaryDarkTeal,
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 8),
+
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _customerSearchCtrl,
+                onChanged: _onCustomerSearchChanged,
+                decoration: InputDecoration(
+                  hintText: 'Search by Name / Mobile / Aadhaar / Customer No / Loan No',
+                  hintStyle: const TextStyle(color: AppTheme.secondaryText, fontSize: 13),
+                  prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.secondaryTeal),
+                  suffixIcon: _isSearchingCustomers
+                      ? const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primaryDarkTeal),
+                          ),
+                        )
+                      : null,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: AppTheme.borderLight),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: AppTheme.borderLight),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: AppTheme.secondaryTeal, width: 1.5),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            ElevatedButton(
+              onPressed: () {
+                final q = _customerSearchCtrl.text.trim();
+                if (q.isNotEmpty) {
+                  _searchCustomers(q);
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primaryDarkTeal,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(110, 48),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                elevation: 0,
+              ),
+              child: Text(
+                'Search',
+                style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
+
+        // RESULTS
+        if (_customerResults.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 6),
+            constraints: const BoxConstraints(maxHeight: 280),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppTheme.borderLight),
+              boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 10)],
+            ),
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: _customerResults.length,
+              itemBuilder: (context, index) {
+                final customer = _customerResults[index];
+
+                return Material(
+                  color: Colors.transparent,
+                  child: ListTile(
+                    dense: true,
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0xFFF0FDF4),
+                      child: Icon(Icons.person, color: AppTheme.primaryDarkTeal),
+                    ),
+                    title: Text(
+                      '${customer['name'] ?? customer['customer_name'] ?? '-'}',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text(
+                      'Customer: ${customer['customer_code'] ?? '-'}\n'
+                      'Mobile: ${customer['mobile'] ?? '-'}\n'
+                      'Aadhaar: ${customer['aadhaar_number'] ?? customer['aadhaar'] ?? '-'}\n'
+                      'Loans: ${customer['existing_loans_count'] ?? 1} active loan(s)',
+                      style: const TextStyle(fontSize: 10.5),
+                    ),
+                    isThreeLine: true,
+                    trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppTheme.primaryDarkTeal),
+                    onTap: () => _selectCustomer(customer),
+                  ),
+                );
+              },
+            ),
+          ),
+
+        // SELECTED CUSTOMER
+        if (_selectedCustomer != null)
+          Container(
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0FDF4),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppTheme.primaryDarkTeal),
+            ),
+            child: Row(
+              children: [
+                const CircleAvatar(
+                  backgroundColor: AppTheme.primaryDarkTeal,
+                  child: Icon(Icons.person, color: Colors.white),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${_selectedCustomer!['name'] ?? '-'}',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                      ),
+                      Text(
+                        '${_selectedCustomer!['customer_code'] ?? '-'} • ${_selectedCustomer!['mobile'] ?? '-'}',
+                        style: const TextStyle(fontSize: 11, color: AppTheme.secondaryText),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: _clearCustomer,
+                  icon: const Icon(Icons.clear, color: AppTheme.statusDanger),
+                ),
+              ],
+            ),
+          ),
+
+        const SizedBox(height: 20),
+
+        // ACTIVE LOANS
+        Row(
+          children: [
+            const Icon(Icons.format_list_bulleted_rounded, color: AppTheme.primaryDarkTeal, size: 20),
+            const SizedBox(width: 8),
+            Text(
+              '1. Select Existing Active Pawn Loan',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.primaryDarkTeal,
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 8),
+
+        _isLoadingCustomerData
+            ? Container(
+                height: 120,
+                alignment: Alignment.center,
+                child: const CircularProgressIndicator(color: AppTheme.primaryDarkTeal),
+              )
+            : _selectedCustomer == null
+                ? Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF0FDF4),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppTheme.sidebarActiveMint.withValues(alpha: 0.6)),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppTheme.sidebarActiveMint.withValues(alpha: 0.35),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.manage_search_rounded,
+                            size: 44,
+                            color: AppTheme.primaryDarkTeal,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Search and select a customer first',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.primaryDarkTeal,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Use the search above to find a customer or loan.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.secondaryText,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : _existingLoans.isEmpty
+                    ? Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFFCA5A5)),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'No ACTIVE pawn loan found for this customer.',
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppTheme.statusDanger),
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: _existingLoans.length,
+                        itemBuilder: (context, index) {
+                          return _buildLoanCard(_existingLoans[index]);
+                        },
+                      ),
+
+        const SizedBox(height: 24),
+
+        // STEP 1 ACTION BUTTONS
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            OutlinedButton(
+              onPressed: _handleCancel,
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              ),
+              child: const Text('Cancel'),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                gradient: AppTheme.goldGradient,
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: const [BoxShadow(color: Color(0x22D4AF37), blurRadius: 8, offset: Offset(0, 3))],
+              ),
+              child: ElevatedButton.icon(
+                onPressed: _goToStep2,
+                icon: const Icon(Icons.arrow_forward_rounded, size: 18, color: AppTheme.primaryDarkTeal),
+                label: Text(
+                  'Next: Loan Details',
+                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, color: AppTheme.primaryDarkTeal),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  shadowColor: Colors.transparent,
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // ============================================================
+  // STEP 2 CONTENT: LOAN DETAILS & GOLD COLLATERAL
+  // ============================================================
+
+  Widget _buildStep2Content(bool isMobile) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // SELECTED LOAN SUMMARY CARD
+        if (_selectedLoan != null)
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0FDF4),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppTheme.primaryDarkTeal, width: 1.2),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.account_balance_wallet_rounded, color: AppTheme.primaryDarkTeal, size: 22),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Pawn Loan No: ${_selectedLoan!.loanNo}',
+                        style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 14, color: AppTheme.primaryDarkTeal),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Customer: ${_selectedCustomer?['name'] ?? _selectedLoan!.customerName} • Original Principal: ${AppConstants.formatCurrency(_selectedLoan!.principalAmount)}',
+                        style: const TextStyle(fontSize: 11.5, color: AppTheme.secondaryText),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  AppConstants.formatCurrency(_selectedLoan!.remainingBalance),
+                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w900, fontSize: 15, color: AppTheme.primaryDarkTeal),
+                ),
+              ],
+            ),
+          ),
+
+        const SizedBox(height: 18),
+
+        // GOLD COLLATERAL SELECTION (IF GOLD_ITEM SELECTED)
+        if (_additionalType == goldAdded && _selectedCustomer != null) ...[
+          Row(
+            children: [
+              const Icon(Icons.diamond_outlined, color: AppTheme.primaryDarkTeal, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                '2. Select Available Gold Collateral',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.primaryDarkTeal,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _customerAvailableGold.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    'No AVAILABLE gold items for this customer. (Using existing collateral for top-up amount)',
+                    style: TextStyle(fontSize: 12, color: AppTheme.secondaryText),
+                  ),
+                )
+              : ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: _customerAvailableGold.length,
+                  itemBuilder: (context, index) {
+                    return _buildGoldCard(_customerAvailableGold[index]);
+                  },
+                ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Selected: ${_selectedGoldItemIds.length} item(s)',
+                style: const TextStyle(fontSize: 12, color: AppTheme.secondaryText),
+              ),
+              Text(
+                'Total Pledged Weight: ${AppConstants.formatWeight(_totalPledgedWeight)}',
+                style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppTheme.primaryDarkTeal),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+        ],
+
+        // AMOUNT + MANUAL INTEREST FIELDS
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 500;
+
+            final amountField = TextFormField(
+              controller: _principalCtrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'Additional Amount (₹) *',
+                hintText: 'e.g. 5000',
+                prefixIcon: Icon(Icons.currency_rupee_rounded, color: AppTheme.secondaryTeal),
+              ),
+              onChanged: (_) => setState(() {}),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Additional amount is required';
+                }
+                final amount = double.tryParse(value.trim());
+                if (amount == null || amount <= 0) {
+                  return 'Enter valid amount';
+                }
+                return null;
+              },
+            );
+
+            final manualInterestField = TextFormField(
+              controller: _manualInterestCtrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'Initial / Manual Interest (₹)',
+                hintText: 'e.g. 100',
+                prefixIcon: Icon(Icons.percent_rounded, color: AppTheme.secondaryTeal),
+              ),
+              onChanged: (_) => setState(() {}),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) return null;
+                final amount = double.tryParse(value.trim());
+                if (amount == null || amount < 0) {
+                  return 'Enter valid interest amount';
+                }
+                return null;
+              },
+            );
+
+            if (compact) {
+              return Column(
+                children: [
+                  amountField,
+                  const SizedBox(height: 14),
+                  manualInterestField,
+                ],
+              );
+            }
+
+            return Row(
+              children: [
+                Expanded(child: amountField),
+                const SizedBox(width: 12),
+                Expanded(child: manualInterestField),
+              ],
+            );
+          },
+        ),
+
+        const SizedBox(height: 16),
+
+        // RATE + REMARKS
+        LayoutBuilder(
+          builder: (context, fieldConstraints) {
+            final rateField = TextFormField(
+              controller: _monthlyRateCtrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'Monthly Rate (%)',
+                suffixText: '% / mo',
+                prefixIcon: Icon(Icons.percent_rounded, color: AppTheme.secondaryTeal),
+              ),
+            );
+
+            final remarksField = TextFormField(
+              controller: _remarksCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Remarks (Optional)',
+                prefixIcon: Icon(Icons.notes_rounded, color: AppTheme.secondaryText),
+              ),
+            );
+
+            if (fieldConstraints.maxWidth < 500) {
+              return Column(
+                children: [
+                  rateField,
+                  const SizedBox(height: 14),
+                  remarksField,
+                ],
+              );
+            }
+
+            return Row(
+              children: [
+                Expanded(child: rateField),
+                const SizedBox(width: 12),
+                Expanded(child: remarksField),
+              ],
+            );
+          },
+        ),
+
+        const SizedBox(height: 24),
+
+        // STEP 2 ACTION BUTTONS
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            OutlinedButton(
+              onPressed: () => setState(() => _currentStep = 1),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              ),
+              child: const Text('Back'),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                gradient: AppTheme.goldGradient,
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: const [BoxShadow(color: Color(0x22D4AF37), blurRadius: 8, offset: Offset(0, 3))],
+              ),
+              child: ElevatedButton.icon(
+                onPressed: _goToStep3,
+                icon: const Icon(Icons.arrow_forward_rounded, size: 18, color: AppTheme.primaryDarkTeal),
+                label: Text(
+                  'Next: Summary & Confirm',
+                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, color: AppTheme.primaryDarkTeal),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  shadowColor: Colors.transparent,
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // ============================================================
+  // STEP 3 CONTENT: CONFIRM & SUBMIT
+  // ============================================================
+
+  Widget _buildStep3Content(bool isMobile) {
+    if (_selectedLoan == null) {
+      return Column(
+        children: [
+          const Text('No loan selected.'),
+          const SizedBox(height: 12),
+          OutlinedButton(
+            onPressed: () => setState(() => _currentStep = 1),
+            child: const Text('Go back to Step 1'),
+          ),
+        ],
+      );
+    }
+
+    final additionalVal = double.tryParse(_principalCtrl.text.trim()) ?? 0.0;
+    final interestVal = double.tryParse(_manualInterestCtrl.text.trim()) ?? 0.0;
+    final newPrincipalVal = _selectedLoan!.principalAmount + additionalVal;
+    final newBalanceVal = _selectedLoan!.remainingBalance + additionalVal + interestVal;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // SUMMARY CARD
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: AppTheme.primaryDarkTeal,
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: const [BoxShadow(color: Color(0x15000000), blurRadius: 12, offset: Offset(0, 4))],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.task_alt_rounded, color: AppTheme.sidebarActiveMint, size: 22),
+                  const SizedBox(width: 10),
+                  Text(
+                    'ADDITIONAL LOAN SUMMARY',
+                    style: GoogleFonts.plusJakartaSans(
+                      color: AppTheme.sidebarActiveMint,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 13,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              _summaryRow('Pawn Loan No', _selectedLoan!.loanNo),
+              _summaryRow('Customer Name', _selectedCustomer?['name'] ?? _selectedLoan!.customerName),
+              _summaryRow('Current Principal', AppConstants.formatCurrency(_selectedLoan!.principalAmount)),
+              _summaryRow('Current Balance / Due', AppConstants.formatCurrency(_selectedLoan!.remainingBalance)),
+              _summaryRow('New Additional Amount', AppConstants.formatCurrency(additionalVal)),
+              if (interestVal > 0) _summaryRow('Initial Interest Charged', AppConstants.formatCurrency(interestVal)),
+              const Divider(color: Colors.white24, height: 20),
+              _summaryRow('NEW TOTAL PRINCIPAL', AppConstants.formatCurrency(newPrincipalVal)),
+              _summaryRow('NEW REMAINING BALANCE / DUE', AppConstants.formatCurrency(newBalanceVal)),
+              _summaryRow(
+                'New Gold Collateral',
+                _selectedGoldItemIds.isNotEmpty
+                    ? AppConstants.formatWeight(_totalPledgedWeight)
+                    : '0.00g (Existing Collateral Unchanged)',
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 24),
+
+        // STEP 3 ACTION BUTTONS
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            OutlinedButton(
+              onPressed: () => setState(() => _currentStep = 2),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              ),
+              child: const Text('Back'),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                gradient: AppTheme.goldGradient,
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: const [BoxShadow(color: Color(0x22D4AF37), blurRadius: 8, offset: Offset(0, 3))],
+              ),
+              child: ElevatedButton(
+                onPressed: _isSubmitting ? null : _handleSubmit,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  shadowColor: Colors.transparent,
+                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                ),
+                child: _submitButton(),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // ============================================================
   // BUILD MAIN
   // ============================================================
 
@@ -889,617 +1739,12 @@ class _CreateAdditionalLoanScreenState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // INFO NOTICE BANNER
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEBF5FF),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFBFDBFE)),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(6),
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFF1E3A8A),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(Icons.info_outline_rounded, size: 14, color: Colors.white),
-                                ),
-                                const SizedBox(width: 12),
-                                const Expanded(
-                                  child: Text(
-                                    'Additional loan is applied to the selected ACTIVE pawn loan. Choose either new available gold collateral or an additional amount against the existing collateral.',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF1E3A8A),
-                                      height: 1.3,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          const SizedBox(height: 18),
-
-                          // TYPE HEADING
-                          Row(
-                            children: [
-                              const Icon(Icons.layers_outlined, color: AppTheme.primaryDarkTeal, size: 20),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Additional Loan Type',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppTheme.primaryDarkTeal,
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          const SizedBox(height: 10),
-
-                          LayoutBuilder(
-                            builder: (context, typeConstraints) {
-                              final compact = typeConstraints.maxWidth < 520;
-
-                              if (compact) {
-                                return Column(
-                                  children: [
-                                    _buildTypeCard(
-                                      type: goldAdded,
-                                      icon: Icons.diamond_outlined,
-                                      title: 'Add New Gold',
-                                      subtitle: 'Add available gold as new collateral',
-                                    ),
-                                    const SizedBox(height: 10),
-                                    _buildTypeCard(
-                                      type: amountOnly,
-                                      icon: Icons.currency_rupee_rounded,
-                                      title: 'Additional Amount Only',
-                                      subtitle: 'Give amount against existing gold',
-                                    ),
-                                  ],
-                                );
-                              }
-
-                              return Row(
-                                children: [
-                                  Expanded(
-                                    child: _buildTypeCard(
-                                      type: goldAdded,
-                                      icon: Icons.diamond_outlined,
-                                      title: 'Add New Gold',
-                                      subtitle: 'Add available gold as new collateral',
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: _buildTypeCard(
-                                      type: amountOnly,
-                                      icon: Icons.currency_rupee_rounded,
-                                      title: 'Additional Amount Only',
-                                      subtitle: 'Give amount against existing gold',
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-
-                          const SizedBox(height: 20),
-
-                          // CUSTOMER SEARCH HEADING
-                          Row(
-                            children: [
-                              const Icon(Icons.person_search_outlined, color: AppTheme.primaryDarkTeal, size: 20),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Search Customer / Loan',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppTheme.primaryDarkTeal,
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          const SizedBox(height: 8),
-
-                          Row(
-                            children: [
-                              Expanded(
-                                child: TextField(
-                                  controller: _customerSearchCtrl,
-                                  onChanged: _onCustomerSearchChanged,
-                                  decoration: InputDecoration(
-                                    hintText: 'Search by Name / Mobile / Aadhaar / Customer No / Loan No',
-                                    hintStyle: const TextStyle(color: AppTheme.secondaryText, fontSize: 13),
-                                    prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.secondaryTeal),
-                                    suffixIcon: _isSearchingCustomers
-                                        ? const Padding(
-                                            padding: EdgeInsets.all(12),
-                                            child: SizedBox(
-                                              width: 18,
-                                              height: 18,
-                                              child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primaryDarkTeal),
-                                            ),
-                                          )
-                                        : null,
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                      borderSide: const BorderSide(color: AppTheme.borderLight),
-                                    ),
-                                    enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                      borderSide: const BorderSide(color: AppTheme.borderLight),
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                      borderSide: const BorderSide(color: AppTheme.secondaryTeal, width: 1.5),
-                                    ),
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              ElevatedButton(
-                                onPressed: () {
-                                  final q = _customerSearchCtrl.text.trim();
-                                  if (q.isNotEmpty) {
-                                    _searchCustomers(q);
-                                  }
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppTheme.primaryDarkTeal,
-                                  foregroundColor: Colors.white,
-                                  minimumSize: const Size(110, 48),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                  elevation: 0,
-                                ),
-                                child: Text(
-                                  'Search',
-                                  style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w800),
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          // RESULTS
-                          if (_customerResults.isNotEmpty)
-                            Container(
-                              margin: const EdgeInsets.only(top: 6),
-                              constraints: const BoxConstraints(maxHeight: 280),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: AppTheme.borderLight),
-                                boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 10)],
-                              ),
-                              child: ListView.builder(
-                                shrinkWrap: true,
-                                itemCount: _customerResults.length,
-                                itemBuilder: (context, index) {
-                                  final customer = _customerResults[index];
-
-                                  return Material(
-                                    color: Colors.transparent,
-                                    child: ListTile(
-                                      dense: true,
-                                      leading: const CircleAvatar(
-                                        backgroundColor: Color(0xFFF0FDF4),
-                                        child: Icon(Icons.person, color: AppTheme.primaryDarkTeal),
-                                      ),
-                                      title: Text(
-                                        '${customer['name'] ?? customer['customer_name'] ?? '-'}',
-                                        style: const TextStyle(fontWeight: FontWeight.bold),
-                                      ),
-                                      subtitle: Text(
-                                        'Customer: ${customer['customer_code'] ?? '-'}\n'
-                                        'Mobile: ${customer['mobile'] ?? '-'}\n'
-                                        'Aadhaar: ${customer['aadhaar_number'] ?? customer['aadhaar'] ?? '-'}\n'
-                                        'Loans: ${customer['existing_loans_count'] ?? 1} active loan(s)',
-                                        style: const TextStyle(fontSize: 10.5),
-                                      ),
-                                      isThreeLine: true,
-                                      trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppTheme.primaryDarkTeal),
-                                      onTap: () => _selectCustomer(customer),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-
-                          // SELECTED CUSTOMER
-                          if (_selectedCustomer != null)
-                            Container(
-                              margin: const EdgeInsets.only(top: 10),
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF0FDF4),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: AppTheme.primaryDarkTeal),
-                              ),
-                              child: Row(
-                                children: [
-                                  const CircleAvatar(
-                                    backgroundColor: AppTheme.primaryDarkTeal,
-                                    child: Icon(Icons.person, color: Colors.white),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          '${_selectedCustomer!['name'] ?? '-'}',
-                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
-                                        ),
-                                        Text(
-                                          '${_selectedCustomer!['customer_code'] ?? '-'} • ${_selectedCustomer!['mobile'] ?? '-'}',
-                                          style: const TextStyle(fontSize: 11, color: AppTheme.secondaryText),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  IconButton(
-                                    onPressed: _clearCustomer,
-                                    icon: const Icon(Icons.clear, color: AppTheme.statusDanger),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                          const SizedBox(height: 20),
-
-                          // ACTIVE LOANS
-                          Row(
-                            children: [
-                              const Icon(Icons.format_list_bulleted_rounded, color: AppTheme.primaryDarkTeal, size: 20),
-                              const SizedBox(width: 8),
-                              Text(
-                                '1. Select Existing Active Pawn Loan',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppTheme.primaryDarkTeal,
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          const SizedBox(height: 8),
-
-                          _isLoadingCustomerData
-                              ? Container(
-                                  height: 120,
-                                  alignment: Alignment.center,
-                                  child: const CircularProgressIndicator(color: AppTheme.primaryDarkTeal),
-                                )
-                              : _selectedCustomer == null
-                                  ? Container(
-                                      width: double.infinity,
-                                      padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFF0FDF4),
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(color: AppTheme.sidebarActiveMint.withValues(alpha: 0.6)),
-                                      ),
-                                      child: Column(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.all(14),
-                                            decoration: BoxDecoration(
-                                              color: AppTheme.sidebarActiveMint.withValues(alpha: 0.35),
-                                              shape: BoxShape.circle,
-                                            ),
-                                            child: const Icon(
-                                              Icons.manage_search_rounded,
-                                              size: 44,
-                                              color: AppTheme.primaryDarkTeal,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 12),
-                                          Text(
-                                            'Search and select a customer first',
-                                            style: GoogleFonts.plusJakartaSans(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w800,
-                                              color: AppTheme.primaryDarkTeal,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          const Text(
-                                            'Use the search above to find a customer or loan.',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: AppTheme.secondaryText,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    )
-                                  : _existingLoans.isEmpty
-                                      ? Container(
-                                          width: double.infinity,
-                                          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFFEF2F2),
-                                            borderRadius: BorderRadius.circular(10),
-                                            border: Border.all(color: const Color(0xFFFCA5A5)),
-                                          ),
-                                          child: const Center(
-                                            child: Text(
-                                              'No ACTIVE pawn loan found for this customer.',
-                                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppTheme.statusDanger),
-                                            ),
-                                          ),
-                                        )
-                                      : ListView.builder(
-                                          shrinkWrap: true,
-                                          physics: const NeverScrollableScrollPhysics(),
-                                          itemCount: _existingLoans.length,
-                                          itemBuilder: (context, index) {
-                                            return _buildLoanCard(_existingLoans[index]);
-                                          },
-                                        ),
-
-                          // GOLD
-                          if (_additionalType == goldAdded && _selectedCustomer != null) ...[
-                            const SizedBox(height: 20),
-                            Row(
-                              children: [
-                                const Icon(Icons.diamond_outlined, color: AppTheme.primaryDarkTeal, size: 20),
-                                const SizedBox(width: 8),
-                                Text(
-                                  '2. Select Available Gold Collateral',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppTheme.primaryDarkTeal,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            _selectedLoanId == null
-                                ? const Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 12),
-                                    child: Text(
-                                      'Select an active pawn loan above first.',
-                                      style: TextStyle(fontSize: 12, color: AppTheme.secondaryText),
-                                    ),
-                                  )
-                                : _customerAvailableGold.isEmpty
-                                    ? const Padding(
-                                        padding: EdgeInsets.symmetric(vertical: 12),
-                                        child: Text(
-                                          'No AVAILABLE gold items for this customer.',
-                                          style: TextStyle(fontSize: 12, color: AppTheme.secondaryText),
-                                        ),
-                                      )
-                                    : ListView.builder(
-                                        shrinkWrap: true,
-                                        physics: const NeverScrollableScrollPhysics(),
-                                        itemCount: _customerAvailableGold.length,
-                                        itemBuilder: (context, index) {
-                                          return _buildGoldCard(_customerAvailableGold[index]);
-                                        },
-                                      ),
-                            const SizedBox(height: 8),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Selected: ${_selectedGoldItemIds.length} item(s)',
-                                  style: const TextStyle(fontSize: 12, color: AppTheme.secondaryText),
-                                ),
-                                Text(
-                                  'Total Pledged Weight: ${AppConstants.formatWeight(_totalPledgedWeight)}',
-                                  style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppTheme.primaryDarkTeal),
-                                ),
-                              ],
-                            ),
-                          ],
-
-                          const SizedBox(height: 20),
-
-                          // AMOUNT + MANUAL INTEREST FIELDS
-                          LayoutBuilder(
-                            builder: (context, constraints) {
-                              final compact = constraints.maxWidth < 500;
-
-                              final amountField = TextFormField(
-                                controller: _principalCtrl,
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                decoration: const InputDecoration(
-                                  labelText: 'Additional Amount (₹) *',
-                                  hintText: 'e.g. 5000',
-                                  prefixIcon: Icon(Icons.currency_rupee_rounded, color: AppTheme.secondaryTeal),
-                                ),
-                                onChanged: (_) => setState(() {}),
-                                validator: (value) {
-                                  if (value == null || value.trim().isEmpty) {
-                                    return 'Additional amount is required';
-                                  }
-                                  final amount = double.tryParse(value.trim());
-                                  if (amount == null || amount <= 0) {
-                                    return 'Enter valid amount';
-                                  }
-                                  return null;
-                                },
-                              );
-
-                              final manualInterestField = TextFormField(
-                                controller: _manualInterestCtrl,
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                decoration: const InputDecoration(
-                                  labelText: 'Initial / Manual Interest (₹)',
-                                  hintText: 'e.g. 100',
-                                  prefixIcon: Icon(Icons.percent_rounded, color: AppTheme.secondaryTeal),
-                                ),
-                                onChanged: (_) => setState(() {}),
-                                validator: (value) {
-                                  if (value == null || value.trim().isEmpty) return null;
-                                  final amount = double.tryParse(value.trim());
-                                  if (amount == null || amount < 0) {
-                                    return 'Enter valid interest amount';
-                                  }
-                                  return null;
-                                },
-                              );
-
-                              if (compact) {
-                                return Column(
-                                  children: [
-                                    amountField,
-                                    const SizedBox(height: 14),
-                                    manualInterestField,
-                                  ],
-                                );
-                              }
-
-                              return Row(
-                                children: [
-                                  Expanded(child: amountField),
-                                  const SizedBox(width: 12),
-                                  Expanded(child: manualInterestField),
-                                ],
-                              );
-                            },
-                          ),
-
-                          const SizedBox(height: 16),
-
-                          // RATE + REMARKS
-                          LayoutBuilder(
-                            builder: (context, fieldConstraints) {
-                              final rateField = TextFormField(
-                                controller: _monthlyRateCtrl,
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                decoration: const InputDecoration(
-                                  labelText: 'Monthly Rate (%)',
-                                  suffixText: '% / mo',
-                                  prefixIcon: Icon(Icons.percent_rounded, color: AppTheme.secondaryTeal),
-                                ),
-                              );
-
-                              final remarksField = TextFormField(
-                                controller: _remarksCtrl,
-                                decoration: const InputDecoration(
-                                  labelText: 'Remarks (Optional)',
-                                  prefixIcon: Icon(Icons.notes_rounded, color: AppTheme.secondaryText),
-                                ),
-                              );
-
-                              if (fieldConstraints.maxWidth < 500) {
-                                return Column(
-                                  children: [
-                                    rateField,
-                                    const SizedBox(height: 14),
-                                    remarksField,
-                                  ],
-                                );
-                              }
-
-                              return Row(
-                                children: [
-                                  Expanded(child: rateField),
-                                  const SizedBox(width: 12),
-                                  Expanded(child: remarksField),
-                                ],
-                              );
-                            },
-                          ),
-
-                          const SizedBox(height: 20),
-
-                          // SUMMARY
-                          if (_selectedLoan != null)
-                            Builder(
-                              builder: (context) {
-                                final additionalVal = double.tryParse(_principalCtrl.text.trim()) ?? 0.0;
-                                final interestVal = double.tryParse(_manualInterestCtrl.text.trim()) ?? 0.0;
-                                final newPrincipalVal = _selectedLoan!.principalAmount + additionalVal;
-                                final newBalanceVal = _selectedLoan!.remainingBalance + additionalVal + interestVal;
-
-                                return Container(
-                                  padding: const EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.primaryDarkTeal,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'ADDITIONAL LOAN SUMMARY',
-                                        style: GoogleFonts.plusJakartaSans(
-                                          color: AppTheme.sidebarActiveMint,
-                                          fontWeight: FontWeight.w900,
-                                          fontSize: 12,
-                                          letterSpacing: 0.8,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 10),
-                                      _summaryRow('Pawn Loan No', _selectedLoan!.loanNo),
-                                      _summaryRow('Current Principal', AppConstants.formatCurrency(_selectedLoan!.principalAmount)),
-                                      _summaryRow('Current Balance / Due', AppConstants.formatCurrency(_selectedLoan!.remainingBalance)),
-                                      _summaryRow('New Additional Amount', AppConstants.formatCurrency(additionalVal)),
-                                      if (interestVal > 0) _summaryRow('Initial Interest Charged', AppConstants.formatCurrency(interestVal)),
-                                      const Divider(color: Colors.white24, height: 16),
-                                      _summaryRow('NEW TOTAL PRINCIPAL', AppConstants.formatCurrency(newPrincipalVal)),
-                                      _summaryRow('NEW REMAINING BALANCE / DUE', AppConstants.formatCurrency(newBalanceVal)),
-                                      _summaryRow(
-                                        'New Gold Collateral',
-                                        _selectedGoldItemIds.isNotEmpty
-                                            ? AppConstants.formatWeight(_totalPledgedWeight)
-                                            : '0.00g (Existing Collateral)',
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
-                            ),
-
-                          const SizedBox(height: 24),
-
-                          // BUTTONS
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              OutlinedButton(
-                                onPressed: _isSubmitting ? null : _handleCancel,
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                                ),
-                                child: const Text('Cancel'),
-                              ),
-                              const SizedBox(width: 12),
-                              Container(
-                                decoration: BoxDecoration(
-                                  gradient: AppTheme.goldGradient,
-                                  borderRadius: BorderRadius.circular(10),
-                                  boxShadow: const [BoxShadow(color: Color(0x22D4AF37), blurRadius: 8, offset: Offset(0, 3))],
-                                ),
-                                child: ElevatedButton(
-                                  onPressed: _isSubmitting ? null : _handleSubmit,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.transparent,
-                                    shadowColor: Colors.transparent,
-                                    padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
-                                  ),
-                                  child: _submitButton(),
-                                ),
-                              ),
-                            ],
-                          ),
+                          if (_currentStep == 1)
+                            _buildStep1Content(isMobile)
+                          else if (_currentStep == 2)
+                            _buildStep2Content(isMobile)
+                          else if (_currentStep == 3)
+                            _buildStep3Content(isMobile),
                         ],
                       ),
                     ),
