@@ -507,147 +507,137 @@ class _ReleaseHistoryScreenState extends State<ReleaseHistoryScreen> {
         borderRadius: BorderRadius.circular(14),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            return Scrollbar(
-              thumbVisibility: true,
-              child: SingleChildScrollView(
-                primary: true,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                    child: DataTable(
-                      headingRowColor: WidgetStateProperty.all(AppTheme.sidebarBackground), // #57707A Teal
-                      dataRowMinHeight: 62,
-                      dataRowMaxHeight: 68,
-                      columnSpacing: 24,
-                      horizontalMargin: 18,
-                      columns: [
-                        _buildTableHeader('Release No'),
-                        _buildTableHeader('Loan No'),
-                        _buildTableHeader('Customer Owner'),
-                        _buildTableHeader('Release Date & Time'),
-                        _buildTableHeader('Released Weight (g)'),
-                        _buildTableHeader('Payment Attached'),
-                        _buildTableHeader('Release Type'),
-                        _buildTableHeader('Actions'),
-                      ],
-                      rows: releases.map((r) {
-                        return DataRow(
-                          cells: [
-                            // RELEASE NO
-                            DataCell(
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.silverLight,
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: AppTheme.silverBorder),
-                                ),
-                                child: Text(
-                                  r.releaseNo,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontWeight: FontWeight.w800,
-                                    color: AppTheme.darkNavy,
-                                    fontSize: 12,
-                                  ),
-                                ),
+            return SizedBox(
+              width: constraints.maxWidth,
+              child: DataTable(
+                headingRowColor: WidgetStateProperty.all(AppTheme.sidebarBackground),
+                dataRowMinHeight: 56,
+                dataRowMaxHeight: 64,
+                columnSpacing: 12,
+                horizontalMargin: 12,
+                columns: [
+                  _buildTableHeader('Release No'),
+                  _buildTableHeader('Loan No'),
+                  _buildTableHeader('Customer Owner'),
+                  _buildTableHeader('Release Date & Time'),
+                  _buildTableHeader('Released Weight (g)'),
+                  _buildTableHeader('Payment Attached'),
+                  _buildTableHeader('Release Type'),
+                  _buildTableHeader('Actions'),
+                ],
+                rows: releases.map((r) {
+                  return DataRow(
+                    cells: [
+                      // RELEASE NO
+                      DataCell(
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppTheme.silverLight,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: AppTheme.silverBorder),
+                          ),
+                          child: Text(
+                            r.releaseNo,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.darkNavy,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ),
+                      // LOAN NO
+                      DataCell(
+                        Text(
+                          r.loanNo ?? '-',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                            color: AppTheme.darkNavy,
+                          ),
+                        ),
+                      ),
+
+                      // CUSTOMER
+                      DataCell(
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              r.customerName ?? 'Customer',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                                color: AppTheme.darkNavy,
                               ),
                             ),
-
-                            // LOAN NO
-                            DataCell(
+                            if ((r.customerCode ?? '').isNotEmpty)
                               Text(
-                                r.loanNo ?? '-',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                  color: AppTheme.darkNavy,
-                                ),
+                                r.customerCode!,
+                                style: const TextStyle(fontSize: 10.5, color: AppTheme.silverDark),
                               ),
-                            ),
-
-                            // CUSTOMER
-                            DataCell(
-                              Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    r.customerName ?? 'Customer',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13,
-                                      color: AppTheme.darkNavy,
-                                    ),
-                                  ),
-                                  if ((r.customerCode ?? '').isNotEmpty)
-                                    Text(
-                                      r.customerCode!,
-                                      style: const TextStyle(fontSize: 10.5, color: AppTheme.silverDark),
-                                    ),
-                                ],
-                              ),
-                            ),
-
-                            // RELEASE DATE
-                            DataCell(
-                              Text(
-                                '${r.releaseDate} ${r.releaseTime}'.trim(),
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.darkNavy),
-                              ),
-                            ),
-
-                            // WEIGHT RELEASED
-                            DataCell(
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFEF3C7),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: AppTheme.goldPrimary.withValues(alpha: 0.4)),
-                                ),
-                                child: Text(
-                                  AppConstants.formatWeight(r.totalWeightReleased),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                    color: AppTheme.goldDark,
-                                  ),
-                                ),
-                              ),
-                            ),
-
-                            // PAYMENT ATTACHED
-                            DataCell(
-                              Text(
-                                AppConstants.formatCurrency(r.paymentAmount ?? 0.0),
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 13,
-                                  color: (r.paymentAmount ?? 0.0) > 0 ? const Color(0xFF059669) : AppTheme.silverDark,
-                                ),
-                              ),
-                            ),
-
-                            // RELEASE TYPE
-                            DataCell(
-                              GoldBadge(status: r.releaseType),
-                            ),
-
-                            // ACTIONS
-                            DataCell(
-                              IconButton(
-                                tooltip: 'Print Release Receipt',
-                                icon: const Icon(Icons.print_outlined, size: 18, color: AppTheme.goldDark),
-                                onPressed: () => _printReceipt(r),
-                              ),
-                            ),
                           ],
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                ),
+                        ),
+                      ),
+
+                      // RELEASE DATE
+                      DataCell(
+                        Text(
+                          '${r.releaseDate} ${r.releaseTime}'.trim(),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.darkNavy),
+                        ),
+                      ),
+
+                      // WEIGHT RELEASED
+                      DataCell(
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF3C7),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: AppTheme.goldPrimary.withValues(alpha: 0.4)),
+                          ),
+                          child: Text(
+                            AppConstants.formatWeight(r.totalWeightReleased),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                              color: AppTheme.goldDark,
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      // PAYMENT ATTACHED
+                      DataCell(
+                        Text(
+                          AppConstants.formatCurrency(r.paymentAmount ?? 0.0),
+                          style: GoogleFonts.plusJakartaSans(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                            color: (r.paymentAmount ?? 0.0) > 0 ? const Color(0xFF059669) : AppTheme.silverDark,
+                          ),
+                        ),
+                      ),
+
+                      // RELEASE TYPE
+                      DataCell(
+                        GoldBadge(status: r.releaseType),
+                      ),
+
+                      // ACTIONS
+                      DataCell(
+                        IconButton(
+                          tooltip: 'Print Release Receipt',
+                          icon: const Icon(Icons.print_outlined, size: 18, color: AppTheme.goldDark),
+                          onPressed: () => _printReceipt(r),
+                        ),
+                      ),
+                    ],
+                  );
+                }).toList(),
               ),
             );
           },

@@ -505,52 +505,46 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
         borderRadius: BorderRadius.circular(14),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            return Scrollbar(
-              thumbVisibility: true,
-              child: SingleChildScrollView(
-                primary: true,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                    child: DataTable(
-                      headingRowColor: WidgetStateProperty.all(AppTheme.sidebarBackground), // #57707A Teal
-                      dataRowMinHeight: 62,
-                      dataRowMaxHeight: 68,
-                      columnSpacing: 24,
-                      horizontalMargin: 18,
-                      columns: [
-                        _buildTableHeader('Receipt No'),
-                        _buildTableHeader('Loan No'),
-                        _buildTableHeader('Customer Name'),
-                        _buildTableHeader('Amount Paid'),
-                        _buildTableHeader('Principal / Interest'),
-                        _buildTableHeader('Payment Mode'),
-                        _buildTableHeader('Date & Time'),
-                        _buildTableHeader('Actions'),
-                      ],
-                      rows: payments.map((p) {
-                        return DataRow(
-                          cells: [
-                            // RECEIPT NO
-                            DataCell(
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.silverLight,
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: AppTheme.silverBorder),
-                                ),
-                                child: Text(
-                                  p.receiptNo,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontWeight: FontWeight.w800,
-                                    color: AppTheme.darkNavy,
-                                    fontSize: 12.5,
-                                  ),
-                                ),
-                              ),
+            return SizedBox(
+              width: constraints.maxWidth,
+              child: DataTable(
+                headingRowColor: WidgetStateProperty.all(AppTheme.sidebarBackground),
+                dataRowMinHeight: 56,
+                dataRowMaxHeight: 64,
+                columnSpacing: 12,
+                horizontalMargin: 12,
+                columns: [
+                  _buildTableHeader('Receipt No'),
+                  _buildTableHeader('Loan No'),
+                  _buildTableHeader('Customer Name'),
+                  _buildTableHeader('Amount Paid'),
+                  _buildTableHeader('Principal / Interest'),
+                  _buildTableHeader('Payment Mode'),
+                  _buildTableHeader('Date & Time'),
+                  _buildTableHeader('Actions'),
+                ],
+                rows: payments.map((p) {
+                  return DataRow(
+                    cells: [
+                      // RECEIPT NO
+                      DataCell(
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppTheme.silverLight,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: AppTheme.silverBorder),
+                          ),
+                          child: Text(
+                            p.receiptNo,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.darkNavy,
+                              fontSize: 12,
                             ),
+                          ),
+                        ),
+                      ),
 
                             // LOAN NO
                             DataCell(
@@ -647,9 +641,6 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
                         );
                       }).toList(),
                     ),
-                  ),
-                ),
-              ),
             );
           },
         ),
