@@ -32,4 +32,5 @@ flutter:
   assets:
     - assets/images/app_logo.png
     - assets/images/login.png
+    - assets/images/mail_otp.png
     - assets/icons/

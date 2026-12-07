@@ -9,7 +9,6 @@ import 'package:provider/provider.dart';
 
 import '../../config/theme.dart';
 import '../../providers/auth_provider.dart';
-import '../../services/api_service.dart';
 import '../../widgets/admin_already_logged_in_dialog.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/app_notification.dart';
@@ -269,524 +268,401 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0F1B),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final isLandscape = constraints.maxWidth >= 820;
-
-            if (isLandscape) {
-              final brandingFlex = constraints.maxWidth >= 1200 ? 55 : 50;
-              final formFlex = 100 - brandingFlex;
-
-              return SizedBox(
-                width: constraints.maxWidth,
-                height: constraints.maxHeight,
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: brandingFlex,
-                      child: _buildLeftBrandingSection(constraints.maxHeight),
-                    ),
-                    Expanded(
-                      flex: formFlex,
-                      child: Container(
-                        height: constraints.maxHeight,
-                        color: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
-                        alignment: Alignment.center,
-                        child: SingleChildScrollView(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              _buildOtpVerificationSection(),
-                              const SizedBox(height: 24),
-                              _buildFooter(),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }
-
-            return Container(
-              color: Colors.white,
-              height: constraints.maxHeight,
-              alignment: Alignment.center,
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          image: DecorationImage(
+            image: AssetImage('assets/images/mail_otp.png'),
+            fit: BoxFit.cover,
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // Compact mobile logo header
-                    Container(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const AppLogo(size: 38),
-                          const SizedBox(width: 10),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'GOLD & SILVER',
-                                style: GoogleFonts.cinzel(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w900,
-                                  color: AppTheme.darkNavy,
-                                ),
-                              ),
-                              Text(
-                                'RAJESH GOLD & PAWN SHOP',
-                                style: GoogleFonts.cinzel(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.goldDark,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    _buildOtpVerificationSection(),
-                    const SizedBox(height: 24),
-                    _buildFooter(),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // 1. TOP BRANDING HEADER
+                  _buildTopBranding(),
 
-  // ============================================================
-  // LEFT BRANDING SECTION (DARK NAVY #0B0F1B)
-  // ============================================================
-  Widget _buildLeftBrandingSection(double height) {
-    return Container(
-      width: double.infinity,
-      height: height,
-      color: const Color(0xFF0B0F1B),
-      child: Stack(
-        children: [
-          // Background Gradient Glow
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: Alignment.center,
-                  radius: 0.95,
-                  colors: [
-                    AppTheme.goldPrimary.withValues(alpha: 0.08),
-                    const Color(0xFF0B0F1B),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(48),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Existing Circular Purple Om Logo with Gold Border
-                Container(
-                  width: 120,
-                  height: 120,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppTheme.goldPrimary.withValues(alpha: 0.35),
-                        blurRadius: 36,
-                        spreadRadius: 4,
-                      ),
-                    ],
-                  ),
-                  child: const AppLogo(size: 120),
-                ),
-                const SizedBox(height: 32),
-                Text(
-                  'GOLD & SILVER',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.cinzel(
-                    fontSize: 36,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                    letterSpacing: 2.2,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'RAJESH GOLD & PAWN SHOP',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.cinzel(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    color: AppTheme.goldPrimary,
-                    letterSpacing: 1.6,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  'Enterprise Financial & Collateral Management System',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 13,
-                    color: const Color(0xFF94A3B8),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 36),
+                  const SizedBox(height: 20),
 
-                // 3 Security Indicators
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _buildSecurityBadge(Icons.verified_user_outlined, 'Authorized Access'),
-                    const SizedBox(width: 12),
-                    _buildSecurityBadge(Icons.lock_outline, 'Encrypted Sessions'),
-                    const SizedBox(width: 12),
-                    _buildSecurityBadge(Icons.account_balance_outlined, 'Real-Time Ledger'),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          // Decorative Gold Wave Accent at Bottom
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: CustomPaint(
-              size: const Size(double.infinity, 24),
-              painter: _GoldWavePainter(),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSecurityBadge(IconData icon, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppTheme.goldPrimary.withValues(alpha: 0.25),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: AppTheme.goldPrimary),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11,
-              color: Colors.white70,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ============================================================
-  // RIGHT OTP VERIFICATION SECTION
-  // ============================================================
-  Widget _buildOtpVerificationSection() {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 420),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Top Om Logo
-          Center(
-            child: Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.goldPrimary.withValues(alpha: 0.25),
-                    blurRadius: 16,
-                  ),
+                  // 2. CENTERED GLASSMORPHISM FORM CARD
+                  _buildGlassmorphismCard(),
                 ],
               ),
-              child: const AppLogo(size: 72),
             ),
           ),
-          const SizedBox(height: 20),
-          Text(
-            'Verify Staff Login',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 24,
-              fontWeight: FontWeight.w900,
-              color: AppTheme.darkNavy,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'A verification OTP has been sent to the Admin\'s registered email address. Please ask the Admin to enter the OTP to authorize this login.',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 13,
-              color: const Color(0xFF64748B),
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 32),
-
-          // 4 OTP INPUT FIELDS
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: List.generate(4, (index) => _buildOtpBox(index)),
-          ),
-          const SizedBox(height: 20),
-
-          // OTP EXPIRATION TIMER
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                _expireSeconds > 0 ? Icons.timer_outlined : Icons.timer_off_outlined,
-                size: 16,
-                color: _expireSeconds > 60 ? const Color(0xFF64748B) : AppTheme.statusDanger,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                _expireSeconds > 0
-                    ? 'Your verification code expires in ${_formatDuration(_expireSeconds)}'
-                    : 'OTP expired',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: _expireSeconds > 60 ? const Color(0xFF64748B) : AppTheme.statusDanger,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 28),
-
-          // VERIFY OTP BUTTON
-          SizedBox(
-            height: 50,
-            child: ElevatedButton.icon(
-              onPressed: _isSubmitting || _expireSeconds <= 0 ? null : _verifyOtp,
-              icon: _isSubmitting
-                  ? const SizedBox.shrink()
-                  : const Icon(
-                      Icons.security,
-                      size: 18,
-                      color: AppTheme.goldPrimary,
-                    ),
-              label: _isSubmitting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        color: AppTheme.goldPrimary,
-                      ),
-                    )
-                  : Text(
-                      'VERIFY OTP',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
-                        color: Colors.white,
-                      ),
-                    ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF101729),
-                foregroundColor: Colors.white,
-                elevation: 4,
-                shadowColor: const Color(0xFF101729).withValues(alpha: 0.4),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // RESEND OTP SECTION ("Didn't receive the code? Resend OTP (60s)")
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text(
-                'Didn\'t receive the code? ',
-                style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
-              ),
-              InkWell(
-                onTap: _resendCooldown > 0 || _isResending ? null : _resendOtp,
-                borderRadius: BorderRadius.circular(4),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  child: _isResending
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Color(0xFF2563EB),
-                          ),
-                        )
-                      : Text(
-                          _resendCooldown > 0 ? 'Resend OTP (${_resendCooldown}s)' : 'Resend OTP',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.bold,
-                            color: _resendCooldown > 0 ? const Color(0xFF94A3B8) : const Color(0xFF2563EB),
-                          ),
-                        ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // BACK TO LOGIN LINK WITH LEFT ARROW ICON
-          Center(
-            child: TextButton.icon(
-              onPressed: () {
-                _clearOtpFields();
-                Navigator.of(context).pushReplacementNamed('/login');
-              },
-              icon: const Icon(
-                Icons.arrow_back,
-                size: 16,
-                color: Color(0xFF64748B),
-              ),
-              label: const Text(
-                'Back to Login',
-                style: TextStyle(
-                  color: Color(0xFF64748B),
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  // Individual OTP Input Box
-  Widget _buildOtpBox(int index) {
-    final hasValue = _controllers[index].text.isNotEmpty;
+  // ============================================================
+  // TOP BRANDING HEADER
+  // ============================================================
 
-    return SizedBox(
-      width: 58,
-      height: 62,
-      child: KeyboardListener(
-        focusNode: FocusNode(),
-        onKeyEvent: (event) {
-          if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.backspace) {
-            if (_controllers[index].text.isEmpty && index > 0) {
-              _focusNodes[index - 1].requestFocus();
-            }
-          }
-        },
-        child: TextFormField(
-          controller: _controllers[index],
-          focusNode: _focusNodes[index],
-          keyboardType: TextInputType.number,
+  Widget _buildTopBranding() {
+    return Column(
+      children: [
+        // GLOWING OM LOGO BADGE
+        Container(
+          width: 88,
+          height: 88,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFF4C542).withValues(alpha: 0.45),
+                blurRadius: 28,
+                spreadRadius: 4,
+              ),
+            ],
+          ),
+          child: const AppLogo(size: 88),
+        ),
+
+        const SizedBox(height: 14),
+
+        // MAIN TITLE: RAJESH GOLD & PAWN SHOP
+        RichText(
+          textAlign: TextAlign.center,
+          text: TextSpan(
+            style: GoogleFonts.cinzel(
+              fontSize: 26,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.8,
+              color: Colors.white,
+            ),
+            children: const [
+              TextSpan(text: "RAJESH "),
+              TextSpan(text: "GOLD ", style: TextStyle(color: Color(0xFFF4C542))),
+              TextSpan(text: "& "),
+              TextSpan(text: "PAWN SHOP", style: TextStyle(color: Colors.white)),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 6),
+
+        // GOLD DIVIDER LINE WITH DIAMOND
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(width: 40, height: 1, color: const Color(0xFFF4C542).withValues(alpha: 0.6)),
+            const SizedBox(width: 8),
+            const Icon(Icons.diamond_rounded, size: 8, color: Color(0xFFF4C542)),
+            const SizedBox(width: 8),
+            Container(width: 40, height: 1, color: const Color(0xFFF4C542).withValues(alpha: 0.6)),
+          ],
+        ),
+
+        const SizedBox(height: 8),
+
+        // SUBTITLE
+        Text(
+          'Enterprise Financial & Collateral Management System',
           textAlign: TextAlign.center,
           style: GoogleFonts.plusJakartaSans(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: const Color(0xFF101729), // Navy-colored entered digits
-          ),
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-          ],
-          decoration: InputDecoration(
-            counterText: '',
-            contentPadding: const EdgeInsets.symmetric(vertical: 12),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(
-                color: hasValue ? AppTheme.goldDark : const Color(0xFFCBD5E1),
-                width: hasValue ? 2.0 : 1.5,
-              ),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(
-                color: AppTheme.goldDark,
-                width: 2.2,
-              ),
-            ),
-            fillColor: hasValue ? AppTheme.goldLight.withValues(alpha: 0.15) : const Color(0xFFF8FAFC),
-            filled: true,
-          ),
-          onChanged: (val) => _onOtpInputChanged(index, val),
-        ),
-      ),
-    );
-  }
-
-  // FOOTER: "Secure Staff Authentication | Gold & Silver ERP"
-  Widget _buildFooter() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: const [
-        Icon(
-          Icons.lock_outline,
-          size: 13,
-          color: Color(0xFF94A3B8),
-        ),
-        SizedBox(width: 6),
-        Text(
-          'Secure Staff Authentication | Gold & Silver ERP',
-          style: TextStyle(
-            fontSize: 11,
-            color: Color(0xFF94A3B8),
+            fontSize: 12.5,
             fontWeight: FontWeight.w500,
+            color: const Color(0xFFCBD5E1),
           ),
         ),
       ],
     );
   }
-}
 
-// Decorative Gold Wave Painter for Left Banner
-class _GoldWavePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppTheme.goldPrimary.withValues(alpha: 0.30)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0;
+  // ============================================================
+  // GLASSMORPHISM OTP VERIFICATION CARD
+  // ============================================================
 
-    final path = Path()
-      ..moveTo(0, size.height * 0.7)
-      ..quadraticBezierTo(size.width * 0.25, 0, size.width * 0.5, size.height * 0.5)
-      ..quadraticBezierTo(size.width * 0.75, size.height, size.width, size.height * 0.3);
+  Widget _buildGlassmorphismCard() {
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 440),
+      decoration: BoxDecoration(
+        color: const Color(0xFF003833).withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: const Color(0xFFF4C542).withValues(alpha: 0.7),
+          width: 1.5,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x60000000),
+            blurRadius: 32,
+            offset: Offset(0, 10),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 26),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // HEADING: Email Verification
+          RichText(
+            textAlign: TextAlign.center,
+            text: TextSpan(
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+                color: Colors.white,
+              ),
+              children: const [
+                TextSpan(text: "Email "),
+                TextSpan(
+                  text: "Verification",
+                  style: TextStyle(color: Color(0xFFF4C542)),
+                ),
+              ],
+            ),
+          ),
 
-    canvas.drawPath(path, paint);
+          const SizedBox(height: 6),
+
+          Text(
+            'A 4-digit code has been sent to your email address.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 12,
+              color: const Color(0xFF94A3B8),
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // 4 OTP INPUT DIGITS
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: List.generate(4, (index) {
+              return SizedBox(
+                width: 58,
+                height: 58,
+                child: KeyboardListener(
+                  focusNode: FocusNode(),
+                  onKeyEvent: (event) {
+                    if (event is KeyDownEvent &&
+                        event.logicalKey == LogicalKeyboardKey.backspace &&
+                        _controllers[index].text.isEmpty &&
+                        index > 0) {
+                      _focusNodes[index - 1].requestFocus();
+                    }
+                  },
+                  child: TextFormField(
+                    controller: _controllers[index],
+                    focusNode: _focusNodes[index],
+                    keyboardType: TextInputType.number,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(1),
+                    ],
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: const Color(0xFF00221F).withValues(alpha: 0.8),
+                      contentPadding: EdgeInsets.zero,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: const Color(0xFFF4C542).withValues(alpha: 0.4)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: const Color(0xFFF4C542).withValues(alpha: 0.4)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: Color(0xFFF4C542), width: 2.0),
+                      ),
+                    ),
+                    onChanged: (val) => _onOtpInputChanged(index, val),
+                  ),
+                ),
+              );
+            }),
+          ),
+
+          const SizedBox(height: 20),
+
+          // EXPIRE TIMER & RESEND ROW
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.timer_outlined, size: 14, color: Color(0xFFF4C542)),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Expires in ${_formatDuration(_expireSeconds)}',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: _expireSeconds > 60 ? Colors.white70 : const Color(0xFFEF4444),
+                    ),
+                  ),
+                ],
+              ),
+              TextButton(
+                onPressed: (_resendCooldown == 0 && !_isResending) ? _resendOtp : null,
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                child: _isResending
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFF4C542)),
+                      )
+                    : Text(
+                        _resendCooldown > 0 ? 'Resend in ${_resendCooldown}s' : 'Resend OTP',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: _resendCooldown == 0 ? const Color(0xFFF4C542) : Colors.white38,
+                        ),
+                      ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 20),
+
+          // GOLD GRADIENT VERIFY BUTTON
+          Container(
+            height: 48,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFACC15), Color(0xFFEAB308), Color(0xFFCA8A04)],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ),
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x40EAB308),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+              ],
+            ),
+            child: ElevatedButton(
+              onPressed: _isSubmitting ? null : _verifyOtp,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+              ),
+              child: _isSubmitting
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.black),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Spacer(),
+                        Text(
+                          'VERIFY & SIGN IN',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.2,
+                            color: Colors.black,
+                          ),
+                        ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.all(5),
+                          decoration: const BoxDecoration(
+                            color: Colors.black,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.arrow_forward_rounded, size: 14, color: Color(0xFFEAB308)),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // BACK TO SIGN IN LINK
+          Center(
+            child: TextButton.icon(
+              onPressed: () {
+                Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+              },
+              icon: const Icon(Icons.arrow_back_rounded, size: 14, color: Colors.white70),
+              label: Text(
+                'Back to Sign In',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white70,
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          const Divider(color: Colors.white18, height: 1),
+
+          const SizedBox(height: 14),
+
+          // BOTTOM SECURITY BADGES
+          Row(
+            children: [
+              Expanded(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.shield_outlined, size: 14, color: Color(0xFFF4C542)),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Authorized\nAccess',
+                      style: GoogleFonts.plusJakartaSans(fontSize: 9, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+              Container(width: 1, height: 20, color: Colors.white24),
+              Expanded(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.lock_outline_rounded, size: 14, color: Color(0xFFF4C542)),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Encrypted\nSessions',
+                      style: GoogleFonts.plusJakartaSans(fontSize: 9, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+              Container(width: 1, height: 20, color: Colors.white24),
+              Expanded(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.auto_graph_rounded, size: 14, color: Color(0xFFF4C542)),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Real-Time\nLedger',
+                      style: GoogleFonts.plusJakartaSans(fontSize: 9, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
