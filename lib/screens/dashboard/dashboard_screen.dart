@@ -861,7 +861,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       crossAxisCount: 2,
       crossAxisSpacing: 10,
       mainAxisSpacing: 10,
-      childAspectRatio: 1.25,
+      childAspectRatio: 1.08,
       children: [
         _DashboardCard(
           title: "Customers",
@@ -1881,7 +1881,7 @@ class _DashboardCardState extends State<_DashboardCard> {
                     onTap: widget.onTap,
                     borderRadius: BorderRadius.circular(15),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+                      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
