@@ -551,7 +551,7 @@ return IconButton(
 tooltip: tooltip,
 onPressed: onPressed,
 style: IconButton.styleFrom(
-backgroundColor: Colors.white.withOpacity(0.10),
+backgroundColor: Colors.white.withValues(alpha: 0.10),
 foregroundColor: Colors.white,
 minimumSize: const Size(42, 42),
 shape: RoundedRectangleBorder(
@@ -675,6 +675,11 @@ onTap: () => _selectLoan(loan),
 },
 ),
 ),
+
+if (_selectedLoan != null && !_showLoanResults) ...[
+const SizedBox(height: 14),
+_buildLoanSummary(mobile, false),
+],
 ],
 );
 }  // LOAN SUMMARY
