@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
-import '../../config/theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/admin_already_logged_in_dialog.dart';
@@ -97,8 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      if (e is AdminAlreadyLoggedInException ||
-          e.toString().contains('ADMIN_ALREADY_LOGGED_IN') ||
+      if (e.toString().contains('ADMIN_ALREADY_LOGGED_IN') ||
           e.toString().toLowerCase().contains('active on another device')) {
         AdminAlreadyLoggedInDialog.show(
           context,
@@ -121,6 +119,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+    final isCompact = mediaQuery.size.height < 720 || mediaQuery.size.width < 600;
+
     return Scaffold(
       body: Container(
         width: double.infinity,
@@ -134,17 +135,20 @@ class _LoginScreenState extends State<LoginScreen> {
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              padding: EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: isCompact ? 10 : 24,
+              ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   // 1. TOP BRANDING HEADER
-                  _buildTopBranding(),
+                  _buildTopBranding(isCompact),
 
-                  const SizedBox(height: 20),
+                  SizedBox(height: isCompact ? 10 : 20),
 
                   // 2. CENTERED GLASSMORPHISM FORM CARD
-                  _buildGlassmorphismCard(),
+                  _buildGlassmorphismCard(isCompact),
                 ],
               ),
             ),
@@ -158,36 +162,38 @@ class _LoginScreenState extends State<LoginScreen> {
   // TOP BRANDING HEADER
   // ============================================================
 
-  Widget _buildTopBranding() {
+  Widget _buildTopBranding(bool isCompact) {
+    final logoSize = isCompact ? 64.0 : 88.0;
+
     return Column(
       children: [
         // GLOWING OM LOGO BADGE
         Container(
-          width: 88,
-          height: 88,
+          width: logoSize,
+          height: logoSize,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
                 color: const Color(0xFFF4C542).withValues(alpha: 0.45),
-                blurRadius: 28,
-                spreadRadius: 4,
+                blurRadius: isCompact ? 18 : 28,
+                spreadRadius: isCompact ? 2 : 4,
               ),
             ],
           ),
-          child: const AppLogo(size: 88),
+          child: AppLogo(size: logoSize),
         ),
 
-        const SizedBox(height: 14),
+        SizedBox(height: isCompact ? 8 : 14),
 
         // MAIN TITLE: RAJESH GOLD & PAWN SHOP
         RichText(
           textAlign: TextAlign.center,
           text: TextSpan(
             style: GoogleFonts.cinzel(
-              fontSize: 26,
+              fontSize: isCompact ? 19 : 26,
               fontWeight: FontWeight.w900,
-              letterSpacing: 1.8,
+              letterSpacing: isCompact ? 1.2 : 1.8,
               color: Colors.white,
             ),
             children: const [
@@ -199,28 +205,28 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
 
-        const SizedBox(height: 6),
+        SizedBox(height: isCompact ? 4 : 6),
 
         // GOLD DIVIDER LINE WITH DIAMOND
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(width: 40, height: 1, color: const Color(0xFFF4C542).withValues(alpha: 0.6)),
-            const SizedBox(width: 8),
-            const Icon(Icons.diamond_rounded, size: 8, color: Color(0xFFF4C542)),
-            const SizedBox(width: 8),
-            Container(width: 40, height: 1, color: const Color(0xFFF4C542).withValues(alpha: 0.6)),
+            Container(width: isCompact ? 30 : 40, height: 1, color: const Color(0xFFF4C542).withValues(alpha: 0.6)),
+            const SizedBox(width: 6),
+            const Icon(Icons.diamond_rounded, size: 7, color: Color(0xFFF4C542)),
+            const SizedBox(width: 6),
+            Container(width: isCompact ? 30 : 40, height: 1, color: const Color(0xFFF4C542).withValues(alpha: 0.6)),
           ],
         ),
 
-        const SizedBox(height: 8),
+        SizedBox(height: isCompact ? 4 : 8),
 
         // SUBTITLE
         Text(
           'Enterprise Financial & Collateral Management System',
           textAlign: TextAlign.center,
           style: GoogleFonts.plusJakartaSans(
-            fontSize: 12.5,
+            fontSize: isCompact ? 11 : 12.5,
             fontWeight: FontWeight.w500,
             color: const Color(0xFFCBD5E1),
           ),
@@ -233,12 +239,12 @@ class _LoginScreenState extends State<LoginScreen> {
   // GLASSMORPHISM LOGIN CARD
   // ============================================================
 
-  Widget _buildGlassmorphismCard() {
+  Widget _buildGlassmorphismCard(bool isCompact) {
     return Container(
       constraints: const BoxConstraints(maxWidth: 440),
       decoration: BoxDecoration(
         color: const Color(0xFF003833).withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(isCompact ? 18 : 24),
         border: Border.all(
           color: const Color(0xFFF4C542).withValues(alpha: 0.7),
           width: 1.5,
@@ -251,7 +257,10 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ],
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 26),
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 20 : 28,
+        vertical: isCompact ? 16 : 26,
+      ),
       child: Form(
         key: _formKey,
         child: Column(
@@ -262,7 +271,7 @@ class _LoginScreenState extends State<LoginScreen> {
               textAlign: TextAlign.center,
               text: TextSpan(
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 22,
+                  fontSize: isCompact ? 18 : 22,
                   fontWeight: FontWeight.w900,
                   color: Colors.white,
                 ),
@@ -276,39 +285,40 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
 
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
 
             Text(
               'Enter your credentials to access ERP',
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 12,
+                fontSize: isCompact ? 11 : 12,
                 color: const Color(0xFF94A3B8),
               ),
             ),
 
-            const SizedBox(height: 22),
+            SizedBox(height: isCompact ? 14 : 22),
 
             // USERNAME FIELD
             TextFormField(
               controller: _usernameController,
               enabled: !_isLoading,
-              style: const TextStyle(color: Colors.white, fontSize: 13.5),
+              style: TextStyle(color: Colors.white, fontSize: isCompact ? 12.5 : 13.5),
               decoration: InputDecoration(
                 hintText: 'Username',
-                hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                hintStyle: TextStyle(color: const Color(0xFF94A3B8), fontSize: isCompact ? 12 : 13),
                 filled: true,
                 fillColor: const Color(0xFF00221F).withValues(alpha: 0.8),
+                isDense: isCompact,
                 prefixIcon: Container(
-                  margin: const EdgeInsets.all(6),
-                  padding: const EdgeInsets.all(6),
+                  margin: EdgeInsets.all(isCompact ? 4 : 6),
+                  padding: EdgeInsets.all(isCompact ? 4 : 6),
                   decoration: const BoxDecoration(
                     color: Color(0xFFF4C542),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.person, size: 16, color: Color(0xFF003833)),
+                  child: Icon(Icons.person, size: isCompact ? 14 : 16, color: const Color(0xFF003833)),
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: isCompact ? 10 : 14),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(28),
                   borderSide: BorderSide(color: const Color(0xFFF4C542).withValues(alpha: 0.3)),
@@ -328,38 +338,39 @@ class _LoginScreenState extends State<LoginScreen> {
               },
             ),
 
-            const SizedBox(height: 14),
+            SizedBox(height: isCompact ? 10 : 14),
 
             // PASSWORD FIELD
             TextFormField(
               controller: _passwordController,
               enabled: !_isLoading,
               obscureText: _obscurePassword,
-              style: const TextStyle(color: Colors.white, fontSize: 13.5),
+              style: TextStyle(color: Colors.white, fontSize: isCompact ? 12.5 : 13.5),
               onFieldSubmitted: (_) => _login(),
               decoration: InputDecoration(
                 hintText: 'Password',
-                hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                hintStyle: TextStyle(color: const Color(0xFF94A3B8), fontSize: isCompact ? 12 : 13),
                 filled: true,
                 fillColor: const Color(0xFF00221F).withValues(alpha: 0.8),
+                isDense: isCompact,
                 prefixIcon: Container(
-                  margin: const EdgeInsets.all(6),
-                  padding: const EdgeInsets.all(6),
+                  margin: EdgeInsets.all(isCompact ? 4 : 6),
+                  padding: EdgeInsets.all(isCompact ? 4 : 6),
                   decoration: const BoxDecoration(
                     color: Color(0xFFF4C542),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.lock, size: 16, color: Color(0xFF003833)),
+                  child: Icon(Icons.lock, size: isCompact ? 14 : 16, color: const Color(0xFF003833)),
                 ),
                 suffixIcon: IconButton(
                   icon: Icon(
                     _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                     color: Colors.white70,
-                    size: 18,
+                    size: isCompact ? 16 : 18,
                   ),
                   onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: isCompact ? 10 : 14),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(28),
                   borderSide: BorderSide(color: const Color(0xFFF4C542).withValues(alpha: 0.3)),
@@ -379,11 +390,11 @@ class _LoginScreenState extends State<LoginScreen> {
               },
             ),
 
-            const SizedBox(height: 20),
+            SizedBox(height: isCompact ? 14 : 20),
 
             // GOLD GRADIENT LOGIN BUTTON
             Container(
-              height: 48,
+              height: isCompact ? 42 : 48,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   colors: [Color(0xFFFACC15), Color(0xFFEAB308), Color(0xFFCA8A04)],
@@ -408,8 +419,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 child: _isLoading
                     ? const SizedBox(
-                        width: 20,
-                        height: 20,
+                        width: 18,
+                        height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.black),
                       )
                     : Row(
@@ -419,7 +430,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           Text(
                             'LOGIN',
                             style: GoogleFonts.plusJakartaSans(
-                              fontSize: 15,
+                              fontSize: isCompact ? 13.5 : 15,
                               fontWeight: FontWeight.w900,
                               letterSpacing: 1.5,
                               color: Colors.black,
@@ -427,44 +438,44 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const Spacer(),
                           Container(
-                            padding: const EdgeInsets.all(5),
+                            padding: EdgeInsets.all(isCompact ? 4 : 5),
                             decoration: const BoxDecoration(
                               color: Colors.black,
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.arrow_forward_rounded, size: 14, color: Color(0xFFEAB308)),
+                            child: Icon(Icons.arrow_forward_rounded, size: isCompact ? 12 : 14, color: const Color(0xFFEAB308)),
                           ),
                         ],
                       ),
               ),
             ),
 
-            const SizedBox(height: 16),
+            SizedBox(height: isCompact ? 10 : 16),
 
             // OR DIVIDER
             Row(
               children: [
                 Expanded(child: Container(height: 1, color: Colors.white24)),
                 const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 10),
-                  child: Text('OR', style: TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold)),
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: Text('OR', style: TextStyle(color: Colors.white54, fontSize: 9.5, fontWeight: FontWeight.bold)),
                 ),
                 Expanded(child: Container(height: 1, color: Colors.white24)),
               ],
             ),
 
-            const SizedBox(height: 12),
+            SizedBox(height: isCompact ? 8 : 12),
 
             // AUTHORIZED ACCESS FOOTER
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.verified_rounded, size: 15, color: Color(0xFFF4C542)),
-                const SizedBox(width: 6),
+                Icon(Icons.verified_rounded, size: isCompact ? 13 : 15, color: const Color(0xFFF4C542)),
+                const SizedBox(width: 5),
                 Text(
                   'Authorized Staff Access Only',
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11.5,
+                    fontSize: isCompact ? 10.5 : 11.5,
                     fontWeight: FontWeight.w600,
                     color: Colors.white70,
                   ),
@@ -472,11 +483,11 @@ class _LoginScreenState extends State<LoginScreen> {
               ],
             ),
 
-            const SizedBox(height: 18),
+            SizedBox(height: isCompact ? 10 : 18),
 
             const Divider(color: Colors.white24, height: 1),
 
-            const SizedBox(height: 14),
+            SizedBox(height: isCompact ? 8 : 14),
 
             // BOTTOM 3 FEATURE COLUMNS
             Row(
@@ -485,39 +496,39 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.shield_outlined, size: 15, color: Color(0xFFF4C542)),
-                      const SizedBox(width: 4),
+                      Icon(Icons.shield_outlined, size: isCompact ? 13 : 15, color: const Color(0xFFF4C542)),
+                      const SizedBox(width: 3),
                       Text(
                         'Authorized\nAccess',
-                        style: GoogleFonts.plusJakartaSans(fontSize: 9.5, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
+                        style: GoogleFonts.plusJakartaSans(fontSize: isCompact ? 8.5 : 9.5, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
                 ),
-                Container(width: 1, height: 22, color: Colors.white24),
+                Container(width: 1, height: 18, color: Colors.white24),
                 Expanded(
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.lock_outline_rounded, size: 15, color: Color(0xFFF4C542)),
-                      const SizedBox(width: 4),
+                      Icon(Icons.lock_outline_rounded, size: isCompact ? 13 : 15, color: const Color(0xFFF4C542)),
+                      const SizedBox(width: 3),
                       Text(
                         'Encrypted\nSessions',
-                        style: GoogleFonts.plusJakartaSans(fontSize: 9.5, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
+                        style: GoogleFonts.plusJakartaSans(fontSize: isCompact ? 8.5 : 9.5, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
                 ),
-                Container(width: 1, height: 22, color: Colors.white24),
+                Container(width: 1, height: 18, color: Colors.white24),
                 Expanded(
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.auto_graph_rounded, size: 15, color: Color(0xFFF4C542)),
-                      const SizedBox(width: 4),
+                      Icon(Icons.auto_graph_rounded, size: isCompact ? 13 : 15, color: const Color(0xFFF4C542)),
+                      const SizedBox(width: 3),
                       Text(
                         'Real-Time\nLedger',
-                        style: GoogleFonts.plusJakartaSans(fontSize: 9.5, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
+                        style: GoogleFonts.plusJakartaSans(fontSize: isCompact ? 8.5 : 9.5, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),

@@ -7,7 +7,6 @@ import 'package:flutter_confetti/flutter_confetti.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
-import '../../config/theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/admin_already_logged_in_dialog.dart';
 import '../../widgets/app_logo.dart';
@@ -266,6 +265,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+    final isCompact = mediaQuery.size.height < 720 || mediaQuery.size.width < 600;
+
     return Scaffold(
       body: Container(
         width: double.infinity,
@@ -279,17 +281,20 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              padding: EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: isCompact ? 10 : 24,
+              ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   // 1. TOP BRANDING HEADER
-                  _buildTopBranding(),
+                  _buildTopBranding(isCompact),
 
-                  const SizedBox(height: 20),
+                  SizedBox(height: isCompact ? 10 : 20),
 
                   // 2. CENTERED GLASSMORPHISM FORM CARD
-                  _buildGlassmorphismCard(),
+                  _buildGlassmorphismCard(isCompact),
                 ],
               ),
             ),
@@ -303,36 +308,38 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   // TOP BRANDING HEADER
   // ============================================================
 
-  Widget _buildTopBranding() {
+  Widget _buildTopBranding(bool isCompact) {
+    final logoSize = isCompact ? 64.0 : 88.0;
+
     return Column(
       children: [
         // GLOWING OM LOGO BADGE
         Container(
-          width: 88,
-          height: 88,
+          width: logoSize,
+          height: logoSize,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
                 color: const Color(0xFFF4C542).withValues(alpha: 0.45),
-                blurRadius: 28,
-                spreadRadius: 4,
+                blurRadius: isCompact ? 18 : 28,
+                spreadRadius: isCompact ? 2 : 4,
               ),
             ],
           ),
-          child: const AppLogo(size: 88),
+          child: AppLogo(size: logoSize),
         ),
 
-        const SizedBox(height: 14),
+        SizedBox(height: isCompact ? 8 : 14),
 
         // MAIN TITLE: RAJESH GOLD & PAWN SHOP
         RichText(
           textAlign: TextAlign.center,
           text: TextSpan(
             style: GoogleFonts.cinzel(
-              fontSize: 26,
+              fontSize: isCompact ? 19 : 26,
               fontWeight: FontWeight.w900,
-              letterSpacing: 1.8,
+              letterSpacing: isCompact ? 1.2 : 1.8,
               color: Colors.white,
             ),
             children: const [
@@ -344,28 +351,28 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
           ),
         ),
 
-        const SizedBox(height: 6),
+        SizedBox(height: isCompact ? 4 : 6),
 
         // GOLD DIVIDER LINE WITH DIAMOND
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(width: 40, height: 1, color: const Color(0xFFF4C542).withValues(alpha: 0.6)),
-            const SizedBox(width: 8),
-            const Icon(Icons.diamond_rounded, size: 8, color: Color(0xFFF4C542)),
-            const SizedBox(width: 8),
-            Container(width: 40, height: 1, color: const Color(0xFFF4C542).withValues(alpha: 0.6)),
+            Container(width: isCompact ? 30 : 40, height: 1, color: const Color(0xFFF4C542).withValues(alpha: 0.6)),
+            const SizedBox(width: 6),
+            const Icon(Icons.diamond_rounded, size: 7, color: Color(0xFFF4C542)),
+            const SizedBox(width: 6),
+            Container(width: isCompact ? 30 : 40, height: 1, color: const Color(0xFFF4C542).withValues(alpha: 0.6)),
           ],
         ),
 
-        const SizedBox(height: 8),
+        SizedBox(height: isCompact ? 4 : 8),
 
         // SUBTITLE
         Text(
           'Enterprise Financial & Collateral Management System',
           textAlign: TextAlign.center,
           style: GoogleFonts.plusJakartaSans(
-            fontSize: 12.5,
+            fontSize: isCompact ? 11 : 12.5,
             fontWeight: FontWeight.w500,
             color: const Color(0xFFCBD5E1),
           ),
@@ -378,12 +385,14 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   // GLASSMORPHISM OTP VERIFICATION CARD
   // ============================================================
 
-  Widget _buildGlassmorphismCard() {
+  Widget _buildGlassmorphismCard(bool isCompact) {
+    final boxSize = isCompact ? 48.0 : 58.0;
+
     return Container(
       constraints: const BoxConstraints(maxWidth: 440),
       decoration: BoxDecoration(
         color: const Color(0xFF003833).withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(isCompact ? 18 : 24),
         border: Border.all(
           color: const Color(0xFFF4C542).withValues(alpha: 0.7),
           width: 1.5,
@@ -396,7 +405,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
           ),
         ],
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 26),
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 20 : 28,
+        vertical: isCompact ? 16 : 26,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -405,7 +417,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
             textAlign: TextAlign.center,
             text: TextSpan(
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 22,
+                fontSize: isCompact ? 18 : 22,
                 fontWeight: FontWeight.w900,
                 color: Colors.white,
               ),
@@ -419,26 +431,26 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
             ),
           ),
 
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
 
           Text(
             'A 4-digit code has been sent to your email address.',
             textAlign: TextAlign.center,
             style: GoogleFonts.plusJakartaSans(
-              fontSize: 12,
+              fontSize: isCompact ? 11 : 12,
               color: const Color(0xFF94A3B8),
             ),
           ),
 
-          const SizedBox(height: 24),
+          SizedBox(height: isCompact ? 16 : 24),
 
           // 4 OTP INPUT DIGITS
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: List.generate(4, (index) {
               return SizedBox(
-                width: 58,
-                height: 58,
+                width: boxSize,
+                height: boxSize,
                 child: KeyboardListener(
                   focusNode: FocusNode(),
                   onKeyEvent: (event) {
@@ -455,7 +467,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                     keyboardType: TextInputType.number,
                     textAlign: TextAlign.center,
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 22,
+                      fontSize: isCompact ? 18 : 22,
                       fontWeight: FontWeight.w900,
                       color: Colors.white,
                     ),
@@ -467,16 +479,17 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                       filled: true,
                       fillColor: const Color(0xFF00221F).withValues(alpha: 0.8),
                       contentPadding: EdgeInsets.zero,
+                      isDense: isCompact,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(color: const Color(0xFFF4C542).withValues(alpha: 0.4)),
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(color: const Color(0xFFF4C542).withValues(alpha: 0.4)),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(12),
                         borderSide: const BorderSide(color: Color(0xFFF4C542), width: 2.0),
                       ),
                     ),
@@ -487,7 +500,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
             }),
           ),
 
-          const SizedBox(height: 20),
+          SizedBox(height: isCompact ? 14 : 20),
 
           // EXPIRE TIMER & RESEND ROW
           Row(
@@ -495,12 +508,12 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.timer_outlined, size: 14, color: Color(0xFFF4C542)),
+                  Icon(Icons.timer_outlined, size: isCompact ? 13 : 14, color: const Color(0xFFF4C542)),
                   const SizedBox(width: 4),
                   Text(
                     'Expires in ${_formatDuration(_expireSeconds)}',
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 11.5,
+                      fontSize: isCompact ? 10.5 : 11.5,
                       fontWeight: FontWeight.w600,
                       color: _expireSeconds > 60 ? Colors.white70 : const Color(0xFFEF4444),
                     ),
@@ -519,7 +532,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                     : Text(
                         _resendCooldown > 0 ? 'Resend in ${_resendCooldown}s' : 'Resend OTP',
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: isCompact ? 10.5 : 11.5,
                           fontWeight: FontWeight.bold,
                           color: _resendCooldown == 0 ? const Color(0xFFF4C542) : Colors.white38,
                         ),
@@ -528,11 +541,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
             ],
           ),
 
-          const SizedBox(height: 20),
+          SizedBox(height: isCompact ? 14 : 20),
 
           // GOLD GRADIENT VERIFY BUTTON
           Container(
-            height: 48,
+            height: isCompact ? 42 : 48,
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [Color(0xFFFACC15), Color(0xFFEAB308), Color(0xFFCA8A04)],
@@ -557,8 +570,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               ),
               child: _isSubmitting
                   ? const SizedBox(
-                      width: 20,
-                      height: 20,
+                      width: 18,
+                      height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.black),
                     )
                   : Row(
@@ -568,7 +581,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                         Text(
                           'VERIFY & SIGN IN',
                           style: GoogleFonts.plusJakartaSans(
-                            fontSize: 14,
+                            fontSize: isCompact ? 13 : 14,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 1.2,
                             color: Colors.black,
@@ -576,19 +589,19 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                         ),
                         const Spacer(),
                         Container(
-                          padding: const EdgeInsets.all(5),
+                          padding: EdgeInsets.all(isCompact ? 4 : 5),
                           decoration: const BoxDecoration(
                             color: Colors.black,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.arrow_forward_rounded, size: 14, color: Color(0xFFEAB308)),
+                          child: Icon(Icons.arrow_forward_rounded, size: isCompact ? 12 : 14, color: const Color(0xFFEAB308)),
                         ),
                       ],
                     ),
             ),
           ),
 
-          const SizedBox(height: 16),
+          SizedBox(height: isCompact ? 10 : 16),
 
           // BACK TO SIGN IN LINK
           Center(
@@ -596,11 +609,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               onPressed: () {
                 Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
               },
-              icon: const Icon(Icons.arrow_back_rounded, size: 14, color: Colors.white70),
+              icon: Icon(Icons.arrow_back_rounded, size: isCompact ? 13 : 14, color: Colors.white70),
               label: Text(
                 'Back to Sign In',
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
+                  fontSize: isCompact ? 11 : 12,
                   fontWeight: FontWeight.bold,
                   color: Colors.white70,
                 ),
@@ -608,11 +621,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
             ),
           ),
 
-          const SizedBox(height: 14),
+          SizedBox(height: isCompact ? 8 : 14),
 
           const Divider(color: Colors.white24, height: 1),
 
-          const SizedBox(height: 14),
+          SizedBox(height: isCompact ? 8 : 14),
 
           // BOTTOM SECURITY BADGES
           Row(
@@ -621,39 +634,39 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.shield_outlined, size: 14, color: Color(0xFFF4C542)),
-                    const SizedBox(width: 4),
+                    Icon(Icons.shield_outlined, size: isCompact ? 13 : 14, color: const Color(0xFFF4C542)),
+                    const SizedBox(width: 3),
                     Text(
                       'Authorized\nAccess',
-                      style: GoogleFonts.plusJakartaSans(fontSize: 9, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
+                      style: GoogleFonts.plusJakartaSans(fontSize: isCompact ? 8.5 : 9, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
               ),
-              Container(width: 1, height: 20, color: Colors.white24),
+              Container(width: 1, height: 18, color: Colors.white24),
               Expanded(
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.lock_outline_rounded, size: 14, color: Color(0xFFF4C542)),
-                    const SizedBox(width: 4),
+                    Icon(Icons.lock_outline_rounded, size: isCompact ? 13 : 14, color: const Color(0xFFF4C542)),
+                    const SizedBox(width: 3),
                     Text(
                       'Encrypted\nSessions',
-                      style: GoogleFonts.plusJakartaSans(fontSize: 9, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
+                      style: GoogleFonts.plusJakartaSans(fontSize: isCompact ? 8.5 : 9, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
               ),
-              Container(width: 1, height: 20, color: Colors.white24),
+              Container(width: 1, height: 18, color: Colors.white24),
               Expanded(
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.auto_graph_rounded, size: 14, color: Color(0xFFF4C542)),
-                    const SizedBox(width: 4),
+                    Icon(Icons.auto_graph_rounded, size: isCompact ? 13 : 14, color: const Color(0xFFF4C542)),
+                    const SizedBox(width: 3),
                     Text(
                       'Real-Time\nLedger',
-                      style: GoogleFonts.plusJakartaSans(fontSize: 9, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
+                      style: GoogleFonts.plusJakartaSans(fontSize: isCompact ? 8.5 : 9, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
