@@ -1,3 +1,5 @@
+// lib/screens/releases/partial_release_screen.dart
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -28,43 +30,28 @@ class PartialReleaseScreen extends StatefulWidget {
   });
 
   @override
-  State<PartialReleaseScreen> createState() =>
-      _PartialReleaseScreenState();
+  State<PartialReleaseScreen> createState() => _PartialReleaseScreenState();
 }
 
-class _PartialReleaseScreenState
-    extends State<PartialReleaseScreen> {
+class _PartialReleaseScreenState extends State<PartialReleaseScreen> {
   final _formKey = GlobalKey<FormState>();
   Map<String, dynamic>? _activeReceiptData;
 
   int? _selectedLoanId;
-
-  final _paymentAmountCtrl =
-      TextEditingController(text: '0.00');
-
-  final _remarksCtrl =
-      TextEditingController();
+  final TextEditingController _paymentAmountCtrl = TextEditingController(text: '0.00');
+  final TextEditingController _remarksCtrl = TextEditingController();
+  final TextEditingController _loanSearchCtrl = TextEditingController();
 
   String _paymentMode = 'CASH';
-
   List<Loan> _activeLoans = [];
-
   List<Loan> _filteredLoans = [];
 
-  final TextEditingController _loanSearchCtrl =
-      TextEditingController();
-
   bool _showLoanResults = false;
-
-
   List<LoanCollateralItem> _pledgedItems = [];
-
   final Set<int> _selectedItemIdsToRelease = {};
-
   double _releasedWeightSum = 0.0;
 
   bool _isLoading = false;
-
   bool _isSubmitting = false;
 
   @override
@@ -97,8 +84,7 @@ class _PartialReleaseScreenState
     });
 
     try {
-      final loans =
-          await ApiService.getLoans(status: 'ACTIVE');
+      final loans = await ApiService.getLoans(status: 'ACTIVE');
 
       if (!mounted) return;
 
@@ -109,17 +95,12 @@ class _PartialReleaseScreenState
       });
 
       if (_selectedLoanId != null) {
-        final match = _activeLoans
-            .where((l) => l.id == _selectedLoanId)
-            .toList();
+        final match = _activeLoans.where((l) => l.id == _selectedLoanId).toList();
 
         if (match.isNotEmpty) {
-          setState(() {
-          });
-
-          await _loadCollateralForLoan(
-            _selectedLoanId!,
-          );
+          final loan = match.first;
+          _loanSearchCtrl.text = "${loan.loanNo} - ${loan.customerName}";
+          await _loadCollateralForLoan(_selectedLoanId!);
         }
       }
     } catch (e) {
@@ -133,71 +114,36 @@ class _PartialReleaseScreenState
     }
   }
 
-
   void _searchLoan(String value) {
-
     setState(() {
-
-      if(value.trim().isEmpty){
-
+      if (value.trim().isEmpty) {
         _filteredLoans = _activeLoans;
         _showLoanResults = false;
-
         return;
       }
 
+      final search = value.toLowerCase();
 
-      final search =
-          value.toLowerCase();
-
-
-      _filteredLoans =
-          _activeLoans.where((loan){
-
-            return loan.loanNo
-                .toString()
-                .toLowerCase()
-                .contains(search)
-                ||
-                loan.customerName
-                .toString()
-                .toLowerCase()
-                .contains(search);
-
-          }).toList();
-
+      _filteredLoans = _activeLoans.where((loan) {
+        return loan.loanNo.toString().toLowerCase().contains(search) ||
+            loan.customerName.toString().toLowerCase().contains(search);
+      }).toList();
 
       _showLoanResults = true;
-
     });
-
   }
 
-
-
-  void _selectLoan(Loan loan){
-
+  void _selectLoan(Loan loan) {
     setState(() {
-
       _selectedLoanId = loan.id;
-
-
-      _loanSearchCtrl.text =
-          "${loan.loanNo} - ${loan.customerName}";
-
+      _loanSearchCtrl.text = "${loan.loanNo} - ${loan.customerName}";
       _showLoanResults = false;
-
     });
-
 
     _loadCollateralForLoan(loan.id);
-
   }
 
-
-
-  Future<void> _loadCollateralForLoan(
-      int loanId) async {
+  Future<void> _loadCollateralForLoan(int loanId) async {
     if (!mounted) return;
 
     setState(() {
@@ -208,28 +154,14 @@ class _PartialReleaseScreenState
     });
 
     try {
-      final res =
-          await ApiService.getLoanDetails(loanId);
-
-      final rawCol =
-          res['collateral'] as List? ?? [];
-
-      final allItems = rawCol
-          .map(
-            (c) => LoanCollateralItem.fromJson(c),
-          )
-          .toList();
+      final res = await ApiService.getLoanDetails(loanId);
+      final rawCol = res['collateral'] as List? ?? [];
+      final allItems = rawCol.map((c) => LoanCollateralItem.fromJson(c)).toList();
 
       if (!mounted) return;
 
       setState(() {
-        _pledgedItems = allItems
-            .where(
-              (i) =>
-                  i.collateralStatus == 'PLEDGED',
-            )
-            .toList();
-
+        _pledgedItems = allItems.where((i) => i.collateralStatus == 'PLEDGED').toList();
         _isLoading = false;
       });
     } catch (e) {
@@ -243,22 +175,14 @@ class _PartialReleaseScreenState
     }
   }
 
-  void _toggleItemSelection(
-      LoanCollateralItem item) {
+  void _toggleItemSelection(LoanCollateralItem item) {
     setState(() {
-      if (_selectedItemIdsToRelease
-          .contains(item.goldItemId)) {
-        _selectedItemIdsToRelease
-            .remove(item.goldItemId);
-
-        _releasedWeightSum -=
-            item.pledgedWeight;
+      if (_selectedItemIdsToRelease.contains(item.goldItemId)) {
+        _selectedItemIdsToRelease.remove(item.goldItemId);
+        _releasedWeightSum -= item.pledgedWeight;
       } else {
-        _selectedItemIdsToRelease
-            .add(item.goldItemId);
-
-        _releasedWeightSum +=
-            item.pledgedWeight;
+        _selectedItemIdsToRelease.add(item.goldItemId);
+        _releasedWeightSum += item.pledgedWeight;
       }
 
       if (_releasedWeightSum < 0) {
@@ -268,9 +192,7 @@ class _PartialReleaseScreenState
   }
 
   Future<void> _handleSubmit() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+    if (!_formKey.currentState!.validate()) return;
 
     if (_selectedLoanId == null) {
       AppNotification.validation(
@@ -293,24 +215,15 @@ class _PartialReleaseScreenState
     });
 
     try {
-      final provider =
-          context.read<ReleaseProvider>();
+      final provider = context.read<ReleaseProvider>();
+      final payment = double.tryParse(_paymentAmountCtrl.text.trim()) ?? 0.0;
 
-      final payment =
-          double.tryParse(
-                _paymentAmountCtrl.text.trim(),
-              ) ??
-              0.0;
-
-      final res =
-          await provider.processPartialRelease({
+      final res = await provider.processPartialRelease({
         'loan_id': _selectedLoanId,
-        'gold_item_ids':
-            _selectedItemIdsToRelease.toList(),
+        'gold_item_ids': _selectedItemIdsToRelease.toList(),
         'payment_amount': payment,
         'payment_mode': _paymentMode,
-        'remarks':
-            _remarksCtrl.text.trim(),
+        'remarks': _remarksCtrl.text.trim(),
       });
 
       if (!mounted) return;
@@ -319,8 +232,7 @@ class _PartialReleaseScreenState
         _isSubmitting = false;
       });
 
-      if (res != null &&
-          res['success'] == true) {
+      if (res != null && res['success'] == true) {
         final receipt = res['data']?['receipt'] ?? res['receipt'];
 
         SuccessDialog.show(
@@ -376,419 +288,6 @@ class _PartialReleaseScreenState
     }
   }
 
-
-  Widget _buildLoanDropdown() {
-
-    if (_isLoading && _activeLoans.isEmpty) {
-
-      return const Center(
-
-        child: Padding(
-
-          padding: EdgeInsets.all(16),
-
-          child: CircularProgressIndicator(
-
-            color: AppTheme.goldPrimary,
-
-          ),
-
-        ),
-
-      );
-
-    }
-
-
-    return Column(
-
-      crossAxisAlignment:
-          CrossAxisAlignment.stretch,
-
-      children: [
-
-
-        TextField(
-
-          controller:
-              _loanSearchCtrl,
-
-
-          decoration:
-              const InputDecoration(
-
-                labelText:
-                    'Search Loan Account *',
-
-                hintText:
-                    'Loan Number / Customer Name',
-
-                prefixIcon:
-                    Icon(
-
-                      Icons.search,
-
-                      color:
-                          AppTheme.goldDark,
-
-                    ),
-
-              ),
-
-
-          onChanged:
-              _searchLoan,
-
-
-        ),
-
-
-
-        if(_showLoanResults)
-
-        Container(
-
-          margin:
-              const EdgeInsets.only(top:5),
-
-
-          constraints:
-              const BoxConstraints(
-                maxHeight:180,
-              ),
-
-
-          decoration:
-              BoxDecoration(
-
-                color:
-                    Colors.white,
-
-                border:
-                    Border.all(
-                      color:
-                          AppTheme.silverBorder,
-                    ),
-
-                borderRadius:
-                    BorderRadius.circular(8),
-
-              ),
-
-
-
-          child:
-
-          ListView.builder(
-
-            itemCount:
-                _filteredLoans.length,
-
-
-            itemBuilder:
-                (context,index){
-
-              final loan =
-                  _filteredLoans[index];
-
-
-              return Material(
-                color: Colors.transparent,
-                child: ListTile(
-
-                  dense:true,
-
-
-                  title:
-                      Text(loan.loanNo),
-
-
-                  subtitle: Text(
-                    '${loan.customerName} | Created: ${loan.displayCreationDate} | ${AppConstants.formatCurrency(loan.remainingBalance)}',
-                  ),
-
-
-                  onTap:
-                      () => _selectLoan(loan),
-
-
-                ),
-              );
-
-
-            },
-
-          ),
-
-        ),
-
-
-      ],
-
-    );
-
-  }
-
-
-
-  Widget _buildCollateralList() {
-    final isMobile = MediaQuery.of(context).size.width < 600;
-
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: _pledgedItems.isEmpty
-            ? (isMobile ? 70 : 100)
-            : (isMobile ? 130 : 200),
-      ),
-      padding: EdgeInsets.all(isMobile ? 4 : 6),
-      decoration: BoxDecoration(
-        color: AppTheme.silverLight,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: AppTheme.silverBorder,
-        ),
-      ),
-      child: _pledgedItems.isEmpty
-          ? Center(
-              child: Padding(
-                padding: EdgeInsets.all(isMobile ? 8 : 18),
-                child: Text(
-                  'No pledged collateral items found under this loan',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: isMobile ? 11 : 12,
-                    color: AppTheme.silverDark,
-                  ),
-                ),
-              ),
-            )
-          : ListView.builder(
-              shrinkWrap: true,
-              itemCount: _pledgedItems.length,
-              itemBuilder: (
-                context,
-                index,
-              ) {
-                final item =
-                    _pledgedItems[index];
-
-                final isSelected =
-                    _selectedItemIdsToRelease
-                        .contains(
-                  item.goldItemId,
-                );
-
-                return CheckboxListTile(
-                  dense: true,
-                  contentPadding:
-                      const EdgeInsets.symmetric(
-                    horizontal: 4,
-                  ),
-                  title: Text(
-                    '${item.itemName} '
-                    '(${item.purity})',
-                    maxLines: 1,
-                    overflow:
-                        TextOverflow.ellipsis,
-                    style:
-                        const TextStyle(
-                      fontWeight:
-                          FontWeight.bold,
-                      fontSize: 13,
-                    ),
-                  ),
-                  subtitle: Text(
-                    'Weight: '
-                    '${AppConstants.formatWeight(item.pledgedWeight)}',
-                    maxLines: 1,
-                    overflow:
-                        TextOverflow.ellipsis,
-                  ),
-                  value: isSelected,
-                  activeColor:
-                      AppTheme.goldDark,
-                  onChanged: (_) =>
-                      _toggleItemSelection(
-                    item,
-                  ),
-                );
-              },
-            ),
-    );
-  }
-
-  Widget _buildPaymentAndRemarks(
-      bool isMobile) {
-    final paymentField =
-        TextFormField(
-      controller: _paymentAmountCtrl,
-      keyboardType:
-          const TextInputType.numberWithOptions(
-        decimal: true,
-      ),
-      decoration: const InputDecoration(
-        labelText:
-            'Payment Received For Release (₹)',
-        hintText:
-            'e.g. 20000 (0.00 if no payment)',
-        prefixIcon: Icon(
-          Icons.currency_rupee,
-          color: AppTheme.goldDark,
-        ),
-      ),
-    );
-
-    final paymentModeField =
-        DropdownButtonFormField<String>(
-      initialValue: _paymentMode,
-      isExpanded: true,
-      decoration: const InputDecoration(
-        labelText: 'Payment Mode',
-        prefixIcon: Icon(
-          Icons.account_balance,
-          color: AppTheme.silverDark,
-        ),
-      ),
-      items: [
-        'CASH',
-        'BANK_TRANSFER',
-        'UPI',
-        'CHEQUE',
-      ].map((mode) {
-        return DropdownMenuItem<String>(
-          value: mode,
-          child: Text(
-            mode.replaceAll('_', ' '),
-            overflow:
-                TextOverflow.ellipsis,
-          ),
-        );
-      }).toList(),
-      onChanged: (val) {
-        setState(() {
-          _paymentMode =
-              val ?? 'CASH';
-        });
-      },
-    );
-
-    final remarksField =
-        TextFormField(
-      controller: _remarksCtrl,
-      maxLines: isMobile ? 3 : 1,
-      decoration:
-          const InputDecoration(
-        labelText:
-            'Release Remarks (Optional)',
-        prefixIcon: Icon(
-          Icons.notes,
-          color: AppTheme.silverDark,
-        ),
-      ),
-    );
-
-    return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.stretch,
-      children: [
-        paymentField,
-        const SizedBox(height: 16),
-        if (isMobile) ...[
-          paymentModeField,
-          const SizedBox(height: 16),
-          remarksField,
-        ] else
-          Row(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: paymentModeField,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: remarksField,
-              ),
-            ],
-          ),
-      ],
-    );
-  }
-
-  Widget _buildActionButtons(
-      bool isMobile) {
-    final cancelButton =
-        OutlinedButton(
-      onPressed: _isSubmitting
-          ? null
-          : () =>
-              Navigator.of(context).pop(),
-      child: const Text('Cancel'),
-    );
-
-    final confirmButton =
-        ElevatedButton(
-      onPressed:
-          _isSubmitting
-              ? null
-              : _handleSubmit,
-      style:
-          ElevatedButton.styleFrom(
-        backgroundColor:
-            AppTheme.goldPrimary,
-        foregroundColor:
-            AppTheme.darkNavy,
-        padding:
-            const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 14,
-        ),
-      ),
-      child: _isSubmitting
-          ? const SizedBox(
-              height: 20,
-              width: 20,
-              child:
-                  CircularProgressIndicator(
-                color:
-                    AppTheme.darkNavy,
-                strokeWidth: 2,
-              ),
-            )
-          : const Text(
-              'CONFIRM RELEASE & PRINT',
-              textAlign:
-                  TextAlign.center,
-              style: TextStyle(
-                fontWeight:
-                    FontWeight.bold,
-              ),
-            ),
-    );
-
-    if (isMobile) {
-      return Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.stretch,
-        children: [
-          confirmButton,
-          const SizedBox(height: 10),
-          cancelButton,
-        ],
-      );
-    }
-
-    return Row(
-      mainAxisAlignment:
-          MainAxisAlignment.end,
-      children: [
-        cancelButton,
-        const SizedBox(width: 12),
-        confirmButton,
-      ],
-    );
-  }
-
   void _handleCancel() {
     if (_isSubmitting) return;
     if (widget.onBack != null) {
@@ -797,6 +296,10 @@ class _PartialReleaseScreenState
       Navigator.of(context).pop();
     }
   }
+
+  // ============================================================
+  // BUILD MAIN
+  // ============================================================
 
   @override
   Widget build(BuildContext context) {
@@ -829,154 +332,606 @@ class _PartialReleaseScreenState
           width: double.infinity,
           height: double.infinity,
           child: Column(
-          children: [
-            // HEADER
-            if (!isMobile)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 16,
-                ),
-                decoration: const BoxDecoration(
-                  color: AppTheme.darkNavy,
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: 'Back',
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 36,
-                        minHeight: 36,
-                      ),
-                      icon: const Icon(
-                        Icons.arrow_back,
-                        color: Colors.white,
-                      ),
-                      onPressed: _handleCancel,
+            children: [
+              // HEADER BANNER
+              if (!isMobile) _buildHeader(isMobile),
+
+              // BODY
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(isMobile ? 8 : 16),
+                  child: Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(isMobile ? 8 : 12),
+                      border: Border.all(color: AppTheme.borderLight, width: 0.8),
+                      boxShadow: const [BoxShadow(color: Color(0x05000000), blurRadius: 10, offset: Offset(0, 4))],
                     ),
-                    const SizedBox(width: 6),
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: AppTheme.goldPrimary.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      child: const Icon(
-                        Icons.lock_open,
-                        color: AppTheme.goldPrimary,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Process Partial Gold Release',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
+                    padding: EdgeInsets.all(isMobile ? 12 : 20),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // 1. SEARCH LOAN DROPDOWN / FIELD
+                          _buildLoanSearchSection(),
+
+                          const SizedBox(height: 18),
+
+                          // 2. PLEDGED GOLD ITEMS TO RELEASE SECTION
+                          _buildCollateralSection(isMobile),
+
+                          const SizedBox(height: 18),
+
+                          // 3. PAYMENT REFUNDABLE & WEIGHT TO RELEASE SUMMARY PANELS
+                          _buildSummaryPanels(isMobile),
+
+                          const SizedBox(height: 16),
+
+                          // 4. PAYMENT MODE & REMARKS
+                          _buildPaymentAndRemarksSection(isMobile),
+
+                          const SizedBox(height: 24),
+
+                          // 5. ACTION BUTTONS
+                          _buildActionButtons(isMobile),
+                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.all(isMobile ? 12 : 20),
-              child: Center(
-                child: Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.silverBorder, width: 0.8),
-                    boxShadow: const [BoxShadow(color: Color(0x05000000), blurRadius: 10, offset: Offset(0, 4))],
-                  ),
-                  padding: EdgeInsets.all(isMobile ? 16 : 24),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: 2),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-                        // LOAN
-                        _buildLoanDropdown(),
+  // ============================================================
+  // HEADER BANNER
+  // ============================================================
 
-                        SizedBox(height: isMobile ? 8 : 18),
-
-                        // TITLE
-                        Text(
-                          'Select Pledged Gold Items to Release *',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.darkNavy,
-                          ),
-                        ),
-
-                        const SizedBox(height: 5),
-
-                        // COLLATERAL
-                        _buildCollateralList(),
-
-                        const SizedBox(height: 5),
-
-                        // SUMMARY
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          runSpacing: 6,
-                          children: [
-                            Text(
-                              'Selected for Release: ${_selectedItemIdsToRelease.length} items',
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                color: AppTheme.silverDark,
-                              ),
-                            ),
-                            Text(
-                              'Weight to Release: ${AppConstants.formatWeight(_releasedWeightSum)}',
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.goldDark,
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        SizedBox(height: isMobile ? 8 : 18),
-
-                        // PAYMENT + REMARKS
-                        _buildPaymentAndRemarks(
-                          isMobile,
-                        ),
-
-                        SizedBox(height: isMobile ? 10 : 24),
-
-                        // BUTTONS
-                        _buildActionButtons(
-                          isMobile,
-                        ),
-
-                        SizedBox(height: isMobile ? 4 : 4),
-                      ],
-                    ),
-                  ),
+  Widget _buildHeader(bool isMobile) {
+    return Container(
+      width: double.infinity,
+      height: 76,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppTheme.primaryDarkTeal,
+        borderRadius: BorderRadius.circular(14),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF00443F), Color(0xFF005B55), Color(0xFF087F75)],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: 0,
+            top: -20,
+            bottom: -20,
+            child: Container(
+              width: 90,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppTheme.sidebarActiveMint.withValues(alpha: 0.18),
+                  width: 18,
                 ),
               ),
             ),
           ),
+          Row(
+            children: [
+              IconButton(
+                tooltip: 'Back',
+                icon: const Icon(Icons.arrow_back, color: Colors.white, size: 22),
+                onPressed: _handleCancel,
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: const Icon(Icons.lock_reset_rounded, color: Colors.white, size: 20),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Process Partial Gold Release',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'Release pledged gold items partially',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: Colors.white70,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Close',
+                icon: const Icon(Icons.close, color: Colors.white),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
         ],
       ),
-    ),
-    ),
+    );
+  }
+
+  // ============================================================
+  // LOAN SEARCH SECTION
+  // ============================================================
+
+  Widget _buildLoanSearchSection() {
+    if (_isLoading && _activeLoans.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 18),
+        child: Center(
+          child: CircularProgressIndicator(color: AppTheme.primaryDarkTeal),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _loanSearchCtrl,
+          onChanged: _searchLoan,
+          decoration: InputDecoration(
+            hintText: 'Search Loan Account *',
+            hintStyle: const TextStyle(color: AppTheme.secondaryText, fontSize: 13.5),
+            prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.secondaryTeal),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AppTheme.borderLight),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AppTheme.borderLight),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AppTheme.secondaryTeal, width: 1.5),
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          ),
+        ),
+        if (_showLoanResults)
+          Container(
+            margin: const EdgeInsets.only(top: 6),
+            constraints: const BoxConstraints(maxHeight: 200),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppTheme.borderLight),
+              boxShadow: const [BoxShadow(blurRadius: 8, color: Colors.black12)],
+            ),
+            child: ListView.separated(
+              shrinkWrap: true,
+              itemCount: _filteredLoans.length,
+              separatorBuilder: (_, __) => const Divider(height: 1, color: AppTheme.borderLight),
+              itemBuilder: (context, index) {
+                final loan = _filteredLoans[index];
+
+                return Material(
+                  color: Colors.transparent,
+                  child: ListTile(
+                    dense: true,
+                    leading: const CircleAvatar(
+                      radius: 14,
+                      backgroundColor: Color(0xFFF0FDF4),
+                      child: Icon(Icons.receipt_long, size: 16, color: AppTheme.primaryDarkTeal),
+                    ),
+                    title: Text(loan.loanNo, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                    subtitle: Text(
+                      '${loan.customerName} • Created: ${loan.displayCreationDate} • ${AppConstants.formatCurrency(loan.remainingBalance)}',
+                      style: const TextStyle(fontSize: 10.5, color: AppTheme.secondaryText),
+                    ),
+                    onTap: () => _selectLoan(loan),
+                  ),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+
+  // ============================================================
+  // PLEDGED GOLD ITEMS TO RELEASE SECTION
+  // ============================================================
+
+  Widget _buildCollateralSection(bool isMobile) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.borderLight),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDCFCE7),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(Icons.diamond_outlined, color: AppTheme.primaryDarkTeal, size: 18),
+              ),
+              const SizedBox(width: 8),
+              RichText(
+                text: TextSpan(
+                  style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w800, color: AppTheme.primaryDarkTeal),
+                  children: const [
+                    TextSpan(text: 'Select Pledged Gold Items to Release '),
+                    TextSpan(text: '*', style: TextStyle(color: Colors.red)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 14),
+
+          if (_isLoading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 30),
+              child: Center(child: CircularProgressIndicator(color: AppTheme.primaryDarkTeal)),
+            )
+          else if (_pledgedItems.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.borderLight),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFDCFCE7),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.diamond_outlined,
+                      size: 40,
+                      color: AppTheme.primaryDarkTeal,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'No pledged collateral items found under this loan',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.primaryDarkTeal,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Please select a loan account to view pledged items',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.secondaryText,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _pledgedItems.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (context, idx) {
+                final item = _pledgedItems[idx];
+                final isSelected = _selectedItemIdsToRelease.contains(item.goldItemId);
+
+                return InkWell(
+                  onTap: () => _toggleItemSelection(item),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isSelected ? const Color(0xFFF0FDF4) : Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: isSelected ? AppTheme.primaryDarkTeal : AppTheme.borderLight,
+                        width: isSelected ? 1.4 : 0.8,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Checkbox(
+                          value: isSelected,
+                          activeColor: AppTheme.primaryDarkTeal,
+                          onChanged: (_) => _toggleItemSelection(item),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${item.itemName} (${item.purity})',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
+                                  color: isSelected ? AppTheme.primaryDarkTeal : AppTheme.mainText,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Pledged Weight: ${AppConstants.formatWeight(item.pledgedWeight)}',
+                                style: const TextStyle(fontSize: 11, color: AppTheme.secondaryText),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (isSelected)
+                          const Text(
+                            'TO RELEASE',
+                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.primaryDarkTeal),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================
+  // SUMMARY PANELS (PAYMENT REFUNDABLE & WEIGHT TO RELEASE)
+  // ============================================================
+
+  Widget _buildSummaryPanels(bool isMobile) {
+    final paymentCard = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE9F7F1), // Soft mint green
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFD6EEE3)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.scale_rounded, color: AppTheme.primaryDarkTeal, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Payment Refundable (₹)',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.primaryDarkTeal),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  AppConstants.formatCurrency(double.tryParse(_paymentAmountCtrl.text.trim()) ?? 0.0),
+                  style: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.w900, color: AppTheme.primaryDarkTeal),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final weightCard = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE9F7F1), // Soft mint green
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFD6EEE3)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.balance_rounded, color: AppTheme.primaryDarkTeal, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Weight to Release (Grams)',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.primaryDarkTeal),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  AppConstants.formatWeight(_releasedWeightSum),
+                  style: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.w900, color: AppTheme.primaryDarkTeal),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (isMobile) {
+      return Column(
+        children: [
+          paymentCard,
+          const SizedBox(height: 10),
+          weightCard,
+        ],
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(child: paymentCard),
+        const SizedBox(width: 14),
+        Expanded(child: weightCard),
+      ],
+    );
+  }
+
+  // ============================================================
+  // PAYMENT MODE & REMARKS
+  // ============================================================
+
+  Widget _buildPaymentAndRemarksSection(bool isMobile) {
+    final paymentModeField = DropdownButtonFormField<String>(
+      initialValue: _paymentMode,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: 'Payment Mode *',
+        prefixIcon: const Icon(Icons.credit_card_outlined, color: AppTheme.secondaryTeal),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppTheme.borderLight),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppTheme.borderLight),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppTheme.secondaryTeal, width: 1.5),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      ),
+      items: ['CASH', 'BANK_TRANSFER', 'UPI', 'CHEQUE'].map((mode) {
+        return DropdownMenuItem<String>(
+          value: mode,
+          child: Text(mode.replaceAll('_', ' '), style: const TextStyle(fontWeight: FontWeight.w600)),
+        );
+      }).toList(),
+      onChanged: (val) {
+        setState(() {
+          _paymentMode = val ?? 'CASH';
+        });
+      },
+    );
+
+    final remarksField = TextFormField(
+      controller: _remarksCtrl,
+      decoration: InputDecoration(
+        labelText: 'Release Remarks (Optional)',
+        hintText: 'Enter remarks (optional)',
+        prefixIcon: const Icon(Icons.notes_rounded, color: AppTheme.secondaryText),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppTheme.borderLight),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppTheme.borderLight),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppTheme.secondaryTeal, width: 1.5),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      ),
+    );
+
+    if (isMobile) {
+      return Column(
+        children: [
+          paymentModeField,
+          const SizedBox(height: 14),
+          remarksField,
+        ],
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(child: paymentModeField),
+        const SizedBox(width: 14),
+        Expanded(child: remarksField),
+      ],
+    );
+  }
+
+  // ============================================================
+  // ACTION BUTTONS
+  // ============================================================
+
+  Widget _buildActionButtons(bool isMobile) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        OutlinedButton.icon(
+          onPressed: _isSubmitting ? null : _handleCancel,
+          icon: const Icon(Icons.close_rounded, size: 18),
+          label: const Text('Cancel'),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Container(
+          decoration: BoxDecoration(
+            color: AppTheme.primaryDarkTeal,
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: const [BoxShadow(color: Color(0x22005B55), blurRadius: 8, offset: Offset(0, 3))],
+          ),
+          child: ElevatedButton.icon(
+            onPressed: _isSubmitting ? null : _handleSubmit,
+            icon: _isSubmitting
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  )
+                : const Icon(Icons.print_outlined, size: 18, color: Colors.white),
+            label: Text(
+              _isSubmitting ? 'Processing...' : 'Confirm Release & Print',
+              style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primaryDarkTeal,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
