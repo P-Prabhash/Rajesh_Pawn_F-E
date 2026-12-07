@@ -1273,118 +1273,98 @@ class _DashboardScreenState extends State<DashboardScreen> {
     bool tablet,
     bool desktop,
   ) {
-    final int row1Columns = mobile ? 2 : (tablet ? 3 : 5);
-    final int row2Columns = mobile ? 2 : (tablet ? 2 : 4);
+    final int crossAxisCount = mobile ? 2 : (tablet ? 3 : 5);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisCount: crossAxisCount,
+      crossAxisSpacing: mobile ? 8 : 12,
+      mainAxisSpacing: mobile ? 8 : 12,
+      childAspectRatio: mobile ? 1.45 : (tablet ? 1.8 : 1.83),
       children: [
-        // ROW 1: 5 CARDS
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: row1Columns,
-          crossAxisSpacing: mobile ? 8 : 12,
-          mainAxisSpacing: mobile ? 8 : 12,
-          childAspectRatio: mobile ? 1.25 : 1.5,
-          children: [
-            _DashboardCard(
-              title: "CUSTOMERS",
-              value: summary.totalCustomers.toString(),
-              subtitle: "Registered",
-              icon: Icons.people_alt_rounded,
-              cardBgColor: AppTheme.kpiCustomerBlue, // #EAF2FF
-              accentColor: const Color(0xFF2563EB),
-              onTap: () => widget.onNavigate(1),
-            ),
-            _DashboardCard(
-              title: "GOLD ITEMS",
-              value: summary.totalGoldItems.toString(),
-              subtitle: AppConstants.formatWeight(summary.totalGoldWeight),
-              icon: Icons.diamond_rounded,
-              cardBgColor: AppTheme.kpiGoldCream, // #FFF6DA
-              accentColor: const Color(0xFFD97706),
-              onTap: () => widget.onNavigate(4),
-            ),
-            _DashboardCard(
-              title: "TOTAL LOAN",
-              value: AppConstants.formatCurrency(summary.totalGivenLoan),
-              subtitle: "Principal",
-              icon: Icons.account_balance_wallet_rounded,
-              cardBgColor: AppTheme.kpiLoanMint, // #E4FAEF
-              accentColor: const Color(0xFF059669),
-              onTap: () => widget.onNavigate(2),
-            ),
-            _DashboardCard(
-              title: "OUTSTANDING",
-              value: AppConstants.formatCurrency(summary.totalOutstanding),
-              subtitle: "Active Balance",
-              icon: Icons.warning_amber_rounded,
-              cardBgColor: AppTheme.kpiOutstandingPink, // #FCE9EF
-              accentColor: const Color(0xFFDC2626),
-              onTap: () => widget.onNavigate(2),
-            ),
-            _DashboardCard(
-              title: "COLLECTION",
-              value: AppConstants.formatCurrency(summary.totalCollection),
-              subtitle: "Received",
-              icon: Icons.payments_rounded,
-              cardBgColor: AppTheme.kpiCollectionLavender, // #F3ECFF
-              accentColor: const Color(0xFF4F46E5),
-              onTap: () => widget.onNavigate(3),
-            ),
-          ],
+        _DashboardCard(
+          title: "CUSTOMERS",
+          value: summary.totalCustomers.toString(),
+          subtitle: "Registered",
+          icon: Icons.people_alt_rounded,
+          cardBgColor: AppTheme.kpiCustomerBlue, // #EAF2FF
+          accentColor: const Color(0xFF2563EB),
+          onTap: () => widget.onNavigate(1),
         ),
-
-        const SizedBox(height: 12),
-
-        // ROW 2: 4 CARDS
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: row2Columns,
-          crossAxisSpacing: mobile ? 8 : 12,
-          mainAxisSpacing: mobile ? 8 : 12,
-          childAspectRatio: mobile ? 1.25 : 1.8,
-          children: [
-            _DashboardCard(
-              title: "PARTIAL",
-              value: AppConstants.formatCurrency(summary.totalPartial),
-              subtitle: "${summary.totalPartialCount} Payments",
-              icon: Icons.pie_chart_outline_rounded,
-              cardBgColor: AppTheme.kpiPartialCyan, // #E5F8FC
-              accentColor: const Color(0xFF0891B2),
-              onTap: () => widget.onNavigate(3),
-            ),
-            _DashboardCard(
-              title: "TODAY LOANS",
-              value: summary.todayGivenLoanCount.toString(),
-              subtitle: "Created Today",
-              icon: Icons.calendar_today_rounded,
-              cardBgColor: AppTheme.kpiTodayGreen, // #EDFAE8
-              accentColor: const Color(0xFF16A34A),
-              onTap: () => widget.onNavigate(2),
-            ),
-            _DashboardCard(
-              title: "CLOSED",
-              value: summary.totalClosedLoans.toString(),
-              subtitle: "Settled",
-              icon: Icons.check_circle_outline_rounded,
-              cardBgColor: AppTheme.kpiClosedRose, // #FCEAEA
-              accentColor: const Color(0xFFE11D48),
-              onTap: () => widget.onNavigate(2),
-            ),
-            _DashboardCard(
-              title: "RELEASE",
-              value: summary.totalReleases.toString(),
-              subtitle: "Gold Released",
-              icon: Icons.lock_open_rounded,
-              cardBgColor: AppTheme.kpiReleasePurple, // #F1EBFF
-              accentColor: const Color(0xFF7C3AED),
-              onTap: () => widget.onNavigate(5),
-            ),
-          ],
+        _DashboardCard(
+          title: "GOLD ITEMS",
+          value: summary.totalGoldItems.toString(),
+          subtitle: AppConstants.formatWeight(summary.totalGoldWeight),
+          icon: Icons.diamond_rounded,
+          cardBgColor: AppTheme.kpiGoldCream, // #FFF6DA
+          accentColor: const Color(0xFFD97706),
+          onTap: () => widget.onNavigate(4),
         ),
+        _DashboardCard(
+          title: "TOTAL LOAN",
+          value: AppConstants.formatCurrency(summary.totalGivenLoan),
+          subtitle: "Principal",
+          icon: Icons.account_balance_wallet_rounded,
+          cardBgColor: AppTheme.kpiLoanMint, // #E4FAEF
+          accentColor: const Color(0xFF059669),
+          onTap: () => widget.onNavigate(2),
+        ),
+        _DashboardCard(
+          title: "OUTSTANDING",
+          value: AppConstants.formatCurrency(summary.totalOutstanding),
+          subtitle: "Active Balance",
+          icon: Icons.warning_amber_rounded,
+          cardBgColor: AppTheme.kpiOutstandingPink, // #FCE9EF
+          accentColor: const Color(0xFFDC2626),
+          onTap: () => widget.onNavigate(2),
+        ),
+        _DashboardCard(
+          title: "COLLECTION",
+          value: AppConstants.formatCurrency(summary.totalCollection),
+          subtitle: "Received",
+          icon: Icons.payments_rounded,
+          cardBgColor: AppTheme.kpiCollectionLavender, // #F3ECFF
+          accentColor: const Color(0xFF4F46E5),
+          onTap: () => widget.onNavigate(3),
+        ),
+        _DashboardCard(
+          title: "PARTIAL",
+          value: AppConstants.formatCurrency(summary.totalPartial),
+          subtitle: "${summary.totalPartialCount} Payments",
+          icon: Icons.pie_chart_outline_rounded,
+          cardBgColor: AppTheme.kpiPartialCyan, // #E5F8FC
+          accentColor: const Color(0xFF0891B2),
+          onTap: () => widget.onNavigate(3),
+        ),
+        _DashboardCard(
+          title: "TODAY LOANS",
+          value: summary.todayGivenLoanCount.toString(),
+          subtitle: "Created Today",
+          icon: Icons.calendar_today_rounded,
+          cardBgColor: AppTheme.kpiTodayGreen, // #EDFAE8
+          accentColor: const Color(0xFF16A34A),
+          onTap: () => widget.onNavigate(2),
+        ),
+        _DashboardCard(
+          title: "CLOSED",
+          value: summary.totalClosedLoans.toString(),
+          subtitle: "Settled",
+          icon: Icons.check_circle_outline_rounded,
+          cardBgColor: AppTheme.kpiClosedRose, // #FCEAEA
+          accentColor: const Color(0xFFE11D48),
+          onTap: () => widget.onNavigate(2),
+        ),
+        _DashboardCard(
+          title: "RELEASE",
+          value: summary.totalReleases.toString(),
+          subtitle: "Gold Released",
+          icon: Icons.lock_open_rounded,
+          cardBgColor: AppTheme.kpiReleasePurple, // #F1EBFF
+          accentColor: const Color(0xFF7C3AED),
+          onTap: () => widget.onNavigate(5),
+        ),
+        if (!mobile && !tablet) const SizedBox.shrink(),
       ],
     );
   }
