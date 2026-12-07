@@ -586,13 +586,15 @@ class _PartialReleaseScreenState extends State<PartialReleaseScreen> {
                 child: const Icon(Icons.diamond_outlined, color: AppTheme.primaryDarkTeal, size: 18),
               ),
               const SizedBox(width: 8),
-              RichText(
-                text: TextSpan(
-                  style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w800, color: AppTheme.primaryDarkTeal),
-                  children: const [
-                    TextSpan(text: 'Select Pledged Gold Items to Release '),
-                    TextSpan(text: '*', style: TextStyle(color: Colors.red)),
-                  ],
+              Expanded(
+                child: RichText(
+                  text: TextSpan(
+                    style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.primaryDarkTeal),
+                    children: const [
+                      TextSpan(text: 'Select Pledged Gold Items to Release '),
+                      TextSpan(text: '*', style: TextStyle(color: Colors.red)),
+                    ],
+                  ),
                 ),
               ),
             ],
