@@ -12,6 +12,7 @@ import '../../models/loan.dart';
 import '../../models/payment.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/dashboard_provider.dart';
+import '../../providers/mobile_title_provider.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/app_notification.dart';
 
@@ -84,6 +85,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      try {
+        context.read<MobileTitleProvider>().setTitle('Dashboard');
+      } catch (_) {}
       _fetchFilteredDashboard();
     });
   }

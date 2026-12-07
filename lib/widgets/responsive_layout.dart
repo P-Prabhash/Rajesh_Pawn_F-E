@@ -482,6 +482,10 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
       return;
     }
 
+    try {
+      context.read<MobileTitleProvider>().setTitle(item['title'].toString());
+    } catch (_) {}
+
     widget.onIndexChanged(index);
   }
 
@@ -1312,39 +1316,37 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
       backgroundColor: AppTheme.backgroundLight,
       appBar: AppBar(
         titleSpacing: 4,
-        backgroundColor: AppTheme.darkNavy,
-        elevation: 2,
+        backgroundColor: AppTheme.sidebarBackground,
+        elevation: 1,
         title: Text(
           effectiveTitle,
           style: GoogleFonts.plusJakartaSans(
-            fontSize: 14.5,
+            fontSize: 13.5,
             fontWeight: FontWeight.w800,
             color: Colors.white,
           ),
+          maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 6),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const IstClockWidget(
-                    timeColor: AppTheme.goldPrimary,
-                    dateColor: Colors.white70,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    isCompact: true,
-                  ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const IstClockWidget(
+                  timeColor: AppTheme.sidebarActiveMint,
+                  dateColor: Colors.white70,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  isCompact: true,
+                ),
+                const SizedBox(width: 4),
+                _buildCompactProfileBadge(context),
+                if (widget.actions != null && widget.actions!.isNotEmpty) ...[
                   const SizedBox(width: 4),
-                  _buildCompactProfileBadge(context),
-                  if (widget.actions != null && widget.actions!.isNotEmpty) ...[
-                    const SizedBox(width: 4),
-                    ...widget.actions!,
-                  ],
+                  ...widget.actions!,
                 ],
-              ),
+              ],
             ),
           ),
         ],
