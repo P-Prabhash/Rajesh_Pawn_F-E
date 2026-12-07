@@ -318,7 +318,7 @@ class _ReceiptViewScreenState extends State<ReceiptViewScreen> {
       crossAxisCount: crossAxisCount,
       crossAxisSpacing: isMobile ? 10 : 14,
       mainAxisSpacing: isMobile ? 10 : 14,
-      childAspectRatio: isMobile ? 1.35 : 1.7,
+      childAspectRatio: isMobile ? 1.6 : (isTablet ? 2.2 : 2.7),
       children: [
         _buildMetricCard(
           title: 'PAWN LOAN RECEIPTS',
@@ -348,8 +348,8 @@ class _ReceiptViewScreenState extends State<ReceiptViewScreen> {
           title: 'CLOSURE RECEIPTS',
           subtitle: 'Settlement Receipts',
           icon: Icons.task_alt_rounded,
-          accentColor: AppTheme.goldDark,
-          bgColor: const Color(0xFFFEF3C7),
+          accentColor: AppTheme.secondaryTeal,
+          bgColor: const Color(0xFFE4FAEF),
           typeKey: 'CLOSURE',
         ),
       ],
@@ -374,7 +374,7 @@ class _ReceiptViewScreenState extends State<ReceiptViewScreen> {
       },
       borderRadius: BorderRadius.circular(14),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),

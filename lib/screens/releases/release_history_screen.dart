@@ -365,7 +365,7 @@ class _ReleaseHistoryScreenState extends State<ReleaseHistoryScreen> {
       crossAxisCount: crossAxisCount,
       crossAxisSpacing: isMobile ? 10 : 14,
       mainAxisSpacing: isMobile ? 10 : 14,
-      childAspectRatio: isMobile ? 1.35 : 1.7,
+      childAspectRatio: isMobile ? 1.6 : (isTablet ? 2.2 : 2.7),
       children: [
         _buildMetricCard(
           title: 'TOTAL RELEASES',
@@ -380,8 +380,8 @@ class _ReleaseHistoryScreenState extends State<ReleaseHistoryScreen> {
           value: AppConstants.formatWeight(totalReleasedWeight),
           subtitle: 'Returned Collateral',
           icon: Icons.diamond_outlined,
-          accentColor: AppTheme.goldDark,
-          bgColor: const Color(0xFFFEF3C7),
+          accentColor: AppTheme.secondaryTeal,
+          bgColor: const Color(0xFFE4FAEF),
         ),
         _buildMetricCard(
           title: 'PAYMENT ATTACHED',
@@ -412,7 +412,7 @@ class _ReleaseHistoryScreenState extends State<ReleaseHistoryScreen> {
     required Color bgColor,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: AppTheme.cardDecoration(hasShadow: true),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

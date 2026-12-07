@@ -363,7 +363,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
       crossAxisCount: crossAxisCount,
       crossAxisSpacing: isMobile ? 10 : 14,
       mainAxisSpacing: isMobile ? 10 : 14,
-      childAspectRatio: isMobile ? 1.35 : 1.7,
+      childAspectRatio: isMobile ? 1.6 : (isTablet ? 2.2 : 2.7),
       children: [
         _buildMetricCard(
           title: 'TOTAL PAYMENTS',
@@ -394,8 +394,8 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
           value: AppConstants.formatCurrency(totalInterest),
           subtitle: 'Interest Earned',
           icon: Icons.trending_up_rounded,
-          accentColor: AppTheme.goldDark,
-          bgColor: const Color(0xFFFEF3C7),
+          accentColor: AppTheme.secondaryTeal,
+          bgColor: const Color(0xFFE4FAEF),
         ),
       ],
     );
@@ -410,7 +410,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
     required Color bgColor,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: AppTheme.cardDecoration(hasShadow: true),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
