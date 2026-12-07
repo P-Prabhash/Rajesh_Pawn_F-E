@@ -472,8 +472,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 1. MOBILE WELCOME BANNER
-        _buildMobileWelcomeBanner(context),
+        // 1. DASHBOARD BRANDING & FILTER BANNER
+        _buildSingleMergedBanner(true),
         const SizedBox(height: 14),
 
         // 2. QUICK SHORTCUTS (4 EQUAL CARDS)
