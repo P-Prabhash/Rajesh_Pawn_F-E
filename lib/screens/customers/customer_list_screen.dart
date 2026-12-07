@@ -434,7 +434,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       crossAxisCount: crossAxisCount,
       crossAxisSpacing: isMobile ? 10 : 14,
       mainAxisSpacing: isMobile ? 10 : 14,
-      childAspectRatio: isMobile ? 1.35 : 1.7,
+      childAspectRatio: isMobile ? 1.6 : (isTablet ? 2.2 : 2.7),
       children: [
         _buildMetricCard(
           title: 'TOTAL CUSTOMERS',
@@ -449,8 +449,8 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           value: AppConstants.formatWeight(totalPledgedWeight),
           subtitle: '$totalGoldItems Collateral Items',
           icon: Icons.diamond_outlined,
-          accentColor: AppTheme.goldDark,
-          bgColor: const Color(0xFFFEF3C7),
+          accentColor: AppTheme.secondaryTeal,
+          bgColor: const Color(0xFFE4FAEF),
         ),
         _buildMetricCard(
           title: 'ACTIVE LOANS',
@@ -481,7 +481,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     required Color bgColor,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: AppTheme.cardDecoration(hasShadow: true),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -493,31 +493,35 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
               Text(
                 title,
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 10.5,
+                  fontSize: 10,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
+                  letterSpacing: 0.6,
                   color: AppTheme.silverDark,
                 ),
               ),
               Container(
-                padding: const EdgeInsets.all(7),
+                padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   color: bgColor,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(icon, size: 18, color: accentColor),
+                child: Icon(icon, size: 16, color: accentColor),
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-              color: AppTheme.darkNavy,
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 18,
+                fontWeight: FontWeight.w900,
+                color: AppTheme.darkNavy,
+              ),
             ),
           ),
           const SizedBox(height: 2),
@@ -526,7 +530,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: 10.5,
               color: AppTheme.silverDark,
               fontWeight: FontWeight.w500,
             ),
