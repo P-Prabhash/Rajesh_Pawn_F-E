@@ -174,8 +174,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       AppNotification.error(context, msg);
     } catch (e) {
       if (!mounted) return;
-      if (e is AdminAlreadyLoggedInException ||
-          e.toString().contains('ADMIN_ALREADY_LOGGED_IN') ||
+      if (e.toString().contains('ADMIN_ALREADY_LOGGED_IN') ||
           e.toString().toLowerCase().contains('active on another device')) {
         AdminAlreadyLoggedInDialog.show(
           context,
@@ -611,7 +610,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
           const SizedBox(height: 14),
 
-          const Divider(color: Colors.white18, height: 1),
+          const Divider(color: Colors.white24, height: 1),
 
           const SizedBox(height: 14),
 
