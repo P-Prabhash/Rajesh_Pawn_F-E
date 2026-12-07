@@ -134,254 +134,397 @@ class _LoginScreenState extends State<LoginScreen> {
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 420),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.96),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: AppTheme.accentGold.withValues(alpha: 0.6),
-                    width: 1.5,
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x40000000),
-                      blurRadius: 30,
-                      offset: Offset(0, 10),
-                    ),
-                  ],
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // 1. TOP BRANDING HEADER
+                  _buildTopBranding(),
+
+                  const SizedBox(height: 20),
+
+                  // 2. CENTERED GLASSMORPHISM FORM CARD
+                  _buildGlassmorphismCard(),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // TOP BRANDING HEADER
+  // ============================================================
+
+  Widget _buildTopBranding() {
+    return Column(
+      children: [
+        // GLOWING OM LOGO BADGE
+        Container(
+          width: 88,
+          height: 88,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFF4C542).withValues(alpha: 0.45),
+                blurRadius: 28,
+                spreadRadius: 4,
+              ),
+            ],
+          ),
+          child: const AppLogo(size: 88),
+        ),
+
+        const SizedBox(height: 14),
+
+        // MAIN TITLE: RAJESH GOLD & PAWN SHOP
+        RichText(
+          textAlign: TextAlign.center,
+          text: TextSpan(
+            style: GoogleFonts.cinzel(
+              fontSize: 26,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.8,
+              color: Colors.white,
+            ),
+            children: const [
+              TextSpan(text: "RAJESH "),
+              TextSpan(text: "GOLD ", style: TextStyle(color: Color(0xFFF4C542))),
+              TextSpan(text: "& "),
+              TextSpan(text: "PAWN SHOP", style: TextStyle(color: Colors.white)),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 6),
+
+        // GOLD DIVIDER LINE WITH DIAMOND
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(width: 40, height: 1, color: const Color(0xFFF4C542).withValues(alpha: 0.6)),
+            const SizedBox(width: 8),
+            const Icon(Icons.diamond_rounded, size: 8, color: Color(0xFFF4C542)),
+            const SizedBox(width: 8),
+            Container(width: 40, height: 1, color: const Color(0xFFF4C542).withValues(alpha: 0.6)),
+          ],
+        ),
+
+        const SizedBox(height: 8),
+
+        // SUBTITLE
+        Text(
+          'Enterprise Financial & Collateral Management System',
+          textAlign: TextAlign.center,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w500,
+            color: const Color(0xFFCBD5E1),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ============================================================
+  // GLASSMORPHISM LOGIN CARD
+  // ============================================================
+
+  Widget _buildGlassmorphismCard() {
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 440),
+      decoration: BoxDecoration(
+        color: const Color(0xFF003833).withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: const Color(0xFFF4C542).withValues(alpha: 0.7),
+          width: 1.5,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x60000000),
+            blurRadius: 32,
+            offset: Offset(0, 10),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 26),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // HEADING: Staff Sign In
+            RichText(
+              textAlign: TextAlign.center,
+              text: TextSpan(
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 36),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // OFFICIAL APP LOGO BADGE
-                      Center(
-                        child: Container(
-                          width: 80,
-                          height: 80,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppTheme.goldPrimary.withValues(alpha: 0.35),
-                                blurRadius: 18,
-                                spreadRadius: 2,
-                              ),
-                            ],
-                          ),
-                          child: const AppLogo(size: 80),
-                        ),
-                      ),
+                children: const [
+                  TextSpan(text: "Staff "),
+                  TextSpan(
+                    text: "Sign In",
+                    style: TextStyle(color: Color(0xFFF4C542)),
+                  ),
+                ],
+              ),
+            ),
 
-                      const SizedBox(height: 16),
+            const SizedBox(height: 4),
 
-                      Text(
-                        'RAJESH GOLD & PAWN',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.cinzel(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w900,
-                          color: AppTheme.primaryDarkTeal,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
+            Text(
+              'Enter your credentials to access ERP',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12,
+                color: const Color(0xFF94A3B8),
+              ),
+            ),
 
-                      const SizedBox(height: 4),
+            const SizedBox(height: 22),
 
-                      Text(
-                        'Pawn Loan Management System',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.secondaryText,
-                        ),
-                      ),
+            // USERNAME FIELD
+            TextFormField(
+              controller: _usernameController,
+              enabled: !_isLoading,
+              style: const TextStyle(color: Colors.white, fontSize: 13.5),
+              decoration: InputDecoration(
+                hintText: 'Username',
+                hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                filled: true,
+                fillColor: const Color(0xFF00221F).withValues(alpha: 0.8),
+                prefixIcon: Container(
+                  margin: const EdgeInsets.all(6),
+                  padding: const EdgeInsets.all(6),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFF4C542),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.person, size: 16, color: Color(0xFF003833)),
+                ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  borderSide: BorderSide(color: const Color(0xFFF4C542).withValues(alpha: 0.3)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  borderSide: BorderSide(color: const Color(0xFFF4C542).withValues(alpha: 0.3)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  borderSide: const BorderSide(color: Color(0xFFF4C542), width: 1.5),
+                ),
+              ),
+              validator: (val) {
+                if (val == null || val.trim().isEmpty) return 'Username is required';
+                return null;
+              },
+            ),
 
-                      const SizedBox(height: 24),
+            const SizedBox(height: 14),
 
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          'Staff Sign In',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.primaryDarkTeal,
-                          ),
-                        ),
-                      ),
+            // PASSWORD FIELD
+            TextFormField(
+              controller: _passwordController,
+              enabled: !_isLoading,
+              obscureText: _obscurePassword,
+              style: const TextStyle(color: Colors.white, fontSize: 13.5),
+              onFieldSubmitted: (_) => _login(),
+              decoration: InputDecoration(
+                hintText: 'Password',
+                hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                filled: true,
+                fillColor: const Color(0xFF00221F).withValues(alpha: 0.8),
+                prefixIcon: Container(
+                  margin: const EdgeInsets.all(6),
+                  padding: const EdgeInsets.all(6),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFF4C542),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.lock, size: 16, color: Color(0xFF003833)),
+                ),
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                    color: Colors.white70,
+                    size: 18,
+                  ),
+                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  borderSide: BorderSide(color: const Color(0xFFF4C542).withValues(alpha: 0.3)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  borderSide: BorderSide(color: const Color(0xFFF4C542).withValues(alpha: 0.3)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  borderSide: const BorderSide(color: Color(0xFFF4C542), width: 1.5),
+                ),
+              ),
+              validator: (val) {
+                if (val == null || val.isEmpty) return 'Password is required';
+                return null;
+              },
+            ),
 
-                      const SizedBox(height: 2),
+            const SizedBox(height: 20),
 
-                      const Text(
-                        'Enter your credentials to access system',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.secondaryText,
-                        ),
-                      ),
-
-                      const SizedBox(height: 20),
-
-                      // USERNAME
-                      TextFormField(
-                        controller: _usernameController,
-                        enabled: !_isLoading,
-                        keyboardType: TextInputType.text,
-                        textInputAction: TextInputAction.next,
-                        decoration: InputDecoration(
-                          labelText: 'Username',
-                          hintText: 'Enter username',
-                          prefixIcon: const Icon(Icons.person_outline_rounded, color: AppTheme.secondaryTeal),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(color: AppTheme.borderLight),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(color: AppTheme.borderLight),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(color: AppTheme.secondaryTeal, width: 1.5),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        ),
-                        validator: (val) {
-                          if (val == null || val.trim().isEmpty) {
-                            return 'Username is required';
-                          }
-                          return null;
-                        },
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      // PASSWORD
-                      TextFormField(
-                        controller: _passwordController,
-                        enabled: !_isLoading,
-                        obscureText: _obscurePassword,
-                        textInputAction: TextInputAction.done,
-                        onFieldSubmitted: (_) {
-                          if (!_isLoading) _login();
-                        },
-                        decoration: InputDecoration(
-                          labelText: 'Password',
-                          hintText: 'Enter password',
-                          prefixIcon: const Icon(Icons.lock_outline_rounded, color: AppTheme.secondaryTeal),
-                          suffixIcon: IconButton(
-                            tooltip: _obscurePassword ? 'Show password' : 'Hide password',
-                            onPressed: _isLoading
-                                ? null
-                                : () => setState(() => _obscurePassword = !_obscurePassword),
-                            icon: Icon(
-                              _obscurePassword
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
-                              color: AppTheme.secondaryText,
-                            ),
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(color: AppTheme.borderLight),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(color: AppTheme.borderLight),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(color: AppTheme.secondaryTeal, width: 1.5),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        ),
-                        validator: (val) {
-                          if (val == null || val.isEmpty) {
-                            return 'Password is required';
-                          }
-                          return null;
-                        },
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // LOGIN BUTTON
-                      Container(
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: AppTheme.primaryDarkTeal,
-                          borderRadius: BorderRadius.circular(10),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x22005B55),
-                              blurRadius: 8,
-                              offset: Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: ElevatedButton(
-                          onPressed: _isLoading ? null : _login,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.primaryDarkTeal,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          child: _isLoading
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : Text(
-                                  'LOGIN',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 1.0,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 20),
-
-                      // SECURITY FOOTER
-                      const Row(
+            // GOLD GRADIENT LOGIN BUTTON
+            Container(
+              height: 48,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFFACC15), Color(0xFFEAB308), Color(0xFFCA8A04)],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x40EAB308),
+                    blurRadius: 12,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: ElevatedButton(
+                onPressed: _isLoading ? null : _login,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  shadowColor: Colors.transparent,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+                ),
+                child: _isLoading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.black),
+                      )
+                    : Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.verified_user_outlined, size: 14, color: AppTheme.primaryDarkTeal),
-                          SizedBox(width: 6),
+                          const Spacer(),
                           Text(
-                            'Authorized Staff Access Only',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: AppTheme.secondaryText,
-                              fontWeight: FontWeight.w600,
+                            'LOGIN',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.5,
+                              color: Colors.black,
                             ),
                           ),
+                          const Spacer(),
+                          Container(
+                            padding: const EdgeInsets.all(5),
+                            decoration: const BoxDecoration(
+                              color: Colors.black,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.arrow_forward_rounded, size: 14, color: Color(0xFFEAB308)),
+                          ),
                         ],
+                      ),
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // OR DIVIDER
+            Row(
+              children: [
+                Expanded(child: Container(height: 1, color: Colors.white24)),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 10),
+                  child: Text('OR', style: TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold)),
+                ),
+                Expanded(child: Container(height: 1, color: Colors.white24)),
+              ],
+            ),
+
+            const SizedBox(height: 12),
+
+            // AUTHORIZED ACCESS FOOTER
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.verified_rounded, size: 15, color: Color(0xFFF4C542)),
+                const SizedBox(width: 6),
+                Text(
+                  'Authorized Staff Access Only',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white70,
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 18),
+
+            const Divider(color: Colors.white24, height: 1),
+
+            const SizedBox(height: 14),
+
+            // BOTTOM 3 FEATURE COLUMNS
+            Row(
+              children: [
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.shield_outlined, size: 15, color: Color(0xFFF4C542)),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Authorized\nAccess',
+                        style: GoogleFonts.plusJakartaSans(fontSize: 9.5, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
                 ),
-              ),
+                Container(width: 1, height: 22, color: Colors.white24),
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.lock_outline_rounded, size: 15, color: Color(0xFFF4C542)),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Encrypted\nSessions',
+                        style: GoogleFonts.plusJakartaSans(fontSize: 9.5, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(width: 1, height: 22, color: Colors.white24),
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.auto_graph_rounded, size: 15, color: Color(0xFFF4C542)),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Real-Time\nLedger',
+                        style: GoogleFonts.plusJakartaSans(fontSize: 9.5, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ),
+          ],
         ),
       ),
     );
