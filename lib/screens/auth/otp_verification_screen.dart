@@ -282,20 +282,24 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
           child: Center(
             child: SingleChildScrollView(
               padding: EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: isCompact ? 10 : 24,
+                horizontal: 20,
+                vertical: isCompact ? 10 : 20,
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // 1. TOP BRANDING HEADER
-                  _buildTopBranding(isCompact),
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // 1. TOP BRANDING HEADER
+                    _buildTopBranding(isCompact),
 
-                  SizedBox(height: isCompact ? 10 : 20),
+                    SizedBox(height: isCompact ? 14 : 22),
 
-                  // 2. CENTERED GLASSMORPHISM FORM CARD
-                  _buildGlassmorphismCard(isCompact),
-                ],
+                    // 2. SEAMLESS OTP FORM CONTENT
+                    _buildOtpFormContent(isCompact),
+                  ],
+                ),
               ),
             ),
           ),
@@ -309,7 +313,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   // ============================================================
 
   Widget _buildTopBranding(bool isCompact) {
-    final logoSize = isCompact ? 64.0 : 88.0;
+    final logoSize = isCompact ? 68.0 : 88.0;
 
     return Column(
       children: [
@@ -330,14 +334,14 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
           child: AppLogo(size: logoSize),
         ),
 
-        SizedBox(height: isCompact ? 8 : 14),
+        SizedBox(height: isCompact ? 8 : 12),
 
         // MAIN TITLE: RAJESH GOLD & PAWN SHOP
         RichText(
           textAlign: TextAlign.center,
           text: TextSpan(
             style: GoogleFonts.cinzel(
-              fontSize: isCompact ? 19 : 26,
+              fontSize: isCompact ? 20 : 26,
               fontWeight: FontWeight.w900,
               letterSpacing: isCompact ? 1.2 : 1.8,
               color: Colors.white,
@@ -382,299 +386,277 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   }
 
   // ============================================================
-  // GLASSMORPHISM OTP VERIFICATION CARD
+  // SEAMLESS OTP FORM CONTENT (NO CARD CONTAINER)
   // ============================================================
 
-  Widget _buildGlassmorphismCard(bool isCompact) {
-    final boxSize = isCompact ? 48.0 : 58.0;
+  Widget _buildOtpFormContent(bool isCompact) {
+    final boxSize = isCompact ? 50.0 : 60.0;
 
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 440),
-      decoration: BoxDecoration(
-        color: const Color(0xFF00221E).withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(isCompact ? 18 : 24),
-        border: Border.all(
-          color: const Color(0xFF0D524A),
-          width: 1.0,
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x60000000),
-            blurRadius: 32,
-            offset: Offset(0, 10),
-          ),
-        ],
-      ),
-      padding: EdgeInsets.symmetric(
-        horizontal: isCompact ? 20 : 28,
-        vertical: isCompact ? 16 : 26,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // HEADING: Email Verification
-          RichText(
-            textAlign: TextAlign.center,
-            text: TextSpan(
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: isCompact ? 18 : 22,
-                fontWeight: FontWeight.w900,
-                color: Colors.white,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // HEADING: Email Verification
+        RichText(
+          textAlign: TextAlign.center,
+          text: TextSpan(
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: isCompact ? 19 : 23,
+              fontWeight: FontWeight.w900,
+              color: Colors.white,
+            ),
+            children: const [
+              TextSpan(text: "Email "),
+              TextSpan(
+                text: "Verification",
+                style: TextStyle(color: Color(0xFFF4C542)),
               ),
-              children: const [
-                TextSpan(text: "Email "),
-                TextSpan(
-                  text: "Verification",
-                  style: TextStyle(color: Color(0xFFF4C542)),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 4),
+
+        Text(
+          'A 4-digit code has been sent to your email address.',
+          textAlign: TextAlign.center,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: isCompact ? 11 : 12,
+            color: const Color(0xFF94A3B8),
+          ),
+        ),
+
+        SizedBox(height: isCompact ? 18 : 26),
+
+        // 4 OTP INPUT DIGITS
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: List.generate(4, (index) {
+            return SizedBox(
+              width: boxSize,
+              height: boxSize,
+              child: KeyboardListener(
+                focusNode: FocusNode(),
+                onKeyEvent: (event) {
+                  if (event is KeyDownEvent &&
+                      event.logicalKey == LogicalKeyboardKey.backspace &&
+                      _controllers[index].text.isEmpty &&
+                      index > 0) {
+                    _focusNodes[index - 1].requestFocus();
+                  }
+                },
+                child: TextFormField(
+                  controller: _controllers[index],
+                  focusNode: _focusNodes[index],
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: isCompact ? 20 : 24,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(1),
+                  ],
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: const Color(0xFF00221E).withValues(alpha: 0.5),
+                    contentPadding: EdgeInsets.zero,
+                    isDense: isCompact,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: Colors.white60, width: 1.0),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: Colors.white60, width: 1.0),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: Color(0xFFF4C542), width: 1.5),
+                    ),
+                  ),
+                  onChanged: (val) => _onOtpInputChanged(index, val),
+                ),
+              ),
+            );
+          }),
+        ),
+
+        SizedBox(height: isCompact ? 14 : 20),
+
+        // EXPIRE TIMER & RESEND ROW
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.timer_outlined, size: isCompact ? 13 : 15, color: const Color(0xFFF4C542)),
+                const SizedBox(width: 4),
+                Text(
+                  'Expires in ${_formatDuration(_expireSeconds)}',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: isCompact ? 11 : 12,
+                    fontWeight: FontWeight.w600,
+                    color: _expireSeconds > 60 ? Colors.white70 : const Color(0xFFEF4444),
+                  ),
                 ),
               ],
             ),
+            TextButton(
+              onPressed: (_resendCooldown == 0 && !_isResending) ? _resendOtp : null,
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              child: _isResending
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFF4C542)),
+                    )
+                  : Text(
+                      _resendCooldown > 0 ? 'Resend in ${_resendCooldown}s' : 'Resend OTP',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: isCompact ? 11 : 12,
+                        fontWeight: FontWeight.bold,
+                        color: _resendCooldown == 0 ? const Color(0xFFF4C542) : Colors.white38,
+                      ),
+                    ),
+            ),
+          ],
+        ),
+
+        SizedBox(height: isCompact ? 16 : 22),
+
+        // GOLD GRADIENT VERIFY BUTTON
+        Container(
+          height: isCompact ? 44 : 50,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFFACC15), Color(0xFFEAB308), Color(0xFFCA8A04)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x40EAB308),
+                blurRadius: 14,
+                offset: Offset(0, 4),
+              ),
+            ],
           ),
+          child: ElevatedButton(
+            onPressed: _isSubmitting ? null : _verifyOtp,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.transparent,
+              shadowColor: Colors.transparent,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+            ),
+            child: _isSubmitting
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.black),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Spacer(),
+                      Text(
+                        'VERIFY & SIGN IN',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: isCompact ? 14 : 15,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.2,
+                          color: Colors.black,
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: EdgeInsets.all(isCompact ? 4 : 5),
+                        decoration: const BoxDecoration(
+                          color: Colors.black,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(Icons.arrow_forward_rounded, size: isCompact ? 13 : 15, color: const Color(0xFFEAB308)),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
 
-          const SizedBox(height: 4),
+        SizedBox(height: isCompact ? 12 : 16),
 
-          Text(
-            'A 4-digit code has been sent to your email address.',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: isCompact ? 11 : 12,
-              color: const Color(0xFF94A3B8),
+        // BACK TO SIGN IN LINK
+        Center(
+          child: TextButton.icon(
+            onPressed: () {
+              Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+            },
+            icon: Icon(Icons.arrow_back_rounded, size: isCompact ? 13 : 15, color: Colors.white70),
+            label: Text(
+              'Back to Sign In',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: isCompact ? 11.5 : 12.5,
+                fontWeight: FontWeight.bold,
+                color: Colors.white70,
+              ),
             ),
           ),
+        ),
 
-          SizedBox(height: isCompact ? 16 : 24),
+        SizedBox(height: isCompact ? 10 : 16),
 
-          // 4 OTP INPUT DIGITS
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: List.generate(4, (index) {
-              return SizedBox(
-                width: boxSize,
-                height: boxSize,
-                child: KeyboardListener(
-                  focusNode: FocusNode(),
-                  onKeyEvent: (event) {
-                    if (event is KeyDownEvent &&
-                        event.logicalKey == LogicalKeyboardKey.backspace &&
-                        _controllers[index].text.isEmpty &&
-                        index > 0) {
-                      _focusNodes[index - 1].requestFocus();
-                    }
-                  },
-                  child: TextFormField(
-                    controller: _controllers[index],
-                    focusNode: _focusNodes[index],
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: isCompact ? 18 : 22,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(1),
-                    ],
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: const Color(0xFF001A17).withValues(alpha: 0.8),
-                      contentPadding: EdgeInsets.zero,
-                      isDense: isCompact,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Color(0xFF0D524A), width: 1.0),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Color(0xFF0D524A), width: 1.0),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Color(0xFFF4C542), width: 1.2),
-                      ),
-                    ),
-                    onChanged: (val) => _onOtpInputChanged(index, val),
-                  ),
-                ),
-              );
-            }),
-          ),
+        const Divider(color: Colors.white24, height: 1),
 
-          SizedBox(height: isCompact ? 14 : 20),
+        SizedBox(height: isCompact ? 10 : 16),
 
-          // EXPIRE TIMER & RESEND ROW
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
+        // BOTTOM SECURITY BADGES
+        Row(
+          children: [
+            Expanded(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.timer_outlined, size: isCompact ? 13 : 14, color: const Color(0xFFF4C542)),
+                  Icon(Icons.shield_outlined, size: isCompact ? 14 : 16, color: const Color(0xFFF4C542)),
                   const SizedBox(width: 4),
                   Text(
-                    'Expires in ${_formatDuration(_expireSeconds)}',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: isCompact ? 10.5 : 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: _expireSeconds > 60 ? Colors.white70 : const Color(0xFFEF4444),
-                    ),
+                    'Authorized\nAccess',
+                    style: GoogleFonts.plusJakartaSans(fontSize: isCompact ? 9 : 10, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
-              TextButton(
-                onPressed: (_resendCooldown == 0 && !_isResending) ? _resendOtp : null,
-                style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                child: _isResending
-                    ? const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFF4C542)),
-                      )
-                    : Text(
-                        _resendCooldown > 0 ? 'Resend in ${_resendCooldown}s' : 'Resend OTP',
-                        style: TextStyle(
-                          fontSize: isCompact ? 10.5 : 11.5,
-                          fontWeight: FontWeight.bold,
-                          color: _resendCooldown == 0 ? const Color(0xFFF4C542) : Colors.white38,
-                        ),
-                      ),
-              ),
-            ],
-          ),
-
-          SizedBox(height: isCompact ? 14 : 20),
-
-          // GOLD GRADIENT VERIFY BUTTON
-          Container(
-            height: isCompact ? 42 : 48,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFACC15), Color(0xFFEAB308), Color(0xFFCA8A04)],
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-              ),
-              borderRadius: BorderRadius.circular(28),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x40EAB308),
-                  blurRadius: 12,
-                  offset: Offset(0, 4),
-                ),
-              ],
             ),
-            child: ElevatedButton(
-              onPressed: _isSubmitting ? null : _verifyOtp,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                shadowColor: Colors.transparent,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-              ),
-              child: _isSubmitting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.black),
-                    )
-                  : Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Spacer(),
-                        Text(
-                          'VERIFY & SIGN IN',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: isCompact ? 13 : 14,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.2,
-                            color: Colors.black,
-                          ),
-                        ),
-                        const Spacer(),
-                        Container(
-                          padding: EdgeInsets.all(isCompact ? 4 : 5),
-                          decoration: const BoxDecoration(
-                            color: Colors.black,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(Icons.arrow_forward_rounded, size: isCompact ? 12 : 14, color: const Color(0xFFEAB308)),
-                        ),
-                      ],
-                    ),
-            ),
-          ),
-
-          SizedBox(height: isCompact ? 10 : 16),
-
-          // BACK TO SIGN IN LINK
-          Center(
-            child: TextButton.icon(
-              onPressed: () {
-                Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
-              },
-              icon: Icon(Icons.arrow_back_rounded, size: isCompact ? 13 : 14, color: Colors.white70),
-              label: Text(
-                'Back to Sign In',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: isCompact ? 11 : 12,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white70,
-                ),
+            Container(width: 1, height: 20, color: Colors.white24),
+            Expanded(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.lock_outline_rounded, size: isCompact ? 14 : 16, color: const Color(0xFFF4C542)),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Encrypted\nSessions',
+                    style: GoogleFonts.plusJakartaSans(fontSize: isCompact ? 9 : 10, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
+                  ),
+                ],
               ),
             ),
-          ),
-
-          SizedBox(height: isCompact ? 8 : 14),
-
-          const Divider(color: Colors.white24, height: 1),
-
-          SizedBox(height: isCompact ? 8 : 14),
-
-          // BOTTOM SECURITY BADGES
-          Row(
-            children: [
-              Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.shield_outlined, size: isCompact ? 13 : 14, color: const Color(0xFFF4C542)),
-                    const SizedBox(width: 3),
-                    Text(
-                      'Authorized\nAccess',
-                      style: GoogleFonts.plusJakartaSans(fontSize: isCompact ? 8.5 : 9, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
+            Container(width: 1, height: 20, color: Colors.white24),
+            Expanded(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.auto_graph_rounded, size: isCompact ? 14 : 16, color: const Color(0xFFF4C542)),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Real-Time\nLedger',
+                    style: GoogleFonts.plusJakartaSans(fontSize: isCompact ? 9 : 10, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
+                  ),
+                ],
               ),
-              Container(width: 1, height: 18, color: Colors.white24),
-              Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.lock_outline_rounded, size: isCompact ? 13 : 14, color: const Color(0xFFF4C542)),
-                    const SizedBox(width: 3),
-                    Text(
-                      'Encrypted\nSessions',
-                      style: GoogleFonts.plusJakartaSans(fontSize: isCompact ? 8.5 : 9, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-              ),
-              Container(width: 1, height: 18, color: Colors.white24),
-              Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.auto_graph_rounded, size: isCompact ? 13 : 14, color: const Color(0xFFF4C542)),
-                    const SizedBox(width: 3),
-                    Text(
-                      'Real-Time\nLedger',
-                      style: GoogleFonts.plusJakartaSans(fontSize: isCompact ? 8.5 : 9, color: Colors.white70, height: 1.1, fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
