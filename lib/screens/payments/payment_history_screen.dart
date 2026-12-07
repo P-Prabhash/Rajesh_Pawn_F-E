@@ -247,14 +247,22 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          _buildFilterChip('ALL', 'All Modes (${rawPayments.length})'),
-                          _buildFilterChip('CASH', 'Cash'),
-                          _buildFilterChip('UPI', 'UPI / Online'),
-                          _buildFilterChip('BANK_TRANSFER', 'Bank Transfer'),
-                        ],
+                      Expanded(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          child: Row(
+                            children: [
+                              _buildFilterChip('ALL', 'All Modes (${rawPayments.length})'),
+                              const SizedBox(width: 8),
+                              _buildFilterChip('CASH', 'Cash'),
+                              const SizedBox(width: 8),
+                              _buildFilterChip('UPI', 'UPI / Online'),
+                              const SizedBox(width: 8),
+                              _buildFilterChip('BANK_TRANSFER', 'Bank Transfer'),
+                            ],
+                          ),
+                        ),
                       ),
                       if (!isMobile)
                         Text(
@@ -410,7 +418,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
     required Color bgColor,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: AppTheme.cardDecoration(hasShadow: true),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -419,43 +427,52 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                title,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
-                  color: AppTheme.silverDark,
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.4,
+                    color: AppTheme.silverDark,
+                  ),
                 ),
               ),
+              const SizedBox(width: 4),
               Container(
-                padding: const EdgeInsets.all(7),
+                padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
                   color: bgColor,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(6),
                 ),
-                child: Icon(icon, size: 18, color: accentColor),
+                child: Icon(icon, size: 15, color: accentColor),
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-              color: AppTheme.darkNavy,
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                color: AppTheme.darkNavy,
+              ),
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 1),
           Text(
             subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: 10,
               color: AppTheme.silverDark,
               fontWeight: FontWeight.w500,
             ),

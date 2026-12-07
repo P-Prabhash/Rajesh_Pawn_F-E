@@ -258,14 +258,22 @@ class _GoldInventoryScreenState extends State<GoldInventoryScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          _buildFilterChip('ALL', 'All Gold Items (${items.length})'),
-                          _buildFilterChip('PLEDGED', 'Pledged'),
-                          _buildFilterChip('AVAILABLE', 'Available'),
-                          _buildFilterChip('RELEASED', 'Released'),
-                        ],
+                      Expanded(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          child: Row(
+                            children: [
+                              _buildFilterChip('ALL', 'All Gold Items (${items.length})'),
+                              const SizedBox(width: 8),
+                              _buildFilterChip('PLEDGED', 'Pledged'),
+                              const SizedBox(width: 8),
+                              _buildFilterChip('AVAILABLE', 'Available'),
+                              const SizedBox(width: 8),
+                              _buildFilterChip('RELEASED', 'Released'),
+                            ],
+                          ),
+                        ),
                       ),
                       if (!isMobile)
                         Text(
@@ -422,7 +430,7 @@ class _GoldInventoryScreenState extends State<GoldInventoryScreen> {
     required Color bgColor,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: AppTheme.cardDecoration(hasShadow: true),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -431,22 +439,27 @@ class _GoldInventoryScreenState extends State<GoldInventoryScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                title,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.6,
-                  color: AppTheme.silverDark,
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.4,
+                    color: AppTheme.silverDark,
+                  ),
                 ),
               ),
+              const SizedBox(width: 4),
               Container(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
                   color: bgColor,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(6),
                 ),
-                child: Icon(icon, size: 16, color: accentColor),
+                child: Icon(icon, size: 15, color: accentColor),
               ),
             ],
           ),
@@ -459,19 +472,19 @@ class _GoldInventoryScreenState extends State<GoldInventoryScreen> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 18,
+                fontSize: 17,
                 fontWeight: FontWeight.w900,
                 color: AppTheme.darkNavy,
               ),
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 1),
           Text(
             subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 10.5,
+              fontSize: 10,
               color: AppTheme.silverDark,
               fontWeight: FontWeight.w500,
             ),
