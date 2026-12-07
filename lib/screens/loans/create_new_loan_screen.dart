@@ -35,39 +35,28 @@ class CreateNewLoanScreen extends StatefulWidget {
   });
 
   @override
-  State<CreateNewLoanScreen> createState() =>
-      _CreateNewLoanScreenState();
+  State<CreateNewLoanScreen> createState() => _CreateNewLoanScreenState();
 }
 
-class _CreateNewLoanScreenState
-    extends State<CreateNewLoanScreen> {
+class _CreateNewLoanScreenState extends State<CreateNewLoanScreen> {
   final _formKey = GlobalKey<FormState>();
 
   Map<String, dynamic>? _activeReceiptData;
   int? _selectedCustomerId;
 
-  final TextEditingController _customerSearchCtrl =
-      TextEditingController();
-
-  final TextEditingController _principalCtrl =
-      TextEditingController();
-
-  final TextEditingController _monthlyRateCtrl =
-      TextEditingController(text: '2.00');
-
-  final TextEditingController _remarksCtrl =
-      TextEditingController();
+  final TextEditingController _customerSearchCtrl = TextEditingController();
+  final TextEditingController _principalCtrl = TextEditingController();
+  final TextEditingController _monthlyRateCtrl = TextEditingController(text: '2.00');
+  final TextEditingController _remarksCtrl = TextEditingController();
 
   List<dynamic> _filteredCustomers = [];
-
   bool _showCustomerResults = false;
   bool _isLoadingGold = false;
   bool _isSubmitting = false;
 
   List<GoldItem> _customerAvailableGold = [];
-
   final Set<int> _selectedGoldItemIds = {};
-
+  final Map<int, int> _itemQuantities = {};
   double _totalPledgedWeight = 0.0;
 
   // ============================================================
@@ -88,9 +77,7 @@ class _CreateNewLoanScreenState
       await custProvider.fetchCustomers();
 
       if (_selectedCustomerId != null && _selectedCustomerId! > 0) {
-        final matches = custProvider.customers
-            .where((c) => c.id == _selectedCustomerId)
-            .toList();
+        final matches = custProvider.customers.where((c) => c.id == _selectedCustomerId).toList();
         if (matches.isNotEmpty) {
           _selectCustomer(matches.first);
         } else {
@@ -100,17 +87,12 @@ class _CreateNewLoanScreenState
     });
   }
 
-  // ============================================================
-  // DISPOSE
-  // ============================================================
-
   @override
   void dispose() {
     _customerSearchCtrl.dispose();
     _principalCtrl.dispose();
     _monthlyRateCtrl.dispose();
     _remarksCtrl.dispose();
-
     super.dispose();
   }
 
@@ -119,8 +101,7 @@ class _CreateNewLoanScreenState
   // ============================================================
 
   void _searchCustomer(String value) {
-    final customers =
-        context.read<CustomerProvider>().customers;
+    final customers = context.read<CustomerProvider>().customers;
 
     setState(() {
       if (value.trim().isEmpty) {
@@ -129,81 +110,61 @@ class _CreateNewLoanScreenState
         return;
       }
 
-      final search =
-          value.toLowerCase().trim();
+      final search = value.toLowerCase().trim();
 
-      _filteredCustomers =
-          customers.where((customer) {
-        final name = customer.name
-            .toString()
-            .toLowerCase();
+      _filteredCustomers = customers.where((customer) {
+        final name = customer.name.toString().toLowerCase();
+        final code = customer.customerCode.toString().toLowerCase();
+        final mobile = customer.mobile.toString().toLowerCase();
 
-        final code = customer.customerCode
-            .toString()
-            .toLowerCase();
-
-        final mobile = customer.mobile
-            .toString()
-            .toLowerCase();
-
-        return name.contains(search) ||
-            code.contains(search) ||
-            mobile.contains(search);
+        return name.contains(search) || code.contains(search) || mobile.contains(search);
       }).toList();
 
       _showCustomerResults = true;
     });
   }
 
-  // ============================================================
-  // SELECT CUSTOMER
-  // ============================================================
-
   void _selectCustomer(dynamic customer) {
     setState(() {
       _selectedCustomerId = customer.id;
-
-      _customerSearchCtrl.text =
-          '${customer.name} (${customer.customerCode})';
-
+      _customerSearchCtrl.text = '${customer.name} (${customer.customerCode})';
       _showCustomerResults = false;
     });
 
-    _fetchCustomerAvailableGold(
-      customer.id,
-    );
+    _fetchCustomerAvailableGold(customer.id);
   }
 
-  // ============================================================
-  // FETCH CUSTOMER GOLD
-  // ============================================================
-
-  Future<void> _fetchCustomerAvailableGold(
-    int customerId,
-  ) async {
+  Future<void> _fetchCustomerAvailableGold(int customerId) async {
     setState(() {
       _isLoadingGold = true;
       _selectedGoldItemIds.clear();
+      _itemQuantities.clear();
       _totalPledgedWeight = 0.0;
       _customerAvailableGold = [];
     });
 
     try {
-      final items =
-          await ApiService.getGoldItems(
+      final items = await ApiService.getGoldItems(
         customerId: customerId,
         status: 'AVAILABLE',
       );
 
       if (!mounted) return;
 
-      if (widget.preselectedGoldItemIds != null &&
-          widget.preselectedGoldItemIds!.isNotEmpty) {
+      if (widget.preselectedGoldItemIds != null && widget.preselectedGoldItemIds!.isNotEmpty) {
         for (final item in items) {
           if (widget.preselectedGoldItemIds!.contains(item.id)) {
             _selectedGoldItemIds.add(item.id);
+            _itemQuantities[item.id] = 1;
             _totalPledgedWeight += item.weight;
           }
+        }
+      } else {
+        // Auto-select all available gold items by default for convenience
+        for (final item in items) {
+          _selectedGoldItemIds.add(item.id);
+          _itemQuantities[item.id] = 1;
+          _totalPledgedWeight += item.weight;
         }
       }
 
@@ -222,27 +183,53 @@ class _CreateNewLoanScreenState
     }
   }
 
-  // ============================================================
-  // SELECT / UNSELECT GOLD
-  // ============================================================
+  void _recalculatePledgedWeight() {
+    double total = 0.0;
+    for (final item in _customerAvailableGold) {
+      if (_selectedGoldItemIds.contains(item.id)) {
+        final qty = _itemQuantities[item.id] ?? 1;
+        total += (item.weight * qty);
+      }
+    }
+    setState(() {
+      _totalPledgedWeight = total;
+    });
+  }
 
-  void _toggleGoldSelection(
-    GoldItem item,
-  ) {
+  void _toggleGoldSelection(GoldItem item) {
     setState(() {
       if (_selectedGoldItemIds.contains(item.id)) {
         _selectedGoldItemIds.remove(item.id);
-
-        _totalPledgedWeight -= item.weight;
       } else {
         _selectedGoldItemIds.add(item.id);
-
-        _totalPledgedWeight += item.weight;
+        _itemQuantities[item.id] ??= 1;
       }
+      _recalculatePledgedWeight();
+    });
+  }
 
-      if (_totalPledgedWeight < 0) {
-        _totalPledgedWeight = 0;
+  void _toggleSelectAllGold() {
+    setState(() {
+      if (_selectedGoldItemIds.length == _customerAvailableGold.length) {
+        _selectedGoldItemIds.clear();
+      } else {
+        for (final item in _customerAvailableGold) {
+          _selectedGoldItemIds.add(item.id);
+          _itemQuantities[item.id] ??= 1;
+        }
       }
+      _recalculatePledgedWeight();
+    });
+  }
+
+  void _updateItemQuantity(int itemId, int delta) {
+    final current = _itemQuantities[itemId] ?? 1;
+    final next = current + delta;
+    if (next < 1) return;
+
+    setState(() {
+      _itemQuantities[itemId] = next;
+      _recalculatePledgedWeight();
     });
   }
 
@@ -251,9 +238,7 @@ class _CreateNewLoanScreenState
   // ============================================================
 
   Future<void> _handleSubmit() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+    if (!_formKey.currentState!.validate()) return;
 
     if (_selectedCustomerId == null) {
       AppNotification.validation(
@@ -276,40 +261,17 @@ class _CreateNewLoanScreenState
     });
 
     try {
-      final provider =
-          context.read<LoanProvider>();
+      final provider = context.read<LoanProvider>();
+      final principal = double.tryParse(_principalCtrl.text.trim()) ?? 0.0;
+      final rate = double.tryParse(_monthlyRateCtrl.text.trim()) ?? 2.0;
 
-      final principal =
-          double.tryParse(
-                _principalCtrl.text.trim(),
-              ) ??
-              0.0;
-
-      final rate =
-          double.tryParse(
-                _monthlyRateCtrl.text.trim(),
-              ) ??
-              2.0;
-
-      final res =
-          await provider.createNewLoan({
-        'customer_id':
-            _selectedCustomerId,
-
-        'gold_item_ids':
-            _selectedGoldItemIds.toList(),
-
-        'principal_amount':
-            principal,
-
-        'monthly_interest_rate':
-            rate,
-
-        'initial_interest':
-            0.0,
-
-        'remarks':
-            _remarksCtrl.text.trim(),
+      final res = await provider.createNewLoan({
+        'customer_id': _selectedCustomerId,
+        'gold_item_ids': _selectedGoldItemIds.toList(),
+        'principal_amount': principal,
+        'monthly_interest_rate': rate,
+        'initial_interest': 0.0,
+        'remarks': _remarksCtrl.text.trim(),
       });
 
       if (!mounted) return;
@@ -318,8 +280,7 @@ class _CreateNewLoanScreenState
         _isSubmitting = false;
       });
 
-      if (res != null &&
-          res['success'] == true) {
+      if (res != null && res['success'] == true) {
         final receipt = res['data']?['receipt'] ?? res['receipt'];
         final loanData = res['data']?['loan'] ?? res['data'] ?? res['loan'];
         final loanId = loanData?['id'] ?? res['data']?['loan_id'];
@@ -374,10 +335,7 @@ class _CreateNewLoanScreenState
           },
         );
       } else {
-        final message =
-            provider.errorMessage ??
-                'Unable to create loan';
-
+        final message = provider.errorMessage ?? 'Unable to create loan';
         AppNotification.error(context, message);
       }
     } catch (e) {
@@ -408,7 +366,7 @@ class _CreateNewLoanScreenState
   }
 
   // ============================================================
-  // BUILD
+  // BUILD MAIN
   // ============================================================
 
   @override
@@ -432,10 +390,6 @@ class _CreateNewLoanScreenState
 
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < 600;
-    final isTablet = width >= 600 && width < 1200;
-    final isDesktop = width >= 1200;
-
-    final customers = context.watch<CustomerProvider>().customers;
 
     return SwipeBackDetector(
       enabled: isMobile,
@@ -450,32 +404,66 @@ class _CreateNewLoanScreenState
               _buildHeader(isMobile),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: EdgeInsets.all(isMobile ? 6 : 20),
+                  padding: EdgeInsets.all(isMobile ? 8 : 16),
                   child: Container(
                     width: double.infinity,
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(isMobile ? 8 : 12),
-                      border: Border.all(
-                        color: AppTheme.silverBorder,
-                        width: 0.8,
-                      ),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x05000000),
-                          blurRadius: 10,
-                          offset: Offset(0, 4),
-                        ),
-                      ],
+                      border: Border.all(color: AppTheme.borderLight, width: 0.8),
+                      boxShadow: const [BoxShadow(color: Color(0x05000000), blurRadius: 10, offset: Offset(0, 4))],
                     ),
-                    padding: EdgeInsets.all(isMobile ? 10 : 24),
+                    padding: EdgeInsets.all(isMobile ? 12 : 20),
                     child: Form(
                       key: _formKey,
-                      child: isDesktop
-                          ? _buildDesktopForm(customers)
-                          : isTablet
-                              ? _buildTabletForm(customers)
-                              : _buildMobileForm(customers),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // ROW 1: CUSTOMER & LOAN AMOUNT CARDS
+                          if (isMobile) ...[
+                            _buildCustomerSection(),
+                            const SizedBox(height: 14),
+                            _buildLoanAmountSection(),
+                          ] else ...[
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: _buildCustomerSection()),
+                                const SizedBox(width: 16),
+                                Expanded(child: _buildLoanAmountSection()),
+                              ],
+                            ),
+                          ],
+
+                          const SizedBox(height: 18),
+
+                          // ROW 2: GOLD COLLATERAL TABLE SECTION
+                          _buildCollateralSection(isMobile),
+
+                          const SizedBox(height: 18),
+
+                          // ROW 3: INTEREST & REMARKS
+                          if (isMobile) ...[
+                            _buildInterestSection(),
+                            const SizedBox(height: 14),
+                            _buildRemarksSection(),
+                          ] else ...[
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: _buildInterestSection()),
+                                const SizedBox(width: 16),
+                                Expanded(child: _buildRemarksSection()),
+                              ],
+                            ),
+                          ],
+
+                          const SizedBox(height: 24),
+
+                          // ROW 4: ACTION BUTTONS
+                          _buildActionButtons(isMobile),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -488,247 +476,95 @@ class _CreateNewLoanScreenState
   }
 
   // ============================================================
-  // HEADER
+  // HEADER BANNER
   // ============================================================
 
   Widget _buildHeader(bool isMobile) {
     if (isMobile) return const SizedBox.shrink();
+
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 12 : 24,
-        vertical: isMobile ? 12 : 16,
+      height: 76,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppTheme.primaryDarkTeal,
+        borderRadius: BorderRadius.circular(14),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF00443F), Color(0xFF005B55), Color(0xFF087F75)],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ),
       ),
-      decoration: const BoxDecoration(
-        color: AppTheme.darkNavy,
-      ),
-      child: Row(
+      child: Stack(
         children: [
-          IconButton(
-            tooltip: 'Back',
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(
-              minWidth: 36,
-              minHeight: 36,
-            ),
-            icon: const Icon(
-              Icons.arrow_back,
-              color: Colors.white70,
-            ),
-            onPressed: _handleBackNavigation,
-          ),
-          const SizedBox(width: 4),
-          Container(
-            width: isMobile ? 34 : 38,
-            height: isMobile ? 34 : 38,
-            decoration: BoxDecoration(
-              color: AppTheme.goldPrimary.withValues(
-                alpha: 0.14,
+          Positioned(
+            right: 0,
+            top: -20,
+            bottom: -20,
+            child: Container(
+              width: 90,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppTheme.sidebarActiveMint.withValues(alpha: 0.18),
+                  width: 18,
+                ),
               ),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              Icons.add_circle_outline,
-              color: AppTheme.goldPrimary,
-              size: 21,
             ),
           ),
-
-          const SizedBox(width: 10),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Create New Pawn Loan',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: isMobile ? 14 : 17,
-                  ),
+          Row(
+            children: [
+              IconButton(
+                tooltip: 'Back',
+                icon: const Icon(Icons.arrow_back, color: Colors.white, size: 22),
+                onPressed: _handleBackNavigation,
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.white24),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  'New Pawn Loan Creation',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
-                    color: Colors.white70,
-                    fontSize: isMobile ? 9 : 10,
-                  ),
+                child: const Icon(Icons.add_circle_outline_rounded, color: Colors.white, size: 20),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Create New Pawn Loan',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'New Pawn Loan Creation',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: Colors.white70,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-
-          IconButton(
-            tooltip: 'Close',
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(
-              minWidth: 36,
-              minHeight: 36,
-            ),
-            icon: const Icon(
-              Icons.close,
-              color: Colors.white70,
-            ),
-            onPressed: () => Navigator.of(context).pop(),
+              ),
+              IconButton(
+                tooltip: 'Close',
+                icon: const Icon(Icons.close, color: Colors.white),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
           ),
         ],
       ),
-    );
-  }
-
-  // ============================================================
-  // MOBILE FORM
-  // ============================================================
-
-  Widget _buildMobileForm(
-    List<dynamic> customers,
-  ) {
-    return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.stretch,
-      children: [
-        _buildCustomerSection(
-          compact: true,
-        ),
-
-        const SizedBox(height: 14),
-
-        _buildCollateralSection(
-          compact: true,
-        ),
-
-        const SizedBox(height: 14),
-
-        _buildLoanAmountSection(
-          compact: true,
-        ),
-
-        const SizedBox(height: 14),
-
-        _buildInterestSection(
-          compact: true,
-        ),
-
-        const SizedBox(height: 14),
-
-        _buildRemarksSection(),
-
-        const SizedBox(height: 20),
-
-        _buildActionButtons(
-          mobile: true,
-        ),
-      ],
-    );
-  }
-
-  // ============================================================
-  // TABLET FORM
-  // ============================================================
-
-  Widget _buildTabletForm(
-    List<dynamic> customers,
-  ) {
-    return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.stretch,
-      children: [
-        _buildCustomerSection(),
-
-        const SizedBox(height: 18),
-
-        _buildCollateralSection(),
-
-        const SizedBox(height: 18),
-
-        Row(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child:
-                  _buildLoanAmountSection(),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child:
-                  _buildInterestSection(),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 18),
-
-        _buildRemarksSection(),
-
-        const SizedBox(height: 24),
-
-        _buildActionButtons(),
-      ],
-    );
-  }
-
-  // ============================================================
-  // DESKTOP FORM
-  // ============================================================
-
-  Widget _buildDesktopForm(
-    List<dynamic> customers,
-  ) {
-    return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 5,
-              child:
-                  _buildCustomerSection(),
-            ),
-            const SizedBox(width: 18),
-            Expanded(
-              flex: 4,
-              child:
-                  _buildLoanAmountSection(),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 20),
-
-        _buildCollateralSection(),
-
-        const SizedBox(height: 20),
-
-        Row(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child:
-                  _buildInterestSection(),
-            ),
-            const SizedBox(width: 18),
-            Expanded(
-              child:
-                  _buildRemarksSection(),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 26),
-
-        _buildActionButtons(),
-      ],
     );
   }
 
@@ -736,92 +572,73 @@ class _CreateNewLoanScreenState
   // CUSTOMER SECTION
   // ============================================================
 
-  Widget _buildCustomerSection({
-    bool compact = false,
-  }) {
-    return _sectionContainer(
-      title: 'Customer',
-      icon: Icons.person_outline,
+  Widget _buildCustomerSection() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.borderLight),
+      ),
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TextField(
-            controller:
-                _customerSearchCtrl,
-            decoration:
-                const InputDecoration(
-              labelText:
-                  'Search Customer *',
-              hintText:
-                  'Name / Customer Code / Mobile',
-              prefixIcon: Icon(
-                Icons.search,
-                color:
-                    AppTheme.goldDark,
+          Row(
+            children: [
+              const Icon(Icons.person_outline_rounded, color: AppTheme.primaryDarkTeal, size: 18),
+              const SizedBox(width: 6),
+              RichText(
+                text: TextSpan(
+                  style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.primaryDarkTeal),
+                  children: const [
+                    TextSpan(text: 'Customer '),
+                    TextSpan(text: '*', style: TextStyle(color: Colors.red)),
+                  ],
+                ),
               ),
-              suffixIcon: Icon(
-                Icons.person_search_outlined,
-                color:
-                    AppTheme.silverDark,
-              ),
-            ),
-            onChanged:
-                _searchCustomer,
+            ],
           ),
-
-          if (_showCustomerResults)
-            _buildCustomerResults(),
-
-          if (_selectedCustomerId !=
-              null)
+          const SizedBox(height: 10),
+          TextField(
+            controller: _customerSearchCtrl,
+            onChanged: _searchCustomer,
+            decoration: InputDecoration(
+              hintText: 'Search Customer (Name / Mobile / Aadhaar)',
+              hintStyle: const TextStyle(color: AppTheme.secondaryText, fontSize: 13),
+              prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.secondaryTeal),
+              suffixIcon: const Icon(Icons.person_search_outlined, color: AppTheme.secondaryTeal),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: AppTheme.borderLight),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: AppTheme.borderLight),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: AppTheme.secondaryTeal, width: 1.5),
+              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            ),
+          ),
+          if (_showCustomerResults) _buildCustomerResults(),
+          if (_selectedCustomerId != null)
             Container(
-              margin:
-                  const EdgeInsets.only(
-                top: 9,
-              ),
-              padding:
-                  const EdgeInsets.all(
-                10,
-              ),
-              decoration:
-                  BoxDecoration(
-                color: Colors.green
-                    .withValues(
-                  alpha: 0.06,
-                ),
-                borderRadius:
-                    BorderRadius.circular(
-                  9,
-                ),
-                border: Border.all(
-                  color: Colors.green
-                      .withValues(
-                    alpha: 0.25,
-                  ),
-                ),
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0FDF4),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppTheme.primaryDarkTeal.withValues(alpha: 0.3)),
               ),
               child: const Row(
                 children: [
-                  Icon(
-                    Icons
-                        .check_circle_outline,
-                    size: 18,
-                    color: Colors.green,
-                  ),
-                  SizedBox(width: 7),
-                  Expanded(
-                    child: Text(
-                      'Customer selected',
-                      style:
-                          TextStyle(
-                        fontSize: 10,
-                        fontWeight:
-                            FontWeight.w700,
-                        color:
-                            Colors.green,
-                      ),
-                    ),
+                  Icon(Icons.check_circle, size: 16, color: AppTheme.statusActive),
+                  SizedBox(width: 6),
+                  Text(
+                    'Customer selected',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.statusActive),
                   ),
                 ],
               ),
@@ -831,139 +648,48 @@ class _CreateNewLoanScreenState
     );
   }
 
-  // ============================================================
-  // CUSTOMER RESULTS
-  // ============================================================
-
   Widget _buildCustomerResults() {
     if (_filteredCustomers.isEmpty) {
       return Container(
-        margin:
-            const EdgeInsets.only(
-          top: 5,
-        ),
-        padding:
-            const EdgeInsets.all(14),
+        margin: const EdgeInsets.only(top: 6),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius:
-              BorderRadius.circular(9),
-          border: Border.all(
-            color:
-                AppTheme.silverBorder,
-          ),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppTheme.borderLight),
         ),
-        child: const Text(
-          'No matching customers found.',
-          style: TextStyle(
-            fontSize: 11,
-            color:
-                AppTheme.silverDark,
-          ),
-        ),
+        child: const Text('No matching customers found.', style: TextStyle(fontSize: 11, color: AppTheme.secondaryText)),
       );
     }
 
     return Container(
-      margin:
-          const EdgeInsets.only(
-        top: 5,
-      ),
-      constraints:
-          const BoxConstraints(
-        maxHeight: 210,
-      ),
+      margin: const EdgeInsets.only(top: 6),
+      constraints: const BoxConstraints(maxHeight: 200),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(9),
-        border: Border.all(
-          color:
-              AppTheme.silverBorder,
-        ),
-        boxShadow: [
-          BoxShadow(
-            blurRadius: 8,
-            color: Colors.black
-                .withValues(
-              alpha: 0.07,
-            ),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppTheme.borderLight),
+        boxShadow: const [BoxShadow(blurRadius: 8, color: Colors.black12)],
       ),
       child: ListView.separated(
         shrinkWrap: true,
-        itemCount:
-            _filteredCustomers.length,
-        separatorBuilder:
-            (_, __) =>
-                const Divider(
-          height: 1,
-        ),
-        itemBuilder:
-            (context, index) {
-          final customer =
-              _filteredCustomers[index];
+        itemCount: _filteredCustomers.length,
+        separatorBuilder: (_, __) => const Divider(height: 1),
+        itemBuilder: (context, index) {
+          final customer = _filteredCustomers[index];
 
           return Material(
             color: Colors.transparent,
             child: ListTile(
               dense: true,
-              contentPadding:
-                  const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 2,
+              leading: const CircleAvatar(
+                radius: 14,
+                backgroundColor: Color(0xFFF0FDF4),
+                child: Icon(Icons.person, size: 16, color: AppTheme.primaryDarkTeal),
               ),
-              leading: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: AppTheme
-                      .goldPrimary
-                      .withValues(
-                    alpha: 0.10,
-                  ),
-                  borderRadius:
-                      BorderRadius.circular(
-                    8,
-                  ),
-                ),
-                child: const Icon(
-                  Icons.person_outline,
-                  size: 18,
-                  color:
-                      AppTheme.goldDark,
-                ),
-              ),
-              title: Text(
-                customer.name
-                    .toString(),
-                maxLines: 1,
-                overflow:
-                    TextOverflow.ellipsis,
-                style:
-                    const TextStyle(
-                  fontSize: 12,
-                  fontWeight:
-                      FontWeight.w700,
-                ),
-              ),
-              subtitle: Text(
-                '${customer.customerCode} • ${customer.mobile}',
-                maxLines: 1,
-                overflow:
-                    TextOverflow.ellipsis,
-                style:
-                    const TextStyle(
-                  fontSize: 9,
-                  color:
-                      AppTheme.silverDark,
-                ),
-              ),
-              onTap: () =>
-                  _selectCustomer(
-                customer,
-              ),
+              title: Text(customer.name.toString(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              subtitle: Text('${customer.customerCode} • ${customer.mobile}', style: const TextStyle(fontSize: 10, color: AppTheme.secondaryText)),
+              onTap: () => _selectCustomer(customer),
             ),
           );
         },
@@ -972,111 +698,58 @@ class _CreateNewLoanScreenState
   }
 
   // ============================================================
-  // COLLATERAL SECTION
+  // LOAN AMOUNT SECTION
   // ============================================================
 
-  Widget _buildCollateralSection({
-    bool compact = false,
-  }) {
-    return _sectionContainer(
-      title:
-          'Select Gold Collateral Items *',
-      icon:
-          Icons.inventory_2_outlined,
+  Widget _buildLoanAmountSection() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.borderLight),
+      ),
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            height:
-                compact ? 245 : 265,
-            padding:
-                const EdgeInsets.all(7),
-            decoration:
-                BoxDecoration(
-              color:
-                  AppTheme.silverLight,
-              borderRadius:
-                  BorderRadius.circular(
-                9,
-              ),
-              border: Border.all(
-                color:
-                    AppTheme.silverBorder,
-              ),
-            ),
-            child: _isLoadingGold
-                ? const Center(
-                    child:
-                        CircularProgressIndicator(
-                      color: AppTheme
-                          .goldPrimary,
-                    ),
-                  )
-                : _customerAvailableGold
-                        .isEmpty
-                    ? _buildNoGoldMessage()
-                    : ListView.separated(
-                        itemCount:
-                            _customerAvailableGold
-                                .length,
-                        separatorBuilder:
-                            (_, __) =>
-                                const Divider(
-                          height: 1,
-                        ),
-                        itemBuilder:
-                            (context,
-                                index) {
-                          final item =
-                              _customerAvailableGold[
-                                  index];
-
-                          final selected =
-                              _selectedGoldItemIds
-                                  .contains(
-                            item.id,
-                          );
-
-                          return _buildGoldSelectionTile(
-                            item,
-                            selected,
-                          );
-                        },
-                      ),
-          ),
-
-          const SizedBox(height: 9),
-
           Row(
             children: [
-              Expanded(
-                child: _summaryChip(
-                  icon:
-                      Icons.check_circle_outline,
-                  label:
-                      'Selected',
-                  value:
-                      '${_selectedGoldItemIds.length}',
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: _summaryChip(
-                  icon:
-                      Icons.scale_outlined,
-                  label:
-                      'Total Pledged Weight',
-                  value:
-                      AppConstants
-                          .formatWeight(
-                    _totalPledgedWeight,
-                  ),
-                  highlight: true,
-                ),
+              const Icon(Icons.account_balance_wallet_outlined, color: AppTheme.primaryDarkTeal, size: 18),
+              const SizedBox(width: 6),
+              Text(
+                'Loan Amount',
+                style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.primaryDarkTeal),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          TextFormField(
+            controller: _principalCtrl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: 'Principal Loan Amount (₹) *',
+              hintText: 'Enter principal loan amount',
+              prefixIcon: const Icon(Icons.payments_outlined, color: AppTheme.secondaryTeal),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: AppTheme.borderLight),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: AppTheme.borderLight),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: AppTheme.secondaryTeal, width: 1.5),
+              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            ),
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) return 'Principal amount is required';
+              final amount = double.tryParse(value.trim());
+              if (amount == null || amount <= 0) return 'Enter valid amount';
+              return null;
+            },
           ),
         ],
       ),
@@ -1084,478 +757,445 @@ class _CreateNewLoanScreenState
   }
 
   // ============================================================
-  // NO GOLD
+  // GOLD COLLATERAL TABLE SECTION
   // ============================================================
 
-  Widget _buildNoGoldMessage() {
-    return Center(
-      child: Padding(
-        padding:
-            const EdgeInsets.all(20),
-        child: Column(
-          mainAxisAlignment:
-              MainAxisAlignment.center,
-          children: [
-            Icon(
-              _selectedCustomerId == null
-                  ? Icons.person_search_outlined
-                  : Icons.inventory_2_outlined,
-              size: 35,
-              color:
-                  AppTheme.silverDark,
-            ),
-            const SizedBox(height: 9),
-            Text(
-              _selectedCustomerId == null
-                  ? 'Select a customer first'
-                  : 'No available gold items found',
-              textAlign:
-                  TextAlign.center,
-              style:
-                  const TextStyle(
-                fontSize: 11,
-                fontWeight:
-                    FontWeight.w700,
-                color:
-                    AppTheme.silverDark,
-              ),
-            ),
-            if (_selectedCustomerId !=
-                null) ...[
-              const SizedBox(height: 4),
-              const Text(
-                'Please add gold items for this customer first.',
-                textAlign:
-                    TextAlign.center,
-                style: TextStyle(
-                  fontSize: 9,
-                  color:
-                      AppTheme.silverDark,
-                ),
-              ),
-            ],
-          ],
-        ),
+  Widget _buildCollateralSection(bool isMobile) {
+    final bool allSelected = _customerAvailableGold.isNotEmpty && _selectedGoldItemIds.length == _customerAvailableGold.length;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.borderLight),
       ),
-    );
-  }
-
-  // ============================================================
-  // GOLD TILE
-  // ============================================================
-
-  Widget _buildGoldSelectionTile(
-    GoldItem item,
-    bool selected,
-  ) {
-    return InkWell(
-      onTap: () =>
-          _toggleGoldSelection(
-        item,
-      ),
-      child: Container(
-        padding:
-            const EdgeInsets.symmetric(
-          horizontal: 5,
-          vertical: 5,
-        ),
-        decoration: BoxDecoration(
-          color: selected
-              ? AppTheme.goldPrimary
-                  .withValues(
-                  alpha: 0.08,
-                )
-              : Colors.transparent,
-          borderRadius:
-              BorderRadius.circular(7),
-        ),
-        child: Row(
-          children: [
-            Checkbox(
-              value: selected,
-              activeColor:
-                  AppTheme.goldDark,
-              onChanged: (_) =>
-                  _toggleGoldSelection(
-                item,
-              ),
-            ),
-
-            Container(
-              width: 36,
-              height: 36,
-              decoration:
-                  BoxDecoration(
-                color:
-                    AppTheme.silverLight,
-                borderRadius:
-                    BorderRadius.circular(
-                  8,
-                ),
-              ),
-              child: const Icon(
-                Icons.diamond_outlined,
-                size: 19,
-                color:
-                    AppTheme.goldDark,
-              ),
-            ),
-
-            const SizedBox(width: 8),
-
-            Expanded(
-              child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment
-                        .start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // HEADER ROW WITH + ADD GOLD ITEM BUTTON
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
                 children: [
-                  Text(
-                    '${item.itemName} (${item.purity})',
-                    maxLines: 1,
-                    overflow:
-                        TextOverflow
-                            .ellipsis,
-                    style:
-                        const TextStyle(
-                      fontSize: 11,
-                      fontWeight:
-                          FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(
-                    height: 3,
-                  ),
-                  Text(
-                    'Weight: ${AppConstants.formatWeight(item.weight)}',
-                    maxLines: 1,
-                    overflow:
-                        TextOverflow
-                            .ellipsis,
-                    style:
-                        const TextStyle(
-                      fontSize: 9,
-                      color:
-                          AppTheme
-                              .silverDark,
+                  const Icon(Icons.layers_outlined, color: AppTheme.primaryDarkTeal, size: 20),
+                  const SizedBox(width: 8),
+                  RichText(
+                    text: TextSpan(
+                      style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w800, color: AppTheme.primaryDarkTeal),
+                      children: const [
+                        TextSpan(text: 'Select Gold Collateral Items '),
+                        TextSpan(text: '*', style: TextStyle(color: Colors.red)),
+                      ],
                     ),
                   ),
                 ],
               ),
-            ),
-
-            if (selected)
-              const Icon(
-                Icons.check_circle,
-                size: 19,
-                color:
-                    AppTheme.goldDark,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ============================================================
-  // LOAN AMOUNT
-  // ============================================================
-
-  Widget _buildLoanAmountSection({
-    bool compact = false,
-  }) {
-    return _sectionContainer(
-      title: 'Loan Amount',
-      icon:
-          Icons.account_balance_wallet_outlined,
-      child: TextFormField(
-        controller: _principalCtrl,
-        keyboardType:
-            const TextInputType.numberWithOptions(
-          decimal: true,
-        ),
-        decoration:
-            const InputDecoration(
-          labelText:
-              'Principal Loan Amount (Rs) *',
-          hintText:
-              'e.g. 100000',
-          prefixIcon: Icon(
-            Icons.payments_outlined,
-            color:
-                AppTheme.goldDark,
-          ),
-        ),
-        validator: (value) {
-          if (value == null ||
-              value.trim().isEmpty) {
-            return 'Principal amount is required';
-          }
-
-          final amount =
-              double.tryParse(
-            value.trim(),
-          );
-
-          if (amount == null ||
-              amount <= 0) {
-            return 'Enter valid amount';
-          }
-
-          return null;
-        },
-      ),
-    );
-  }
-
-  // ============================================================
-  // INTEREST
-  // ============================================================
-
-  Widget _buildInterestSection({
-    bool compact = false,
-  }) {
-    return _sectionContainer(
-      title: 'Monthly Interest',
-      icon: Icons.percent,
-      child: _monthlyRateField(),
-    );
-  }
-
-  // ============================================================
-  // MONTHLY RATE
-  // ============================================================
-
-  Widget _monthlyRateField() {
-    return TextFormField(
-      controller: _monthlyRateCtrl,
-      keyboardType:
-          const TextInputType.numberWithOptions(
-        decimal: true,
-      ),
-      decoration:
-          const InputDecoration(
-        labelText:
-            'Monthly Rate (%) *',
-        suffixText:
-            '% / mo',
-        prefixIcon: Icon(
-          Icons.percent,
-          color:
-              AppTheme.goldDark,
-        ),
-      ),
-      validator: (value) {
-        if (value == null ||
-            value.trim().isEmpty) {
-          return 'Monthly rate is required';
-        }
-
-        final rate =
-            double.tryParse(
-          value.trim(),
-        );
-
-        if (rate == null ||
-            rate < 0) {
-          return 'Enter valid rate';
-        }
-
-        return null;
-      },
-    );
-  }
-
-  // ============================================================
-  // REMARKS
-  // ============================================================
-
-  Widget _buildRemarksSection() {
-    return _sectionContainer(
-      title: 'Remarks',
-      icon: Icons.notes_outlined,
-      child: TextFormField(
-        controller: _remarksCtrl,
-        maxLines: 3,
-        decoration:
-            const InputDecoration(
-          labelText:
-              'Loan Remarks (Optional)',
-          hintText:
-              'Enter loan remarks...',
-          prefixIcon: Padding(
-            padding:
-                EdgeInsets.only(
-              bottom: 42,
-            ),
-            child: Icon(
-              Icons.notes,
-              color:
-                  AppTheme.silverDark,
-            ),
-          ),
-          alignLabelWithHint: true,
-        ),
-      ),
-    );
-  }
-
-  // ============================================================
-  // SECTION CONTAINER
-  // ============================================================
-
-  Widget _sectionContainer({
-    required String title,
-    required IconData icon,
-    required Widget child,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding:
-          const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(12),
-        border: Border.all(
-          color:
-              AppTheme.silverBorder,
-          width: 0.8,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration:
-                    BoxDecoration(
-                  color:
-                      AppTheme.goldPrimary
-                          .withValues(
-                    alpha: 0.10,
-                  ),
-                  borderRadius:
-                      BorderRadius.circular(
-                    8,
-                  ),
-                ),
-                child: Icon(
-                  icon,
-                  size: 16,
-                  color:
-                      AppTheme.goldDark,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow:
-                      TextOverflow.ellipsis,
-                  style:
-                      GoogleFonts
-                          .plusJakartaSans(
-                    fontSize: 12,
-                    fontWeight:
-                        FontWeight.w800,
-                    color:
-                        AppTheme.darkNavy,
-                  ),
+              OutlinedButton.icon(
+                onPressed: () {
+                  if (widget.onNavigate != null) {
+                    widget.onNavigate!(4); // Open Gold Inventory / Add Gold
+                  } else {
+                    AppNotification.info(context, 'Please add gold items from Gold Inventory tab.');
+                  }
+                },
+                icon: const Icon(Icons.add, size: 16, color: AppTheme.primaryDarkTeal),
+                label: const Text('Add Gold Item'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.primaryDarkTeal,
+                  side: const BorderSide(color: AppTheme.primaryDarkTeal, width: 1.2),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
               ),
             ],
           ),
 
-          const SizedBox(height: 11),
+          const SizedBox(height: 12),
 
-          child,
+          // TABLE CONTENT
+          if (_isLoadingGold)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 30),
+              child: Center(child: CircularProgressIndicator(color: AppTheme.primaryDarkTeal)),
+            )
+          else if (_customerAvailableGold.isEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppTheme.borderLight),
+              ),
+              child: Column(
+                children: [
+                  const Icon(Icons.diamond_outlined, size: 36, color: AppTheme.secondaryText),
+                  const SizedBox(height: 8),
+                  Text(
+                    _selectedCustomerId == null ? 'Select a customer first to load available gold collateral.' : 'No available gold items found for this customer.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.secondaryText),
+                  ),
+                ],
+              ),
+            )
+          else
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                decoration: BoxDecoration(
+                  border: Border.all(color: AppTheme.borderLight),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minWidth: isMobile ? 650 : 900),
+                    child: Column(
+                      children: [
+                        // TABLE HEADER ROW
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFE9F7F1), // Soft mint header background
+                          ),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 36,
+                                child: Checkbox(
+                                  value: allSelected,
+                                  activeColor: AppTheme.primaryDarkTeal,
+                                  onChanged: (_) => _toggleSelectAllGold(),
+                                ),
+                              ),
+                              const SizedBox(width: 40, child: Text('#', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.primaryDarkTeal))),
+                              const Expanded(flex: 3, child: Text('Gold Item', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.primaryDarkTeal))),
+                              const SizedBox(width: 70, child: Text('Purity', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.primaryDarkTeal))),
+                              const SizedBox(width: 100, child: Text('Weight (g)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.primaryDarkTeal))),
+                              const SizedBox(width: 80, child: Text('Qty', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.primaryDarkTeal))),
+                              const SizedBox(width: 110, child: Text('Total Weight (g)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.primaryDarkTeal))),
+                              const SizedBox(width: 60, child: Text('Actions', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.primaryDarkTeal))),
+                            ],
+                          ),
+                        ),
+
+                        const Divider(height: 1, color: AppTheme.borderLight),
+
+                        // TABLE DATA ROWS
+                        ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: _customerAvailableGold.length,
+                          separatorBuilder: (_, __) => const Divider(height: 1, color: AppTheme.borderLight),
+                          itemBuilder: (context, idx) {
+                            final item = _customerAvailableGold[idx];
+                            final isSelected = _selectedGoldItemIds.contains(item.id);
+                            final qty = _itemQuantities[item.id] ?? 1;
+                            final totalWeight = item.weight * qty;
+
+                            return Container(
+                              color: isSelected ? const Color(0xFFF0FDF4) : Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 36,
+                                    child: Checkbox(
+                                      value: isSelected,
+                                      activeColor: AppTheme.primaryDarkTeal,
+                                      onChanged: (_) => _toggleGoldSelection(item),
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: 40,
+                                    child: Text(
+                                      '${idx + 1}',
+                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 3,
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 32,
+                                          height: 32,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFFFF6DA),
+                                            borderRadius: BorderRadius.circular(6),
+                                          ),
+                                          child: const Icon(Icons.diamond_outlined, size: 18, color: Color(0xFFD97706)),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Text(
+                                          item.itemName,
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13,
+                                            color: isSelected ? AppTheme.primaryDarkTeal : AppTheme.mainText,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: 70,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFDCFCE7),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Text(
+                                        item.purity,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.primaryDarkTeal),
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: 100,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: isSelected ? Colors.white : const Color(0xFFF1F5F9),
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(color: AppTheme.borderLight),
+                                      ),
+                                      child: Text(
+                                        AppConstants.formatWeight(item.weight),
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: 80,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(color: AppTheme.borderLight),
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(' $qty', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                          Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              InkWell(
+                                                onTap: isSelected ? () => _updateItemQuantity(item.id, 1) : null,
+                                                child: const Icon(Icons.keyboard_arrow_up, size: 14),
+                                              ),
+                                              InkWell(
+                                                onTap: isSelected ? () => _updateItemQuantity(item.id, -1) : null,
+                                                child: const Icon(Icons.keyboard_arrow_down, size: 14),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: 110,
+                                    child: Text(
+                                      AppConstants.formatWeight(totalWeight),
+                                      textAlign: TextAlign.center,
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w900,
+                                        color: isSelected ? AppTheme.primaryDarkTeal : AppTheme.secondaryText,
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: 60,
+                                    child: Center(
+                                      child: IconButton(
+                                        icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppTheme.statusDanger),
+                                        onPressed: () {
+                                          setState(() {
+                                            _selectedGoldItemIds.remove(item.id);
+                                            _recalculatePledgedWeight();
+                                          });
+                                        },
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          const SizedBox(height: 12),
+
+          // SUMMARY CHIPS
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppTheme.borderLight),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.check_circle_outline, size: 16, color: AppTheme.secondaryText),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Selected Items: ${_selectedGoldItemIds.length}',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.mainText),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE4FAEF),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppTheme.sidebarActiveMint),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.scale_outlined, size: 16, color: AppTheme.primaryDarkTeal),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Total Pledged Weight: ${AppConstants.formatWeight(_totalPledgedWeight)}',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w900,
+                        color: AppTheme.primaryDarkTeal,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
 
   // ============================================================
-  // SUMMARY CHIP
+  // INTEREST SECTION
   // ============================================================
 
-  Widget _summaryChip({
-    required IconData icon,
-    required String label,
-    required String value,
-    bool highlight = false,
-  }) {
+  Widget _buildInterestSection() {
     return Container(
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 9,
-        vertical: 8,
-      ),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: highlight
-            ? AppTheme.goldPrimary
-                .withValues(
-                alpha: 0.08,
-              )
-            : AppTheme.silverLight,
-        borderRadius:
-            BorderRadius.circular(9),
-        border: Border.all(
-          color: highlight
-              ? AppTheme.goldPrimary
-                  .withValues(
-                  alpha: 0.25,
-                )
-              : AppTheme.silverBorder,
-        ),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.borderLight),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            icon,
-            size: 16,
-            color: highlight
-                ? AppTheme.goldDark
-                : AppTheme.silverDark,
-          ),
-
-          const SizedBox(width: 6),
-
-          Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow:
-                  TextOverflow.ellipsis,
-              style:
-                  const TextStyle(
-                fontSize: 8,
-                color:
-                    AppTheme.silverDark,
-                fontWeight:
-                    FontWeight.w600,
+          Row(
+            children: [
+              const Icon(Icons.percent_rounded, color: AppTheme.primaryDarkTeal, size: 18),
+              const SizedBox(width: 6),
+              Text(
+                'Monthly Interest',
+                style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.primaryDarkTeal),
               ),
-            ),
+            ],
           ),
+          const SizedBox(height: 10),
+          TextFormField(
+            controller: _monthlyRateCtrl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: 'Monthly Rate (%) *',
+              suffixText: '% / mo',
+              prefixIcon: const Icon(Icons.percent, color: AppTheme.secondaryTeal),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: AppTheme.borderLight),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: AppTheme.borderLight),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: AppTheme.secondaryTeal, width: 1.5),
+              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            ),
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) return 'Monthly rate is required';
+              final rate = double.tryParse(value.trim());
+              if (rate == null || rate < 0) return 'Enter valid rate';
+              return null;
+            },
+          ),
+        ],
+      ),
+    );
+  }
 
-          const SizedBox(width: 5),
+  // ============================================================
+  // REMARKS SECTION
+  // ============================================================
 
-          Text(
-            value,
-            maxLines: 1,
-            overflow:
-                TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight:
-                  FontWeight.w900,
-              color: highlight
-                  ? AppTheme.goldDark
-                  : AppTheme.darkNavy,
+  Widget _buildRemarksSection() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.borderLight),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.notes_rounded, color: AppTheme.primaryDarkTeal, size: 18),
+              const SizedBox(width: 6),
+              Text(
+                'Remarks (Optional)',
+                style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppTheme.primaryDarkTeal),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TextFormField(
+            controller: _remarksCtrl,
+            decoration: InputDecoration(
+              labelText: 'Remarks (Optional)',
+              hintText: 'Enter loan remarks...',
+              prefixIcon: const Icon(Icons.notes, color: AppTheme.secondaryText),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: AppTheme.borderLight),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: AppTheme.borderLight),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: AppTheme.secondaryTeal, width: 1.5),
+              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             ),
           ),
         ],
@@ -1567,195 +1207,45 @@ class _CreateNewLoanScreenState
   // ACTION BUTTONS
   // ============================================================
 
-  Widget _buildActionButtons({
-    bool mobile = false,
-  }) {
-    if (mobile) {
-      return Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 48,
-            child:
-                ElevatedButton.icon(
-              onPressed: _isSubmitting
-                  ? null
-                  : _handleSubmit,
-              icon: _isSubmitting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child:
-                          CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppTheme
-                            .darkNavy,
-                      ),
-                    )
-                  : const Icon(
-                      Icons
-                          .receipt_long_outlined,
-                      size: 18,
-                    ),
-              label: Text(
-                _isSubmitting
-                    ? 'Processing...'
-                    : 'FINISH',
-                maxLines: 1,
-                overflow:
-                    TextOverflow.ellipsis,
-                style:
-                    const TextStyle(
-                  fontSize: 11,
-                  fontWeight:
-                      FontWeight.w800,
-                ),
-              ),
-              style:
-                  ElevatedButton.styleFrom(
-                backgroundColor:
-                    AppTheme
-                        .goldPrimary,
-                foregroundColor:
-                    AppTheme.darkNavy,
-                elevation: 0,
-                shape:
-                    RoundedRectangleBorder(
-                  borderRadius:
-                      BorderRadius.circular(
-                    10,
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 8),
-
-          SizedBox(
-            height: 45,
-            child:
-                OutlinedButton(
-              onPressed: _isSubmitting
-                  ? null
-                  : () =>
-                      Navigator.of(
-                        context,
-                      ).pop(),
-              child:
-                  const Text(
-                'CANCEL',
-                style:
-                    TextStyle(
-                  fontWeight:
-                      FontWeight.w700,
-                  fontSize: 11,
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
+  Widget _buildActionButtons(bool isMobile) {
     return Row(
-      mainAxisAlignment:
-          MainAxisAlignment.end,
+      mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        SizedBox(
-          height: 46,
-          child:
-              OutlinedButton(
-            onPressed: _isSubmitting
-                ? null
-                : () =>
-                    Navigator.of(
-                      context,
-                    ).pop(),
-            style:
-                OutlinedButton.styleFrom(
-              padding:
-                  const EdgeInsets
-                      .symmetric(
-                horizontal: 22,
-              ),
-              shape:
-                  RoundedRectangleBorder(
-                borderRadius:
-                    BorderRadius.circular(
-                  9,
-                ),
-              ),
-            ),
-            child:
-                const Text(
-              'CANCEL',
-              style:
-                  TextStyle(
-                fontWeight:
-                    FontWeight.w700,
-                fontSize: 11,
-              ),
-            ),
+        OutlinedButton.icon(
+          onPressed: _isSubmitting ? null : _handleBackNavigation,
+          icon: const Icon(Icons.close_rounded, size: 18),
+          label: const Text('Cancel'),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
         ),
-
-        const SizedBox(width: 10),
-
-        SizedBox(
-          height: 46,
-          child:
-              ElevatedButton.icon(
-            onPressed: _isSubmitting
-                ? null
-                : _handleSubmit,
+        const SizedBox(width: 12),
+        Container(
+          decoration: BoxDecoration(
+            color: AppTheme.primaryDarkTeal,
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: const [BoxShadow(color: Color(0x22005B55), blurRadius: 8, offset: Offset(0, 3))],
+          ),
+          child: ElevatedButton.icon(
+            onPressed: _isSubmitting ? null : _handleSubmit,
             icon: _isSubmitting
                 ? const SizedBox(
                     width: 18,
                     height: 18,
-                    child:
-                        CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color:
-                          AppTheme.darkNavy,
-                    ),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
-                : const Icon(
-                    Icons
-                        .receipt_long_outlined,
-                    size: 18,
-                  ),
+                : const Icon(Icons.save_outlined, size: 18, color: Colors.white),
             label: Text(
-              _isSubmitting
-                  ? 'Processing...'
-                  : 'FINISH',
-              style:
-                  const TextStyle(
-                fontSize: 11,
-                fontWeight:
-                    FontWeight.w800,
-              ),
+              _isSubmitting ? 'Processing...' : 'Create Pawn Loan',
+              style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white),
             ),
-            style:
-                ElevatedButton.styleFrom(
-              backgroundColor:
-                  AppTheme.goldPrimary,
-              foregroundColor:
-                  AppTheme.darkNavy,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primaryDarkTeal,
+              foregroundColor: Colors.white,
               elevation: 0,
-              padding:
-                  const EdgeInsets
-                      .symmetric(
-                horizontal: 20,
-              ),
-              shape:
-                  RoundedRectangleBorder(
-                borderRadius:
-                    BorderRadius.circular(
-                  9,
-                ),
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
           ),
         ),
