@@ -774,43 +774,84 @@ class _CreateNewLoanScreenState extends State<CreateNewLoanScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // HEADER ROW WITH + ADD GOLD ITEM BUTTON
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.layers_outlined, color: AppTheme.primaryDarkTeal, size: 20),
-                  const SizedBox(width: 8),
-                  RichText(
-                    text: TextSpan(
-                      style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w800, color: AppTheme.primaryDarkTeal),
-                      children: const [
-                        TextSpan(text: 'Select Gold Collateral Items '),
-                        TextSpan(text: '*', style: TextStyle(color: Colors.red)),
+          isMobile
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.layers_outlined, color: AppTheme.primaryDarkTeal, size: 18),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: RichText(
+                            text: TextSpan(
+                              style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.primaryDarkTeal),
+                              children: const [
+                                TextSpan(text: 'Select Gold Collateral Items '),
+                                TextSpan(text: '*', style: TextStyle(color: Colors.red)),
+                              ],
+                            ),
+                          ),
+                        ),
                       ],
                     ),
-                  ),
-                ],
-              ),
-              OutlinedButton.icon(
-                onPressed: () {
-                  if (widget.onNavigate != null) {
-                    widget.onNavigate!(4); // Open Gold Inventory / Add Gold
-                  } else {
-                    AppNotification.info(context, 'Please add gold items from Gold Inventory tab.');
-                  }
-                },
-                icon: const Icon(Icons.add, size: 16, color: AppTheme.primaryDarkTeal),
-                label: const Text('Add Gold Item'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppTheme.primaryDarkTeal,
-                  side: const BorderSide(color: AppTheme.primaryDarkTeal, width: 1.2),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        if (widget.onNavigate != null) {
+                          widget.onNavigate!(4); // Open Gold Inventory / Add Gold
+                        } else {
+                          AppNotification.info(context, 'Please add gold items from Gold Inventory tab.');
+                        }
+                      },
+                      icon: const Icon(Icons.add, size: 15, color: AppTheme.primaryDarkTeal),
+                      label: const Text('Add Gold Item'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.primaryDarkTeal,
+                        side: const BorderSide(color: AppTheme.primaryDarkTeal, width: 1.2),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ),
+                  ],
+                )
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.layers_outlined, color: AppTheme.primaryDarkTeal, size: 20),
+                        const SizedBox(width: 8),
+                        RichText(
+                          text: TextSpan(
+                            style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w800, color: AppTheme.primaryDarkTeal),
+                            children: const [
+                              TextSpan(text: 'Select Gold Collateral Items '),
+                              TextSpan(text: '*', style: TextStyle(color: Colors.red)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        if (widget.onNavigate != null) {
+                          widget.onNavigate!(4); // Open Gold Inventory / Add Gold
+                        } else {
+                          AppNotification.info(context, 'Please add gold items from Gold Inventory tab.');
+                        }
+                      },
+                      icon: const Icon(Icons.add, size: 16, color: AppTheme.primaryDarkTeal),
+                      label: const Text('Add Gold Item'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.primaryDarkTeal,
+                        side: const BorderSide(color: AppTheme.primaryDarkTeal, width: 1.2),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
 
           const SizedBox(height: 12),
 
@@ -1042,51 +1083,100 @@ class _CreateNewLoanScreenState extends State<CreateNewLoanScreen> {
           const SizedBox(height: 12),
 
           // SUMMARY CHIPS
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppTheme.borderLight),
-                ),
-                child: Row(
+          isMobile
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.check_circle_outline, size: 16, color: AppTheme.secondaryText),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Selected Items: ${_selectedGoldItemIds.length}',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.mainText),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppTheme.borderLight),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.check_circle_outline, size: 14, color: AppTheme.secondaryText),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Selected Items: ${_selectedGoldItemIds.length}',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.mainText),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE4FAEF),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppTheme.sidebarActiveMint),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.scale_outlined, size: 14, color: AppTheme.primaryDarkTeal),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Total Pledged Weight: ${AppConstants.formatWeight(_totalPledgedWeight)}',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w900,
+                              color: AppTheme.primaryDarkTeal,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE4FAEF),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppTheme.sidebarActiveMint),
-                ),
-                child: Row(
+                )
+              : Row(
                   children: [
-                    const Icon(Icons.scale_outlined, size: 16, color: AppTheme.primaryDarkTeal),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Total Pledged Weight: ${AppConstants.formatWeight(_totalPledgedWeight)}',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w900,
-                        color: AppTheme.primaryDarkTeal,
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppTheme.borderLight),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.check_circle_outline, size: 16, color: AppTheme.secondaryText),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Selected Items: ${_selectedGoldItemIds.length}',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.mainText),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE4FAEF),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppTheme.sidebarActiveMint),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.scale_outlined, size: 16, color: AppTheme.primaryDarkTeal),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Total Pledged Weight: ${AppConstants.formatWeight(_totalPledgedWeight)}',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w900,
+                              color: AppTheme.primaryDarkTeal,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
         ],
       ),
     );
