@@ -1331,24 +1331,21 @@ class _ResponsiveLayoutState extends State<ResponsiveLayout> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 6),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 110),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const IstClockWidget(
-                      timeColor: AppTheme.sidebarActiveMint,
-                      dateColor: Colors.white70,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      isCompact: true,
-                    ),
-                    const SizedBox(width: 4),
-                    _buildCompactProfileBadge(context),
-                  ],
-                ),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: const NeverScrollableScrollPhysics(),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const IstClockWidget(
+                    timeColor: AppTheme.sidebarActiveMint,
+                    dateColor: Colors.white70,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    isCompact: true,
+                  ),
+                  const SizedBox(width: 4),
+                  _buildCompactProfileBadge(context),
+                ],
               ),
             ),
           ),

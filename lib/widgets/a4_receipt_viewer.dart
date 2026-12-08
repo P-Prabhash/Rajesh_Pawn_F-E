@@ -1,7 +1,10 @@
 // lib/widgets/a4_receipt_viewer.dart
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import 'package:provider/provider.dart';
 
 import '../config/constants.dart';
@@ -9,7 +12,7 @@ import '../config/theme.dart';
 import '../providers/mobile_title_provider.dart';
 import '../services/api_service.dart';
 import '../services/pdf_receipt_service.dart';
-import 'app_logo.dart';
+import 'responsive_layout.dart';
 import 'swipe_back_detector.dart';
 
 class A4ReceiptViewer extends StatefulWidget {
@@ -25,6 +28,110 @@ class A4ReceiptViewer extends StatefulWidget {
     this.isDialog = true,
     this.showToolbar = true,
   });
+
+  static Future<void> showReceiptDialog(
+    BuildContext context,
+    Map<String, dynamic> receiptData, {
+    VoidCallback? onClose,
+  }) {
+    return showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) {
+        final screenHeight = MediaQuery.of(dialogContext).size.height;
+        final screenWidth = MediaQuery.of(dialogContext).size.width;
+        final isMobile = screenWidth < 600;
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          insetPadding: EdgeInsets.symmetric(
+            horizontal: isMobile ? 8 : 24,
+            vertical: isMobile ? 12 : 24,
+          ),
+          child: Container(
+            constraints: BoxConstraints(
+              maxWidth: 860,
+              maxHeight: isMobile ? screenHeight * 0.95 : screenHeight * 0.88,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x40000000),
+                  blurRadius: 24,
+                  offset: Offset(0, 8),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Column(
+                children: [
+                  // TOOLBAR
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    color: AppTheme.primaryDarkTeal,
+                    child: Row(
+                      children: [
+                        const Icon(Icons.print, color: AppTheme.accentGold, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'A4 Official Receipt Preview',
+                            style: GoogleFonts.plusJakartaSans(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: isMobile ? 13 : 15,
+                            ),
+                          ),
+                        ),
+                        ElevatedButton.icon(
+                          onPressed: () => PdfReceiptService.printReceipt(receiptData),
+                          icon: const Icon(Icons.print_outlined, size: 15, color: AppTheme.primaryDarkTeal),
+                          label: const Text('Print Receipt', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.accentGold,
+                            foregroundColor: AppTheme.primaryDarkTeal,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          tooltip: 'Close',
+                          onPressed: () {
+                            Navigator.of(dialogContext).pop();
+                            if (onClose != null) onClose();
+                          },
+                          icon: const Icon(Icons.close, color: Colors.white, size: 20),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // RECEIPT CONTENT (SCROLLABLE INSIDE BOUNDED MODAL)
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.all(isMobile ? 8 : 16),
+                      child: Center(
+                        child: A4ReceiptViewer(
+                          receiptData: receiptData,
+                          isDialog: false,
+                          showToolbar: false,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   @override
   State<A4ReceiptViewer> createState() => _A4ReceiptViewerState();
@@ -50,39 +157,85 @@ class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
     super.dispose();
   }
 
+  // ============================================================
+  // RESPONSIVE BREAKPOINTS
+  // ============================================================
+
   static const double mobileBreakpoint = 600;
   static const double tabletBreakpoint = 1000;
 
-  bool _isMobile(double width) => width < mobileBreakpoint;
-  bool _isTablet(double width) => width >= mobileBreakpoint && width < tabletBreakpoint;
+  bool _isMobile(double width) {
+    return width < mobileBreakpoint;
+  }
+
+  bool _isTablet(double width) {
+    return width >= mobileBreakpoint && width < tabletBreakpoint;
+  }
+
+  // ============================================================
+  // SAFE NUMBER CONVERSION
+  // ============================================================
 
   num _toNum(dynamic value) {
-    if (value == null) return 0;
-    if (value is num) return value;
-    return num.tryParse(value.toString().trim()) ?? 0;
+    if (value == null) {
+      return 0;
+    }
+
+    if (value is num) {
+      return value;
+    }
+
+    return num.tryParse(
+          value.toString().trim(),
+        ) ??
+        0;
   }
 
   String _currency(dynamic value) {
-    return AppConstants.formatCurrency(_toNum(value));
+    return AppConstants.formatCurrency(
+      _toNum(value),
+    );
   }
 
   String _weight(dynamic value) {
-    return AppConstants.formatWeight(_toNum(value));
+    return AppConstants.formatWeight(
+      _toNum(value),
+    );
   }
 
+  // ============================================================
+  // SAFE MAP / LIST HELPERS
+  // ============================================================
+
   Map<String, dynamic> _asMap(dynamic value) {
-    if (value is Map<String, dynamic>) return value;
-    if (value is Map) return Map<String, dynamic>.from(value);
+    if (value is Map<String, dynamic>) {
+      return value;
+    }
+
+    if (value is Map) {
+      return Map<String, dynamic>.from(value);
+    }
+
     return <String, dynamic>{};
   }
 
   List _asList(dynamic value) {
-    if (value is List) return value;
+    if (value is List) {
+      return value;
+    }
+
     return <dynamic>[];
   }
 
+  // ============================================================
+  // IMAGE HELPERS
+  // ============================================================
+
   String? _getImageValue(dynamic item) {
-    if (item is! Map) return null;
+    if (item is! Map) {
+      return null;
+    }
+
     final candidates = <dynamic>[
       item['photo_url'],
       item['photoUrl'],
@@ -97,150 +250,389 @@ class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
     ];
 
     for (final value in candidates) {
-      if (value == null) continue;
+      if (value == null) {
+        continue;
+      }
+
       final text = value.toString().trim();
-      if (text.isNotEmpty && text.toLowerCase() != 'null' && text.toLowerCase() != 'undefined') {
+
+      if (text.isNotEmpty &&
+          text.toLowerCase() != 'null' &&
+          text.toLowerCase() != 'undefined') {
         return text;
       }
     }
+
     return null;
   }
 
   String? _resolveImageUrl(dynamic item) {
     final rawValue = (item is String) ? item : _getImageValue(item);
-    if (rawValue == null) return null;
+
+    if (rawValue == null) {
+      return null;
+    }
+
     final raw = rawValue.trim();
+
     if (raw.isEmpty || raw.toLowerCase() == 'null' || raw.toLowerCase() == 'undefined') {
       return null;
     }
-    if (raw.startsWith('data:image/') || raw.startsWith('http://') || raw.startsWith('https://')) {
+
+    // Base64 data image URL
+    if (raw.startsWith('data:image/')) {
       return raw;
     }
-    final base = ApiService.baseUrl.trim().replaceFirst(RegExp(r'/+$'), '');
-    if (base.isEmpty) return raw;
-    if (raw.startsWith('/')) return '$base$raw';
+
+    // Absolute URL.
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+      return raw;
+    }
+
+    final base = ApiService.baseUrl.trim().replaceFirst(
+          RegExp(r'/+$'),
+          '',
+        );
+
+    if (base.isEmpty) {
+      return raw;
+    }
+
+    // Root-relative path. PHP upload.php returns values such as
+    // /uploads/customers/....jpg. They are relative to the PHP
+    // backend, not the web server root.
+    if (raw.startsWith('/')) {
+      final parsedBase = Uri.tryParse(base);
+      if (parsedBase != null && parsedBase.hasScheme && parsedBase.host.isNotEmpty) {
+        final origin = '${parsedBase.scheme}://${parsedBase.authority}';
+        final basePath = parsedBase.path.replaceFirst(RegExp(r'/+$'), '');
+        if (basePath.isNotEmpty &&
+            (raw == basePath || raw.startsWith('$basePath/'))) {
+          return '$origin$raw';
+        }
+        return '$base$raw';
+      }
+      return '$base$raw';
+    }
+
+    // Relative path.
     return '$base/$raw';
   }
 
-  void _handleClose(BuildContext context) {
-    if (widget.onClose != null) {
-      widget.onClose!();
-    } else if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    }
+  Widget _imagePlaceholder({
+    required double width,
+    required double height,
+    required bool broken,
+    BorderRadius borderRadius = const BorderRadius.all(
+      Radius.circular(5),
+    ),
+  }) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: AppTheme.silverLight,
+        border: Border.all(
+          color: AppTheme.silverBorder,
+        ),
+        borderRadius: borderRadius,
+      ),
+      child: Center(
+        child: Icon(
+          broken
+              ? Icons.broken_image_outlined
+              : Icons.image_not_supported_outlined,
+          color: AppTheme.silverDark,
+          size: 22,
+        ),
+      ),
+    );
   }
 
   Widget _receiptImage({
     required String? imageUrl,
     required double width,
     required double height,
+    BorderRadius borderRadius = const BorderRadius.all(
+      Radius.circular(5),
+    ),
   }) {
-    if (imageUrl != null && imageUrl.isNotEmpty) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(6),
-        child: Image.network(
-          imageUrl,
-          width: width,
-          height: height,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _imagePlaceholder(width, height),
-        ),
+    if (imageUrl == null || imageUrl.trim().isEmpty) {
+      return _imagePlaceholder(
+        width: width,
+        height: height,
+        broken: false,
+        borderRadius: borderRadius,
       );
     }
-    return _imagePlaceholder(width, height);
-  }
 
-  Widget _imagePlaceholder(double width, double height) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: AppTheme.silverBorder),
-      ),
-      child: const Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.person_outline, size: 24, color: AppTheme.silverDark),
-          SizedBox(height: 2),
-          Text('PHOTO', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: AppTheme.silverDark)),
-        ],
+    final raw = imageUrl.trim();
+
+    if (raw.startsWith('data:image/')) {
+      try {
+        final commaIndex = raw.indexOf(',');
+        if (commaIndex >= 0) {
+          final bytes = base64Decode(raw.substring(commaIndex + 1));
+          return ClipRRect(
+            borderRadius: borderRadius,
+            child: Image.memory(
+              bytes,
+              width: width,
+              height: height,
+              fit: BoxFit.contain,
+            ),
+          );
+        }
+      } catch (_) {}
+    }
+
+    final resolved = _resolveImageUrl({
+      'photo_url': raw,
+    });
+
+    if (resolved == null || resolved.trim().isEmpty) {
+      return _imagePlaceholder(
+        width: width,
+        height: height,
+        broken: false,
+        borderRadius: borderRadius,
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: Image.network(
+        resolved,
+        width: width,
+        height: height,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
+        loadingBuilder: (
+          context,
+          child,
+          loadingProgress,
+        ) {
+          if (loadingProgress == null) {
+            return child;
+          }
+
+          return Container(
+            width: width,
+            height: height,
+            decoration: BoxDecoration(
+              color: AppTheme.silverLight,
+              border: Border.all(
+                color: AppTheme.silverBorder,
+              ),
+              borderRadius: borderRadius,
+            ),
+            child: Center(
+              child: SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  value: loadingProgress.expectedTotalBytes != null
+                      ? loadingProgress.cumulativeBytesLoaded /
+                          loadingProgress.expectedTotalBytes!
+                      : null,
+                ),
+              ),
+            ),
+          );
+        },
+        errorBuilder: (
+          context,
+          error,
+          stackTrace,
+        ) {
+          return _imagePlaceholder(
+            width: width,
+            height: height,
+            broken: true,
+            borderRadius: borderRadius,
+          );
+        },
       ),
     );
   }
+
+  // ============================================================
+  // MAIN VIEW
+  // ============================================================
 
   @override
   Widget build(BuildContext context) {
-    final mediaQuery = MediaQuery.of(context);
-    final width = mediaQuery.size.width;
+    final media = MediaQuery.of(context);
+
+    final width = media.size.width;
     final mobile = _isMobile(width);
     final tablet = _isTablet(width);
 
-    final pageContent = Container(
-      width: mobile ? double.infinity : 820,
-      margin: EdgeInsets.symmetric(
-        horizontal: mobile ? 0 : 16,
-        vertical: mobile ? 0 : 20,
-      ),
-      padding: EdgeInsets.all(mobile ? 12 : 24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(mobile ? 0 : 12),
-        boxShadow: mobile
-            ? null
-            : const [
-                BoxShadow(
-                  color: Color(0x1F000000),
-                  blurRadius: 20,
-                  offset: Offset(0, 6),
-                ),
-              ],
-      ),
-      child: _buildA4Content(context, mobile: mobile, tablet: tablet),
-    );
-
-    Widget rootWidget;
-
     if (widget.isDialog) {
-      rootWidget = Scaffold(
-        backgroundColor: mobile ? Colors.white : const Color(0xFF0C101B).withValues(alpha: 0.85),
-        body: SafeArea(
-          child: Column(
-            children: [
-              if (widget.showToolbar) _buildToolbar(context, mobile: mobile, tablet: tablet),
-              Expanded(
-                child: Scrollbar(
-                  controller: _scrollController,
-                  thumbVisibility: !mobile,
-                  child: SingleChildScrollView(
-                    controller: _scrollController,
-                    padding: EdgeInsets.zero,
-                    child: Center(child: pageContent),
-                  ),
-                ),
+      return Center(
+        child: Container(
+          constraints: BoxConstraints(
+            maxWidth: mobile ? double.infinity : 860,
+            maxHeight: mobile ? media.size.height * 0.95 : media.size.height * 0.88,
+          ),
+          margin: EdgeInsets.symmetric(
+            horizontal: mobile ? 8 : 24,
+            vertical: mobile ? 12 : 24,
+          ),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x40000000),
+                blurRadius: 24,
+                offset: Offset(0, 8),
               ),
             ],
           ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: _buildViewerContainer(
+              context,
+              mobile: mobile,
+              tablet: tablet,
+            ),
+          ),
         ),
-      );
-    } else {
-      rootWidget = SingleChildScrollView(
-        controller: _scrollController,
-        child: Center(child: pageContent),
       );
     }
 
-    return SwipeBackDetector(
+    final mainContent = SwipeBackDetector(
       enabled: mobile,
       onSwipeBack: () => _handleClose(context),
-      child: rootWidget,
+      child: Container(
+        color: AppTheme.backgroundLight,
+        child: _buildViewerContainer(
+          context,
+          mobile: mobile,
+          tablet: tablet,
+        ),
+      ),
+    );
+
+    final hasResponsiveLayout = context.findAncestorWidgetOfExactType<ResponsiveLayout>() != null;
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+
+    if (!widget.isDialog && !hasResponsiveLayout && canPop) {
+      return ResponsiveLayout(
+        selectedIndex: 6,
+        title: 'A4 Official Receipt Preview',
+        onIndexChanged: (idx) {
+          _handleClose(context);
+        },
+        child: mainContent,
+      );
+    }
+
+    return mainContent;
+  }
+
+  // ============================================================
+  // VIEWER CONTAINER
+  // ============================================================
+
+  Widget _buildViewerContainer(
+    BuildContext context, {
+    required bool mobile,
+    required bool tablet,
+  }) {
+    return Container(
+      color: Colors.white,
+      child: Column(
+        children: [
+          if (widget.showToolbar)
+            _buildToolbar(
+              context,
+              mobile: mobile,
+              tablet: tablet,
+            ),
+          Expanded(
+            child: Container(
+              color: AppTheme.backgroundLight,
+              child: SingleChildScrollView(
+                primary: true,
+                padding: EdgeInsets.symmetric(
+                  horizontal: mobile
+                      ? 8
+                      : tablet
+                          ? 16
+                          : 24,
+                  vertical: mobile
+                      ? 8
+                      : tablet
+                          ? 16
+                          : 24,
+                ),
+                child: Center(
+                  child: Container(
+                    width: double.infinity,
+                    constraints: BoxConstraints(
+                      maxWidth: mobile
+                          ? double.infinity
+                          : tablet
+                              ? 760
+                              : 850,
+                    ),
+                    padding: EdgeInsets.all(
+                      mobile
+                          ? 10
+                          : tablet
+                              ? 18
+                              : 24,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(
+                        color: AppTheme.silverBorder,
+                      ),
+                      borderRadius: BorderRadius.circular(
+                        mobile ? 6 : 8,
+                      ),
+                      boxShadow: mobile
+                          ? null
+                          : const [
+                              BoxShadow(
+                                color: Color(0x0C000000),
+                                blurRadius: 12,
+                                offset: Offset(0, 5),
+                              ),
+                            ],
+                    ),
+                    child: _buildA4Content(
+                      context,
+                      mobile: mobile,
+                      tablet: tablet,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   // ============================================================
   // TOOLBAR
   // ============================================================
+
+  void _handleClose(BuildContext context) {
+    if (widget.onClose != null) {
+      widget.onClose!();
+      return;
+    }
+
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
 
   Widget _buildToolbar(
     BuildContext context, {
@@ -250,39 +642,84 @@ class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
     if (mobile) return const SizedBox.shrink();
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      padding: EdgeInsets.symmetric(
+        horizontal: mobile ? 8 : 16,
+        vertical: mobile ? 7 : 10,
+      ),
       decoration: const BoxDecoration(
-        color: AppTheme.primaryDarkTeal,
+        color: AppTheme.darkNavy,
       ),
       child: Row(
         children: [
-          const Icon(Icons.print, color: AppTheme.accentGold, size: 22),
-          const SizedBox(width: 10),
+          const Icon(
+            Icons.receipt_long,
+            color: AppTheme.goldPrimary,
+            size: 20,
+          ),
+          const SizedBox(width: 7),
           Expanded(
             child: Text(
               'A4 Official Receipt Preview',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: GoogleFonts.plusJakartaSans(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
-                fontSize: 16,
+                fontSize: mobile ? 13 : 15,
               ),
             ),
           ),
-          ElevatedButton.icon(
-            onPressed: () => PdfReceiptService.printReceipt(widget.receiptData),
-            icon: const Icon(Icons.print_outlined, size: 16, color: AppTheme.primaryDarkTeal),
-            label: const Text('Print Receipt', style: TextStyle(fontWeight: FontWeight.bold)),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.accentGold,
-              foregroundColor: AppTheme.primaryDarkTeal,
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          const SizedBox(width: 4),
+          if (mobile)
+            IconButton(
+              tooltip: 'Print Receipt',
+              onPressed: () {
+                PdfReceiptService.printReceipt(
+                  widget.receiptData,
+                );
+              },
+              icon: const Icon(
+                Icons.print,
+                color: AppTheme.goldPrimary,
+                size: 21,
+              ),
+            )
+          else
+            ElevatedButton.icon(
+              onPressed: () {
+                PdfReceiptService.printReceipt(
+                  widget.receiptData,
+                );
+              },
+              icon: const Icon(
+                Icons.print,
+                size: 16,
+                color: AppTheme.darkNavy,
+              ),
+              label: const Text(
+                'Print Receipt',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.goldPrimary,
+                foregroundColor: AppTheme.darkNavy,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 13,
+                  vertical: 8,
+                ),
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
           IconButton(
             tooltip: 'Close',
             onPressed: () => _handleClose(context),
-            icon: const Icon(Icons.close, color: Colors.white, size: 22),
+            icon: const Icon(
+              Icons.close,
+              color: Colors.white,
+              size: 21,
+            ),
           ),
         ],
       ),
@@ -290,7 +727,7 @@ class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
   }
 
   // ============================================================
-  // A4 RECEIPT CONTENT
+  // A4 CONTENT
   // ============================================================
 
   Widget _buildA4Content(
@@ -302,58 +739,154 @@ class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
         .toString()
         .toUpperCase();
 
-    final customer = _asMap(widget.receiptData['customer']);
+    final customer = _asMap(
+      widget.receiptData['customer'],
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 1. TOP SHOP HEADER BANNER
-        _buildShopHeader(context, mobile: mobile, tablet: tablet),
-
+        _buildShopHeader(
+          context,
+          mobile: mobile,
+          tablet: tablet,
+        ),
         const SizedBox(height: 12),
-
-        // 2. RECEIPT TYPE BANNER & NO
-        _buildReceiptBanner(mobile: mobile),
-
+        _buildReceiptBanner(
+          mobile: mobile,
+        ),
         const SizedBox(height: 12),
-
-        // 3. CUSTOMER & LOAN DETAILS
-        _buildCustomerLoanSection(context, customer, mobile: mobile, tablet: tablet),
-
-        const SizedBox(height: 14),
-
-        // 4. RECEIPT SPECIFIC BODY
+        _buildCustomerLoanSection(
+          context,
+          customer,
+          mobile: mobile,
+          tablet: tablet,
+        ),
+        const SizedBox(height: 16),
         if (receiptType == 'PAWN_LOAN' ||
             receiptType == 'LOAN' ||
             receiptType == 'NEW_LOAN' ||
+            receiptType == 'NEW LOAN' ||
             receiptType == 'ADDITIONAL_LOAN' ||
+            receiptType == 'NEW' ||
             receiptType.contains('LOAN') ||
-            receiptType.contains('PAWN'))
-          _buildPawnLoanBody(mobile: mobile)
+            receiptType.contains('PAWN') ||
+            receiptType.contains('NEW'))
+          _buildPawnLoanBody(
+            mobile: mobile,
+          )
         else if (receiptType == 'PAYMENT')
-          _buildPaymentBody(mobile: mobile)
+          _buildPaymentBody(
+            mobile: mobile,
+          )
         else if (receiptType == 'PARTIAL_RELEASE')
-          _buildReleaseBody(mobile: mobile)
+          _buildReleaseBody(
+            mobile: mobile,
+          )
         else if (receiptType == 'CLOSURE')
-          _buildClosureBody(mobile: mobile)
+          _buildClosureBody(
+            mobile: mobile,
+          )
         else
-          _buildGenericReceiptBody(mobile: mobile),
-
+          _buildGenericReceiptBody(
+            mobile: mobile,
+          ),
         const SizedBox(height: 16),
-
-        // 5. 10 LEGAL TERMS AND CONDITIONS
-        _buildTermsAndConditions(mobile: mobile),
-
-        const SizedBox(height: 20),
-
-        // 6. SIGNATURES & FOOTER
-        _buildSignatures(mobile: mobile),
+        _buildTermsAndConditions(
+          mobile: mobile,
+        ),
+        const SizedBox(height: 18),
+        _buildSignatures(
+          mobile: mobile,
+        ),
       ],
     );
   }
 
   // ============================================================
-  // SHOP HEADER (DARK TEAL WITH LOGO & GOLD BADGE)
+  // TERMS AND CONDITIONS
+  // ============================================================
+
+  Widget _buildTermsAndConditions({required bool mobile}) {
+    final conditions = [
+      'Interest: Interest will be calculated according to the agreed loan terms and applicable business rules.',
+      'Repayment: The customer must repay the outstanding principal and applicable interest according to the agreed repayment terms.',
+      'Pledged Gold: The pledged gold items will remain as collateral until the outstanding loan and applicable dues are settled.',
+      'Release of Gold: Pledged gold items will be released only after the required settlement and verification are completed.',
+      'Receipt and Records: The customer should retain this receipt for future reference and present it when requesting repayment confirmation or release of pledged items.',
+    ];
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(mobile ? 10 : 12),
+      decoration: BoxDecoration(
+        color: AppTheme.silverLight,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: AppTheme.silverBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.gavel_rounded,
+                size: 15,
+                color: AppTheme.goldDark,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'TERMS AND CONDITIONS',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: mobile ? 10.5 : 11.5,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.5,
+                  color: AppTheme.darkNavy,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Divider(height: 1, color: AppTheme.silverBorder),
+          const SizedBox(height: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: List.generate(conditions.length, (index) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 5),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${index + 1}. ',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: mobile ? 9 : 10,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.goldDark,
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        conditions[index],
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: mobile ? 9 : 10,
+                          color: AppTheme.darkNavy,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================
+  // SHOP HEADER
   // ============================================================
 
   Widget _buildShopHeader(
@@ -361,189 +894,187 @@ class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
     required bool mobile,
     required bool tablet,
   }) {
-    final String dateStr = AppConstants.formatDate(widget.receiptData['opened_date'] ?? widget.receiptData['date'] ?? widget.receiptData['created_at'] ?? DateTime.now().toIso8601String());
-    final String timeStr = (widget.receiptData['time'] ?? '11:30:00').toString();
-
-    final shopTitle = Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppTheme.accentGold, width: 1.2),
-                ),
-                child: const AppLogo(size: 38),
-              ),
-              const SizedBox(width: 10),
-              RichText(
-                text: TextSpan(
-                  style: GoogleFonts.cinzel(
-                    color: Colors.white,
-                    fontSize: mobile ? 14 : 18,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.2,
-                  ),
-                  children: const [
-                    TextSpan(text: "RAJESH "),
-                    TextSpan(text: "GOLD ", style: TextStyle(color: AppTheme.accentGold)),
-                    TextSpan(text: "& PAWN SHOP"),
-                  ],
-                ),
-              ),
-            ],
+    final shop = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'RAJESH GOLD & PAWN SHOP',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: GoogleFonts.cinzel(
+            color: AppTheme.goldPrimary,
+            fontSize: mobile ? 14 : 16,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 0.8,
           ),
-          const SizedBox(height: 3),
-          const Text(
-            'Licensed Pawn Broker & Gold Financing ERP',
-            style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w500),
+        ),
+        const SizedBox(height: 3),
+        const Text(
+          'Licensed Government Pawn Broker & Gold Financing ERP',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 9,
           ),
-          const Text(
-            'Main Market Road, Commercial Complex',
-            style: TextStyle(color: Colors.white60, fontSize: 9.5),
+        ),
+        const SizedBox(height: 2),
+        const Text(
+          'Main Market Road, Commercial Complex | Ph: +91 98765 43210',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: Colors.white70,
+            fontSize: 8.5,
           ),
-        ],
-      ),
+        ),
+      ],
     );
 
-    final officialBadge = Container(
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppTheme.accentGold, width: 1.2),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-              color: AppTheme.accentGold,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: const Text(
-              'OFFICIAL RECEIPT',
-              style: TextStyle(color: AppTheme.primaryDarkTeal, fontSize: 9.5, fontWeight: FontWeight.w900),
-            ),
+    final date = Column(
+      crossAxisAlignment:
+          mobile ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+      children: [
+        const Text(
+          'OFFICIAL RECEIPT',
+          style: TextStyle(
+            color: AppTheme.goldPrimary,
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
           ),
-          const SizedBox(height: 4),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.calendar_today_outlined, size: 11, color: AppTheme.accentGold),
-              const SizedBox(width: 4),
-              Text('Date: $dateStr', style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w600)),
-            ],
+        ),
+        Text(
+          'Date: ${AppConstants.formatDate(widget.receiptData['opened_date'] ?? widget.receiptData['date'] ?? widget.receiptData['created_at'] ?? DateTime.now().toIso8601String())}',
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 9.5,
           ),
-          const SizedBox(height: 2),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.access_time_rounded, size: 11, color: AppTheme.accentGold),
-              const SizedBox(width: 4),
-              Text('Time: $timeStr', style: const TextStyle(color: Colors.white70, fontSize: 9.5)),
-            ],
+        ),
+        Text(
+          'Time: ${widget.receiptData['time'] ?? '-'}',
+          style: const TextStyle(
+            color: Colors.white70,
+            fontSize: 9,
           ),
-        ],
-      ),
+        ),
+      ],
     );
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(mobile ? 10 : 14),
+      padding: EdgeInsets.all(
+        mobile ? 10 : 12,
+      ),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF003833), Color(0xFF005B55), Color(0xFF004D47)],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
-        borderRadius: BorderRadius.circular(10),
+        color: AppTheme.darkNavy,
+        borderRadius: BorderRadius.circular(6),
       ),
       child: mobile
           ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                shopTitle,
+                shop,
                 const SizedBox(height: 10),
-                officialBadge,
+                date,
               ],
             )
           : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                shopTitle,
-                const SizedBox(width: 12),
-                officialBadge,
+                Expanded(
+                  child: shop,
+                ),
+                const SizedBox(width: 15),
+                date,
               ],
             ),
     );
   }
 
   // ============================================================
-  // RECEIPT TITLE BANNER & NO
+  // RECEIPT BANNER
   // ============================================================
 
-  Widget _buildReceiptBanner({required bool mobile}) {
-    final rawType = (widget.receiptData['receipt_type'] ?? 'PAYMENT').toString().toUpperCase();
-    String titleText = 'LOAN PAYMENT RECEIPT';
-
-    if (rawType == 'CLOSURE') {
-      titleText = 'LOAN CLOSURE & FINAL SETTLEMENT RECEIPT';
-    } else if (rawType == 'PARTIAL_RELEASE') {
-      titleText = 'PARTIAL GOLD RELEASE RECEIPT';
-    } else if (rawType.contains('LOAN') || rawType.contains('PAWN')) {
-      titleText = 'PAWN LOAN & COLLATERAL RECEIPT';
-    }
+  Widget _buildReceiptBanner({
+    required bool mobile,
+  }) {
+    final type = (widget.receiptData['receipt_type'] ?? 'PAYMENT')
+        .toString()
+        .replaceAll('_', ' ');
 
     final receiptNo = widget.receiptData['receipt_no'] ?? '-';
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.all(9),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppTheme.borderLight),
+        color: AppTheme.silverLight,
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(
+          color: AppTheme.goldPrimary,
+        ),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              titleText,
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.w900,
-                fontSize: mobile ? 12 : 14,
-                color: AppTheme.primaryDarkTeal,
-              ),
+      child: mobile
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  type,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                    color: AppTheme.darkNavy,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Receipt No: $receiptNo',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 11,
+                    color: AppTheme.goldDark,
+                  ),
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    type,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      color: AppTheme.darkNavy,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    'Receipt No: $receiptNo',
+                    textAlign: TextAlign.right,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      color: AppTheme.goldDark,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFEF08A), // Light gold yellow
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppTheme.accentGold),
-            ),
-            child: Text(
-              'Receipt No: $receiptNo',
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.w900,
-                fontSize: 11.5,
-                color: const Color(0xFF854D0E),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 
   // ============================================================
-  // CUSTOMER & LOAN DETAILS
+  // CUSTOMER + LOAN
   // ============================================================
 
   Widget _buildCustomerLoanSection(
@@ -560,251 +1091,201 @@ class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
         customer['photo']?.toString();
 
     final loan = _asMap(widget.receiptData['loan']);
-    final rawLoanType = (widget.receiptData['loan_type'] ?? loan['loan_type'] ?? 'NEW_LOAN').toString().toUpperCase();
+
+    final rawLoanType = (widget.receiptData['loan_type'] ??
+            loan['loan_type'] ??
+            'NEW_LOAN')
+        .toString()
+        .toUpperCase();
 
     String loanType = '*';
+
     if (rawLoanType == 'EXISTING_LOAN') {
       loanType = '#';
     } else if (rawLoanType == 'ADDITIONAL_LOAN') {
       loanType = 'ADDITIONAL';
     }
 
-    final String name = customer['name'] ?? customer['full_name'] ?? 'Mohan Lal';
-    final String customerId = customer['customer_code'] ?? customer['customerCode'] ?? 'CUST-1005';
-    final String mobileNo = customer['mobile'] ?? customer['phone'] ?? '9654321098';
-    final String address = customer['address'] ?? '45, Station Road, Industrial Area';
+    final loanStatus = (widget.receiptData['status'] ?? loan['status'] ?? 'ACTIVE')
+        .toString()
+        .toUpperCase();
 
-    final String loanNo = widget.receiptData['loan_no'] ?? loan['loan_no'] ?? 'PL-2026-005';
-    final String openedDate = AppConstants.formatDate(widget.receiptData['opened_date'] ?? widget.receiptData['date'] ?? loan['opened_date'] ?? '2025-09-30');
-
-    final customerDetails = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final customerSection = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: const BoxDecoration(
-            color: AppTheme.primaryDarkTeal,
-            borderRadius: BorderRadius.only(topLeft: Radius.circular(8), topRight: Radius.circular(8)),
-          ),
-          child: const Row(
-            children: [
-              Icon(Icons.person, size: 14, color: AppTheme.accentGold),
-              SizedBox(width: 6),
-              Text(
-                'CUSTOMER DETAILS',
-                style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.5),
-              ),
-            ],
-          ),
+        _receiptImage(
+          imageUrl: customerPhoto,
+          width: mobile ? 64 : 70,
+          height: mobile ? 76 : 82,
         ),
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(8), bottomRight: Radius.circular(8)),
-            border: Border.all(color: AppTheme.borderLight),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _receiptImage(imageUrl: customerPhoto, width: 60, height: 72),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _infoRow('Name', name, bold: true),
-                    _infoRow('Customer ID', customerId),
-                    _infoRow('Mobile', mobileNo),
-                    _infoRow('Address', address),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-
-    final loanDetails = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: const BoxDecoration(
-            color: AppTheme.primaryDarkTeal,
-            borderRadius: BorderRadius.only(topLeft: Radius.circular(8), topRight: Radius.circular(8)),
-          ),
-          child: const Row(
-            children: [
-              Icon(Icons.description_outlined, size: 14, color: AppTheme.accentGold),
-              SizedBox(width: 6),
-              Text(
-                'LOAN DETAILS',
-                style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.5),
-              ),
-            ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(8), bottomRight: Radius.circular(8)),
-            border: Border.all(color: AppTheme.borderLight),
-          ),
+        const SizedBox(width: 10),
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _infoRow('Loan Number', loanNo, bold: true),
-              _infoRow('Type', loanType),
-              _infoRow('Opened Date', openedDate),
+              const Text(
+                'CUSTOMER DETAILS',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.silverDark,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Name: ${customer['name'] ?? customer['full_name'] ?? '-'}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                'ID: ${customer['customer_code'] ?? customer['customerCode'] ?? customer['id'] ?? '-'}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11,
+                ),
+              ),
+              Text(
+                'Mobile: ${customer['mobile'] ?? customer['phone'] ?? '-'}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11,
+                ),
+              ),
+              Text(
+                'Address: ${customer['address'] ?? '-'}',
+                maxLines: mobile ? 3 : 4,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11,
+                ),
+              ),
             ],
           ),
         ),
       ],
     );
 
-    return mobile
-        ? Column(
-            children: [
-              customerDetails,
-              const SizedBox(height: 10),
-              loanDetails,
-            ],
-          )
-        : Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(flex: 5, child: customerDetails),
-              const SizedBox(width: 12),
-              Expanded(flex: 4, child: loanDetails),
-            ],
-          );
-  }
-
-  Widget _infoRow(String label, String value, {bool bold = false}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 3),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 85,
-            child: Text(
-              '$label ',
-              style: const TextStyle(fontSize: 10.5, color: AppTheme.secondaryText),
-            ),
-          ),
-          const Text(': ', style: TextStyle(fontSize: 10.5, color: AppTheme.secondaryText)),
-          Expanded(
-            child: Text(
-              value,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: bold ? FontWeight.bold : FontWeight.w600,
-                color: AppTheme.mainText,
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ============================================================
-  // CLOSURE RECEIPT BODY
-  // ============================================================
-
-  Widget _buildClosureBody({required bool mobile}) {
-    final financial = _asMap(widget.receiptData['financial']);
-    final gold = _asMap(widget.receiptData['gold']);
-
-    List releasedItems = _asList(gold['released_items']);
-    if (releasedItems.isEmpty) releasedItems = _asList(widget.receiptData['collateral']);
-
-    return Column(
+    final loanSection = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _renderFinancialSummary([
-          ['Original Principal Loan Amount', _currency(financial['principal_amount'] ?? 50000)],
-          ['Accumulated Monthly Interest', _currency(financial['previous_interest'] ?? 0)],
-          ['Manual Final Interest Applied', _currency(financial['manual_final_interest'] ?? 0)],
-          ['Final Settlement Amount', _currency(financial['final_settlement_amount'] ?? 0)],
-          ['Total Amount Paid', _currency(financial['total_paid'] ?? 55000)],
-          ['FINAL PAYMENT RECEIVED', _currency(financial['final_payment'] ?? 0)],
-          ['REMAINING OUTSTANDING BALANCE', 'Rs 0.00'],
-        ]),
-
-        const SizedBox(height: 12),
-
-        // COLLATERAL HEADER
-        _sectionHeader('COLLATERAL RELEASED AT CLOSURE', Icons.layers_outlined),
-
-        const SizedBox(height: 6),
-
-        if (mobile) _buildItemCards(releasedItems) else _buildItemTable(releasedItems),
-
-        const SizedBox(height: 10),
-
-        // WEIGHT SUMMARY ROW
+        const Text(
+          'LOAN DETAILS',
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+            color: AppTheme.silverDark,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Loan No: ${widget.receiptData['loan_no'] ?? loan['loan_no'] ?? '-'}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            color: AppTheme.darkNavy,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Status: $loanStatus',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 10.5,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF065F46),
+          ),
+        ),
+        const SizedBox(height: 4),
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                const Icon(Icons.scale_outlined, size: 15, color: AppTheme.primaryDarkTeal),
-                const SizedBox(width: 4),
-                Text(
-                  'Collateral Released at Closure: ${_weight(gold['gold_released_at_closure'] ?? 120.0)}',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.primaryDarkTeal),
-                ),
-              ],
+            const Text(
+              'Type: ',
+              style: TextStyle(
+                fontSize: 11,
+              ),
             ),
-            Row(
-              children: [
-                const Icon(Icons.diamond_outlined, size: 15, color: Color(0xFFD97706)),
-                const SizedBox(width: 4),
-                const Text(
-                  'Remaining Pledged Gold: 0.000g',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.mainText),
+            Container(
+              width: loanType == 'ADDITIONAL' ? 72 : 30,
+              height: 30,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppTheme.silverLight,
+                border: Border.all(
+                  color: AppTheme.goldPrimary,
                 ),
-              ],
+                borderRadius: BorderRadius.circular(5),
+              ),
+              child: Text(
+                loanType,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.darkNavy,
+                ),
+              ),
             ),
           ],
         ),
-
-        const SizedBox(height: 12),
-
-        // STATUS BANNER
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFEAB308), Color(0xFFCA8A04)],
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-            ),
-            borderRadius: BorderRadius.circular(8),
-            boxShadow: const [BoxShadow(color: Color(0x20000000), blurRadius: 6)],
-          ),
-          child: const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
-              SizedBox(width: 8),
-              Text(
-                'LOAN CLOSED | ALL GOLD COLLATERAL RELEASED IN FULL',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 0.5),
-              ),
-            ],
+        const SizedBox(height: 5),
+        Text(
+          'Opened Date: ${AppConstants.formatDate(widget.receiptData['opened_date'] ?? widget.receiptData['date'] ?? loan['opened_date'] ?? loan['created_at'])}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 11,
           ),
         ),
       ],
+    );
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(
+        mobile ? 10 : 12,
+      ),
+      decoration: BoxDecoration(
+        border: Border.all(
+          color: AppTheme.silverBorder,
+        ),
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: mobile
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                customerSection,
+                const SizedBox(height: 10),
+                const Divider(),
+                const SizedBox(height: 8),
+                loanSection,
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: customerSection,
+                ),
+                Container(
+                  width: 1,
+                  height: tablet ? 100 : 92,
+                  color: AppTheme.silverBorder,
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: loanSection,
+                ),
+              ],
+            ),
     );
   }
 
@@ -812,25 +1293,107 @@ class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
   // PAWN LOAN BODY
   // ============================================================
 
-  Widget _buildPawnLoanBody({required bool mobile}) {
+  Widget _buildPawnLoanBody({
+    required bool mobile,
+  }) {
     final loan = _asMap(widget.receiptData['loan']);
-    final financial = _asMap(widget.receiptData['financial'] ?? widget.receiptData);
+    final financial = _asMap(widget.receiptData['financial'] ??
+        widget.receiptData['loan_financial'] ??
+        widget.receiptData);
 
     List collateral = _asList(widget.receiptData['collateral']);
-    if (collateral.isEmpty) collateral = _asList(widget.receiptData['gold_items']);
+    if (collateral.isEmpty) {
+      collateral = _asList(widget.receiptData['gold_items']);
+    }
+    if (collateral.isEmpty) {
+      collateral = _asList(loan['collateral']);
+    }
+
+    double totalWeight = _toNum(widget.receiptData['total_pledged_weight'] ??
+            financial['total_pledged_weight'] ??
+            loan['total_pledged_weight'])
+        .toDouble();
+    if (totalWeight <= 0) {
+      for (final item in collateral) {
+        final itemMap = _asMap(item);
+        totalWeight += _toNum(itemMap['pledged_weight'] ??
+                itemMap['weight'] ??
+                itemMap['gross_weight'])
+            .toDouble();
+      }
+    }
+
+    final origPrincipal = _toNum(loan['original_principal'] ??
+        financial['original_principal'] ??
+        widget.receiptData['original_principal']);
+    final addAmount = _toNum(loan['additional_amount'] ??
+        financial['additional_amount'] ??
+        widget.receiptData['additional_amount']);
+    final principal = _toNum(loan['principal_amount'] ??
+        loan['amount'] ??
+        financial['principal_amount'] ??
+        widget.receiptData['principal_amount'] ??
+        widget.receiptData['amount'] ??
+        widget.receiptData['principal']);
+    final totalInterest = _toNum(loan['total_interest'] ??
+        loan['interest'] ??
+        financial['total_interest'] ??
+        financial['initial_interest'] ??
+        widget.receiptData['total_interest'] ??
+        widget.receiptData['interest']);
+    final totalDue = _toNum(loan['total_due'] ??
+        financial['total_due'] ??
+        widget.receiptData['total_due'] ??
+        (principal + totalInterest));
+    final totalPaid = _toNum(loan['total_paid'] ??
+        financial['total_paid'] ??
+        widget.receiptData['total_paid']);
+    final remaining = _toNum(loan['remaining_balance'] ??
+        financial['remaining_balance'] ??
+        widget.receiptData['remaining_balance'] ??
+        (totalDue > totalPaid ? (totalDue - totalPaid) : principal));
+
+    final financialRows = <List<String>>[];
+    if (addAmount > 0) {
+      financialRows
+          .add(['Original Principal Amount', _currency(origPrincipal)]);
+      financialRows.add(['Additional Top-up Amount', _currency(addAmount)]);
+      financialRows
+          .add(['Combined Principal Loan Amount', _currency(principal)]);
+    } else {
+      financialRows
+          .add(['Loan Principal / Amount Granted', _currency(principal)]);
+    }
+
+    if (totalInterest > 0) {
+      financialRows.add(['Interest Amount', _currency(totalInterest)]);
+    }
+    financialRows.add(['Total Loan Amount / Due', _currency(totalDue)]);
+    if (totalPaid > 0) {
+      financialRows.add(['Amount Paid', _currency(totalPaid)]);
+    }
+    financialRows.add(['OUTSTANDING BALANCE', _currency(remaining)]);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _renderFinancialSummary([
-          ['Principal Loan Amount', _currency(financial['principal_amount'] ?? loan['principal_amount'])],
-          ['Monthly Interest Rate', '${financial['monthly_rate'] ?? loan['interest_rate'] ?? '1.5'}% / month'],
-          ['Valuation Amount', _currency(financial['valuation_amount'] ?? loan['valuation_amount'])],
-        ]),
-        const SizedBox(height: 12),
-        _sectionHeader('PLEDGED GOLD COLLATERAL', Icons.diamond_outlined),
-        const SizedBox(height: 6),
+        _sectionTitle('PLEDGED GOLD ITEMS'),
+        const SizedBox(height: 7),
         if (mobile) _buildItemCards(collateral) else _buildItemTable(collateral),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerRight,
+          child: Text(
+            'Total Pledged Weight: ${_weight(totalWeight)}',
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 11,
+              color: AppTheme.darkNavy,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        _renderFinancialSummary(financialRows),
       ],
     );
   }
@@ -839,84 +1402,481 @@ class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
   // PAYMENT BODY
   // ============================================================
 
-  Widget _buildPaymentBody({required bool mobile}) {
-    final financial = _asMap(widget.receiptData['financial'] ?? widget.receiptData);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _renderFinancialSummary([
-          ['Previously Paid Principal', _currency(financial['previous_paid'])],
-          ['Current Principal Payment', _currency(financial['current_payment'])],
-          ['Manual Interest Paid', _currency(financial['manual_interest'])],
-          ['TOTAL PAYMENT RECEIVED', _currency(financial['total_amount_received'])],
-          ['REMAINING OUTSTANDING BALANCE', _currency(financial['remaining_balance'])],
-        ]),
-      ],
+  Widget _buildPaymentBody({
+    required bool mobile,
+  }) {
+    final payment = _asMap(widget.receiptData['payment']);
+    final financial = _asMap(
+      widget.receiptData['loan_financial'] ??
+          widget.receiptData['financial'] ??
+          widget.receiptData['payment'] ??
+          widget.receiptData,
     );
-  }
+    final loan = _asMap(widget.receiptData['loan']);
 
-  // ============================================================
-  // RELEASE BODY
-  // ============================================================
+    final principal = _toNum(
+      financial['principal_amount'] ??
+          loan['principal_amount'] ??
+          widget.receiptData['principal_amount'] ??
+          widget.receiptData['principal'] ??
+          widget.receiptData['amount'],
+    );
 
-  Widget _buildReleaseBody({required bool mobile}) {
-    final financial = _asMap(widget.receiptData['financial'] ?? widget.receiptData);
-    List releasedItems = _asList(widget.receiptData['released_items'] ?? widget.receiptData['collateral']);
+    final totalDue = _toNum(
+      financial['total_due'] ??
+          loan['total_due'] ??
+          widget.receiptData['total_due'] ??
+          principal,
+    );
+
+    final principalPayment = _toNum(
+      financial['principal_payment_amount'] ??
+          financial['principal_payment'] ??
+          payment['principal_payment'] ??
+          payment['amount'] ??
+          widget.receiptData['amount'] ??
+          widget.receiptData['current_payment'],
+    );
+
+    final manualInterest = _toNum(
+      financial['manual_interest_collected'] ??
+          financial['manual_interest'] ??
+          payment['manual_interest'] ??
+          widget.receiptData['manual_interest'],
+    );
+
+    final totalReceived = _toNum(
+      financial['total_amount_received'] ??
+          payment['total_received'] ??
+          widget.receiptData['total_received'] ??
+          (principalPayment + manualInterest),
+    );
+
+    final previousPaid = _toNum(
+      financial['previous_paid_principal'] ??
+          financial['previous_paid'] ??
+          payment['previous_paid'] ??
+          widget.receiptData['previous_paid'],
+    );
+
+    final remaining = _toNum(
+      financial['outstanding_principal_after'] ??
+          financial['remaining_balance'] ??
+          payment['remaining_balance'] ??
+          widget.receiptData['remaining_balance'] ??
+          (principal > 0
+              ? (principal - (previousPaid + principalPayment))
+                  .clamp(0, double.infinity)
+              : 0),
+    );
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _renderFinancialSummary([
-          ['Payment Refundable / Received', _currency(financial['current_payment'])],
-          ['Weight Released', _weight(financial['weight_released'])],
-        ]),
+        _renderFinancialSummary(
+          [
+            [
+              'Principal Loan Amount',
+              _currency(principal),
+            ],
+            if (totalDue > 0 && totalDue != principal)
+              [
+                'Total Amount Due',
+                _currency(totalDue),
+              ],
+            [
+              'Previously Paid Principal',
+              _currency(previousPaid),
+            ],
+            [
+              'Current Principal Payment Received',
+              _currency(principalPayment),
+            ],
+            if (manualInterest > 0)
+              [
+                'Additional Manual Interest',
+                _currency(manualInterest),
+              ],
+            [
+              'TOTAL AMOUNT RECEIVED',
+              _currency(totalReceived),
+            ],
+            [
+              'OUTSTANDING PRINCIPAL AFTER PAYMENT',
+              _currency(remaining),
+            ],
+          ],
+        ),
         const SizedBox(height: 12),
-        _sectionHeader('COLLATERAL ITEMS RELEASED', Icons.lock_open_rounded),
-        const SizedBox(height: 6),
-        if (mobile) _buildItemCards(releasedItems) else _buildItemTable(releasedItems),
+        _buildOutstandingBalance(
+          remaining,
+          mobile: mobile,
+        ),
       ],
     );
   }
 
-  Widget _buildGenericReceiptBody({required bool mobile}) {
-    return _renderFinancialSummary([
-      ['Amount', _currency(widget.receiptData['amount'])],
-    ]);
+  // ============================================================
+  // OUTSTANDING BALANCE
+  // ============================================================
+
+  Widget _buildOutstandingBalance(
+    num remaining, {
+    required bool mobile,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppTheme.silverLight,
+        border: Border.all(
+          color: AppTheme.goldPrimary,
+          width: 1.3,
+        ),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: mobile
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'OUTSTANDING REMAINING BALANCE',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 11,
+                    color: AppTheme.darkNavy,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _currency(remaining),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 16,
+                    color: AppTheme.goldDark,
+                  ),
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'OUTSTANDING REMAINING BALANCE',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      color: AppTheme.darkNavy,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  _currency(remaining),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 16,
+                    color: AppTheme.goldDark,
+                  ),
+                ),
+              ],
+            ),
+    );
   }
 
-  Widget _sectionHeader(String title, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: const BoxDecoration(
-        color: AppTheme.primaryDarkTeal,
-        borderRadius: BorderRadius.all(Radius.circular(6)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 15, color: AppTheme.accentGold),
-          const SizedBox(width: 6),
-          Text(
-            title,
-            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+  // ============================================================
+  // PARTIAL RELEASE
+  // ============================================================
+
+  Widget _buildReleaseBody({
+    required bool mobile,
+  }) {
+    final released = _asList(
+      widget.receiptData['released_gold'],
+    );
+
+    final remaining = _asList(
+      widget.receiptData['remaining_pledged_gold'],
+    );
+
+    final financial = _asMap(
+      widget.receiptData['financial'],
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(
+          'ITEMS RELEASED THIS TRANSACTION',
+          color: AppTheme.goldDark,
+        ),
+        const SizedBox(height: 7),
+        if (mobile)
+          _buildItemCards(
+            released,
+          )
+        else
+          _buildItemTable(
+            released,
           ),
+        const SizedBox(height: 12),
+        _sectionTitle(
+          'REMAINING PLEDGED COLLATERAL',
+        ),
+        const SizedBox(height: 7),
+        if (mobile)
+          _buildItemCards(
+            remaining,
+          )
+        else
+          _buildItemTable(
+            remaining,
+          ),
+        const SizedBox(height: 12),
+        _renderFinancialSummary(
+          [
+            [
+              'Previous Total Paid',
+              _currency(
+                financial['previous_paid'],
+              ),
+            ],
+            [
+              'Payment Received For Release',
+              _currency(
+                financial['current_payment'],
+              ),
+            ],
+            [
+              'New Total Paid',
+              _currency(
+                financial['total_paid'],
+              ),
+            ],
+            [
+              'REMAINING BALANCE',
+              _currency(
+                financial['remaining_balance'],
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  // ============================================================
+  // CLOSURE
+  // ============================================================
+
+  Widget _buildClosureBody({
+    required bool mobile,
+  }) {
+    final financial = _asMap(
+      widget.receiptData['financial'],
+    );
+
+    final gold = _asMap(widget.receiptData['gold']);
+
+    List releasedItems = _asList(
+      gold['released_items'],
+    );
+
+    if (releasedItems.isEmpty) {
+      releasedItems = _asList(
+        widget.receiptData['collateral'],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _renderFinancialSummary(
+          [
+            [
+              'Original Principal Amount',
+              _currency(
+                financial['principal_amount'],
+              ),
+            ],
+            [
+              'Previous Monthly Interest',
+              _currency(
+                financial['previous_interest'],
+              ),
+            ],
+            [
+              'Manual Final Interest Applied',
+              _currency(
+                financial['manual_final_interest'],
+              ),
+            ],
+            [
+              'Final Settlement Total',
+              _currency(
+                financial['final_settlement_amount'],
+              ),
+            ],
+            [
+              'Total Amount Paid',
+              _currency(
+                financial['total_paid'],
+              ),
+            ],
+            [
+              'Final Payment Received',
+              _currency(
+                financial['final_payment'],
+              ),
+            ],
+            [
+              'REMAINING BALANCE',
+              '₹0.00 (PAID IN FULL)',
+            ],
+          ],
+        ),
+        const SizedBox(height: 12),
+        _sectionTitle(
+          'COLLATERAL RELEASED AT CLOSURE',
+        ),
+        const SizedBox(height: 7),
+        if (mobile)
+          _buildItemCards(
+            releasedItems,
+          )
+        else
+          _buildItemTable(
+            releasedItems,
+          ),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(
+              child: Text(
+                'Gold Released at Closure: ${_weight(gold['gold_released_at_closure'])}',
+                style: const TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Flexible(
+              child: Text(
+                'Remaining Pledged Gold: 0.000g',
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.darkNavy,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: AppTheme.darkNavy,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: const Text(
+            'LOAN CLOSED | ALL GOLD COLLATERAL RELEASED IN FULL',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AppTheme.goldPrimary,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ============================================================
+  // GENERIC RECEIPT
+  // ============================================================
+
+  Widget _buildGenericReceiptBody({
+    required bool mobile,
+  }) {
+    final collateral = _asList(
+      widget.receiptData['collateral'],
+    );
+
+    if (collateral.isEmpty) {
+      return _renderFinancialSummary(
+        [
+          [
+            'Amount',
+            _currency(
+              widget.receiptData['amount'],
+            ),
+          ],
         ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(
+          'GOLD ITEMS',
+        ),
+        const SizedBox(height: 7),
+        if (mobile)
+          _buildItemCards(
+            collateral,
+          )
+        else
+          _buildItemTable(
+            collateral,
+          ),
+      ],
+    );
+  }
+
+  // ============================================================
+  // SECTION TITLE
+  // ============================================================
+
+  Widget _sectionTitle(
+    String title, {
+    Color color = AppTheme.darkNavy,
+  }) {
+    return Text(
+      title,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 11.5,
+        fontWeight: FontWeight.bold,
+        color: color,
       ),
     );
   }
 
   // ============================================================
-  // DESKTOP ITEM TABLE
+  // DESKTOP / TABLET ITEM TABLE
   // ============================================================
 
-  Widget _buildItemTable(List items) {
-    if (items.isEmpty) return _emptyItems();
+  Widget _buildItemTable(
+    List items,
+  ) {
+    if (items.isEmpty) {
+      return _emptyItems();
+    }
 
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        border: Border.all(color: AppTheme.borderLight),
-        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: AppTheme.silverBorder,
+        ),
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Table(
         columnWidths: const {
@@ -926,75 +1886,242 @@ class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
           3: FlexColumnWidth(0.8),
           4: FlexColumnWidth(1.2),
         },
-        border: const TableBorder.symmetric(inside: BorderSide(color: AppTheme.borderLight)),
+        border: const TableBorder.symmetric(
+          inside: BorderSide(
+            color: AppTheme.silverBorder,
+          ),
+        ),
         children: [
           const TableRow(
-            decoration: BoxDecoration(color: Color(0xFFF1F5F9)),
+            decoration: BoxDecoration(
+              color: AppTheme.silverLight,
+            ),
             children: [
-              Padding(padding: EdgeInsets.all(6), child: Text('Photo', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold))),
-              Padding(padding: EdgeInsets.all(6), child: Text('Item Name', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold))),
-              Padding(padding: EdgeInsets.all(6), child: Text('Purity', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold))),
-              Padding(padding: EdgeInsets.all(6), child: Text('Qty', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold))),
-              Padding(padding: EdgeInsets.all(6), child: Text('Weight (g)', textAlign: TextAlign.right, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold))),
+              Padding(
+                padding: EdgeInsets.all(6),
+                child: Text(
+                  'Photo',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.all(6),
+                child: Text(
+                  'Item Name',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.all(6),
+                child: Text(
+                  'Purity',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.all(6),
+                child: Text(
+                  'Qty',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.all(6),
+                child: Text(
+                  'Weight (g)',
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
             ],
           ),
-          ...items.map((item) {
-            final imageUrl = _resolveImageUrl(item);
-            final itemName = item['item_name']?.toString() ?? item['itemName']?.toString() ?? item['name']?.toString() ?? '-';
-            final purity = item['purity']?.toString() ?? '22K';
-            final quantity = item['quantity']?.toString() ?? '1';
-            final weight = _weight(item['weight'] ?? item['pledged_weight'] ?? item['pledgedWeight']);
+          ...items.map(
+            (item) {
+              final imageUrl = _resolveImageUrl(
+                item,
+              );
 
-            return TableRow(
-              children: [
-                Padding(padding: const EdgeInsets.all(4), child: _receiptImage(imageUrl: imageUrl, width: 44, height: 44)),
-                Padding(padding: const EdgeInsets.all(6), child: Text(itemName, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold))),
-                Padding(padding: const EdgeInsets.all(6), child: Text(purity, style: const TextStyle(fontSize: 10))),
-                Padding(padding: const EdgeInsets.all(6), child: Text(quantity, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10))),
-                Padding(padding: const EdgeInsets.all(6), child: Text(weight, textAlign: TextAlign.right, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold))),
-              ],
-            );
-          }),
+              final itemName = item['item_name']?.toString() ??
+                  item['itemName']?.toString() ??
+                  item['name']?.toString() ??
+                  '-';
+
+              final purity = item['purity']?.toString() ?? '22K';
+              final quantity = item['quantity']?.toString() ?? '1';
+
+              final weight = _weight(
+                item['weight'] ??
+                    item['pledged_weight'] ??
+                    item['pledgedWeight'],
+              );
+
+              return TableRow(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(
+                      4,
+                    ),
+                    child: _receiptImage(
+                      imageUrl: imageUrl,
+                      width: 44,
+                      height: 44,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(
+                      6,
+                    ),
+                    child: Text(
+                      itemName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(
+                      6,
+                    ),
+                    child: Text(
+                      purity,
+                      style: const TextStyle(
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(
+                      6,
+                    ),
+                    child: Text(
+                      quantity,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(
+                      6,
+                    ),
+                    child: Text(
+                      weight,
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildItemCards(List items) {
-    if (items.isEmpty) return _emptyItems();
+  // ============================================================
+  // MOBILE GOLD ITEM CARDS
+  // ============================================================
+
+  Widget _buildItemCards(
+    List items,
+  ) {
+    if (items.isEmpty) {
+      return _emptyItems();
+    }
 
     return Column(
-      children: items.map((item) {
-        final imageUrl = _resolveImageUrl(item);
-        final itemName = item['item_name']?.toString() ?? item['itemName']?.toString() ?? item['name']?.toString() ?? '-';
-        final weight = _weight(item['weight'] ?? item['pledged_weight'] ?? item['pledgedWeight']);
+      children: items.map(
+        (item) {
+          final imageUrl = _resolveImageUrl(
+            item,
+          );
 
-        return Container(
-          width: double.infinity,
-          margin: const EdgeInsets.only(bottom: 6),
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: AppTheme.borderLight),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Row(
-            children: [
-              _receiptImage(imageUrl: imageUrl, width: 50, height: 50),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(itemName, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.primaryDarkTeal)),
-                    Text('Weight: $weight', style: const TextStyle(fontSize: 10, color: AppTheme.secondaryText)),
-                  ],
-                ),
+          final itemName = item['item_name']?.toString() ??
+              item['itemName']?.toString() ??
+              item['name']?.toString() ??
+              '-';
+
+          final weight = _weight(
+            item['weight'] ??
+                item['pledged_weight'] ??
+                item['pledgedWeight'],
+          );
+
+          return Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(
+              bottom: 7,
+            ),
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(
+                color: AppTheme.silverBorder,
               ),
-            ],
-          ),
-        );
-      }).toList(),
+              borderRadius: BorderRadius.circular(5),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _receiptImage(
+                  imageUrl: imageUrl,
+                  width: 72,
+                  height: 72,
+                ),
+                const SizedBox(
+                  width: 10,
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        itemName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.darkNavy,
+                        ),
+                      ),
+                      const SizedBox(
+                        height: 7,
+                      ),
+                      _mobileItemValue(
+                        'Weight',
+                        weight,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ).toList(),
     );
   }
 
@@ -1003,207 +2130,232 @@ class _A4ReceiptViewerState extends State<A4ReceiptViewer> {
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: AppTheme.borderLight),
+        color: AppTheme.silverLight,
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(
+          color: AppTheme.silverBorder,
+        ),
       ),
-      child: const Text('No pledged items listed', style: TextStyle(fontSize: 11, color: AppTheme.secondaryText)),
-    );
-  }
-
-  // ============================================================
-  // FINANCIAL BREAKDOWN TABLE
-  // ============================================================
-
-  Widget _renderFinancialSummary(List<List<String>> pairs) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppTheme.borderLight),
-      ),
-      child: Column(
-        children: pairs.map((pair) {
-          final isRemaining = pair[0].toUpperCase().contains('REMAINING') || pair[0].toUpperCase().contains('OUTSTANDING');
-
-          return Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: isRemaining ? const Color(0xFFFEF08A) : Colors.transparent, // Highlight Yellow
-              border: Border(bottom: BorderSide(color: AppTheme.borderLight.withValues(alpha: 0.6))),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  pair[0],
-                  style: TextStyle(
-                    fontSize: isRemaining ? 12 : 11,
-                    fontWeight: isRemaining ? FontWeight.w900 : FontWeight.w600,
-                    color: isRemaining ? const Color(0xFF854D0E) : AppTheme.mainText,
-                  ),
-                ),
-                Text(
-                  pair[1],
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: isRemaining ? 13 : 11.5,
-                    fontWeight: FontWeight.w900,
-                    color: isRemaining ? const Color(0xFF854D0E) : AppTheme.mainText,
-                  ),
-                ),
-              ],
-            ),
-          );
-        }).toList(),
+      child: const Text(
+        'No items',
+        style: TextStyle(
+          fontSize: 11,
+          color: AppTheme.silverDark,
+        ),
       ),
     );
   }
 
-  // ============================================================
-  // 10 LEGAL TERMS AND CONDITIONS
-  // ============================================================
-
-  Widget _buildTermsAndConditions({required bool mobile}) {
-    final conditions = [
-      'It is hereby agreed that in event of loss of jewels pledge or of damage to them or any case the pawner shall not be entitled to claim that the value of the jewels his more than the value noted overleaf.',
-      'The time agreed upon for redemption of this pledge is one Year.',
-      'If the pledge is not redeemed within the period of redemption:\n(a) Where the pledge amount does not exceed Rs. 10000/- the pledge shall become the pawn broker\'s absolute property without being brought for auction.\n(b) Where the pledge amount exceeds Rs. 10000/- it will continue to be redeemable until sold in auction which will do a week after intimation.',
-      'The rate of interest will be charged at Eighteen percent per annum. Full Month interest charge for any part a month.',
-      'Pawner shall pay insurance and safe custody charges at the rate of 18% per annum on the value of Jewels.',
-      'The holder or this ticket is presumed to be the person entitled to redeem this pledge.',
-      'If the ticket is lost, mislaid, destroyed or stolen or fraudulently obtained from the pawner the owner shall at once apply to the pawn broker for the supply of a printed from the declaration to be made before a magistrate or judge complete it and deliver it back to the pawn broker the pawner will then have the same right and redeems as if had produced the pawn ticket.',
-      'When the loan exceeds Rs. 250/- the applicant shall before applying the pawn broker cause to be publisheda notice in newspaper on two succesive days as per the pawn broker for the from declaration.',
-      'The pawn broker will not be held responsible for any damage or breakage of the articles if any happened.',
-      'In case of description to the security a marginal payment should immediately made toward sloan within 8 days of the posting of intimation otherwise the securities will be sold in auction at the risk of the paner.',
-    ];
-
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppTheme.borderLight),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // HEADER BAR
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: const BoxDecoration(
-              color: AppTheme.primaryDarkTeal,
-              borderRadius: BorderRadius.only(topLeft: Radius.circular(8), topRight: Radius.circular(8)),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.description_outlined, size: 15, color: AppTheme.accentGold),
-                SizedBox(width: 6),
-                Text(
-                  'TERMS AND CONDITIONS',
-                  style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.5),
-                ),
-              ],
-            ),
-          ),
-
-          // 10 POINTS
-          Padding(
-            padding: const EdgeInsets.all(10),
-            child: Column(
-              children: List.generate(conditions.length, (index) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 18,
-                        height: 18,
-                        alignment: Alignment.center,
-                        decoration: const BoxDecoration(
-                          color: AppTheme.accentGold,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Text(
-                          '${index + 1}',
-                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.black),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          conditions[index],
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 9.5,
-                            color: AppTheme.mainText,
-                            height: 1.3,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ============================================================
-  // SIGNATURES & FOOTER
-  // ============================================================
-
-  Widget _buildSignatures({required bool mobile}) {
-    final customer = _signatureBlock('Customer Signature / Thumb');
-    final cashier = _signatureBlock('Authorized Officer / Cashier');
-
-    final generatedDate = (widget.receiptData['generated_date'] ?? '08/12/2026').toString();
-    final generatedTime = (widget.receiptData['generated_time'] ?? '10:56:13').toString();
-
+  Widget _mobileItemValue(
+    String label,
+    String value,
+  ) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            customer,
-            cashier,
-          ],
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 9,
+            color: AppTheme.silverDark,
+          ),
         ),
-        const SizedBox(height: 14),
-        const Divider(color: AppTheme.borderLight, height: 1),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text('Generated Date: $generatedDate', style: const TextStyle(fontSize: 8.5, color: AppTheme.secondaryText)),
-            const SizedBox(width: 16),
-            Text('Generated Time: $generatedTime', style: const TextStyle(fontSize: 8.5, color: AppTheme.secondaryText)),
-          ],
-        ),
-        const SizedBox(height: 3),
-        const Text(
-          'Computer generated ERP receipt. Please retain this receipt for your records.',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 8, color: AppTheme.secondaryText),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ],
     );
   }
 
-  Widget _signatureBlock(String label) {
+  // ============================================================
+  // FINANCIAL SUMMARY
+  // ============================================================
+
+  Widget _renderFinancialSummary(
+    List<List<String>> pairs,
+  ) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(9),
+      decoration: BoxDecoration(
+        color: AppTheme.silverLight,
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(
+          color: AppTheme.silverBorder,
+        ),
+      ),
+      child: Column(
+        children: pairs.map(
+          (pair) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(
+                vertical: 3,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: Text(
+                      pair.isNotEmpty ? pair[0] : '',
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        color: AppTheme.darkNavy,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(
+                    width: 8,
+                  ),
+                  Expanded(
+                    flex: 4,
+                    child: Text(
+                      pair.length > 1 ? pair[1] : '',
+                      textAlign: TextAlign.right,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.darkNavy,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ).toList(),
+      ),
+    );
+  }
+
+  // ============================================================
+  // SIGNATURES + GENERATED FOOTER
+  // ============================================================
+
+  Widget _buildSignatures({
+    required bool mobile,
+  }) {
+    final customer = _signatureBlock(
+      'Customer Signature / Thumb',
+    );
+
+    final cashier = _signatureBlock(
+      'Authorized Cashier',
+    );
+
+    final generatedDate =
+        widget.receiptData['generated_date']?.toString().trim().isNotEmpty ==
+                true
+            ? widget.receiptData['generated_date'].toString()
+            : AppConstants.formatDate(
+                DateTime.now().toIso8601String(),
+              );
+
+    final generatedTime =
+        widget.receiptData['generated_time']?.toString().trim().isNotEmpty ==
+                true
+            ? widget.receiptData['generated_time'].toString()
+            : _currentTime();
+
+    return Column(
+      children: [
+        if (mobile)
+          Column(
+            children: [
+              customer,
+              const SizedBox(
+                height: 24,
+              ),
+              cashier,
+            ],
+          )
+        else
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              customer,
+              cashier,
+            ],
+          ),
+        const SizedBox(
+          height: 14,
+        ),
+        const Divider(
+          color: AppTheme.silverBorder,
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 18,
+          runSpacing: 4,
+          children: [
+            Text(
+              'Generated Date: $generatedDate',
+              style: const TextStyle(
+                fontSize: 8,
+                color: AppTheme.silverDark,
+              ),
+            ),
+            Text(
+              'Generated Time: $generatedTime',
+              style: const TextStyle(
+                fontSize: 8,
+                color: AppTheme.silverDark,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Computer generated authoritative ERP receipt. Subject to terms & conditions.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 7.5,
+            color: AppTheme.silverDark,
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _currentTime() {
+    final now = DateTime.now();
+
+    return '${now.hour.toString().padLeft(2, '0')}:'
+        '${now.minute.toString().padLeft(2, '0')}:'
+        '${now.second.toString().padLeft(2, '0')}';
+  }
+
+  Widget _signatureBlock(
+    String label,
+  ) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(width: 160, height: 1, color: Colors.black87),
+        Container(
+          width: 140,
+          height: 1,
+          color: Colors.black54,
+        ),
         const SizedBox(height: 4),
         Text(
           label,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.mainText),
+          style: const TextStyle(
+            fontSize: 9.5,
+            color: AppTheme.silverDark,
+          ),
         ),
       ],
     );

@@ -17,33 +17,33 @@ class PdfReceiptService {
   // ============================================================
 
   static const PdfColor pdfGold =
-      PdfColor.fromInt(0xFFD4AF37);
+  PdfColor.fromInt(0xFFB9E8D5);
 
   static const PdfColor pdfDarkGold =
-      PdfColor.fromInt(0xFFAA7C11);
+  PdfColor.fromInt(0xFF946600);
 
   static const PdfColor pdfCharcoal =
-      PdfColor.fromInt(0xFF1F2937);
+  PdfColor.fromInt(0xFF243B3B);
 
   static const PdfColor pdfNavy =
-      PdfColor.fromInt(0xFF0F172A);
+  PdfColor.fromInt(0xFF005A55);
 
   static const PdfColor pdfLightGray =
-      PdfColor.fromInt(0xFFF8FAFC);
+  PdfColor.fromInt(0xFFF1F8F6);
 
   static const PdfColor pdfMediumGray =
-      PdfColor.fromInt(0xFFE5E7EB);
+  PdfColor.fromInt(0xFFE2EFEB);
 
   static const PdfColor pdfBorderColor =
-      PdfColor.fromInt(0xFFCBD5E1);
+  PdfColor.fromInt(0xFFC8DCD8);
 
   // ============================================================
   // MAIN PDF GENERATOR
   // ============================================================
 
   static Future<Uint8List> generateReceiptPdf(
-    Map<String, dynamic> data,
-  ) async {
+      Map<String, dynamic> data,
+      ) async {
     final pdf = pw.Document();
 
     final receiptType = _stringValue(
@@ -87,10 +87,10 @@ class PdfReceiptService {
   // ============================================================
 
   static pw.Widget _buildPageContent(
-    Map<String, dynamic> data,
-    String receiptType,
-    Map<String, pw.MemoryImage> imageCache,
-  ) {
+      Map<String, dynamic> data,
+      String receiptType,
+      Map<String, pw.MemoryImage> imageCache,
+      ) {
     return pw.Container(
       width: 545,
       padding: const pw.EdgeInsets.all(4),
@@ -134,17 +134,17 @@ class PdfReceiptService {
               imageCache,
             )
           else if (receiptType == 'PARTIAL_RELEASE')
-            _buildReleaseReceiptBody(
-              data,
-              imageCache,
-            )
-          else if (receiptType == 'CLOSURE')
-            _buildClosureReceiptBody(
-              data,
-              imageCache,
-            )
-          else
-            _buildGenericReceiptBody(data),
+              _buildReleaseReceiptBody(
+                data,
+                imageCache,
+              )
+            else if (receiptType == 'CLOSURE')
+                _buildClosureReceiptBody(
+                  data,
+                  imageCache,
+                )
+              else
+                _buildGenericReceiptBody(data),
 
           pw.SizedBox(height: 8),
 
@@ -164,11 +164,16 @@ class PdfReceiptService {
 
   static pw.Widget _buildTermsAndConditions() {
     final conditions = [
-      'Interest: Interest will be calculated according to the agreed loan terms and applicable business rules.',
-      'Repayment: The customer must repay the outstanding principal and applicable interest according to the agreed repayment terms.',
-      'Pledged Gold: The pledged gold items will remain as collateral until the outstanding loan and applicable dues are settled.',
-      'Release of Gold: Pledged gold items will be released only after the required settlement and verification are completed.',
-      'Receipt and Records: The customer should retain this receipt for future reference and present it when requesting repayment confirmation or release of pledged items.',
+      'It is hereby agreed that in event of loss of jewels pledge or of damage to them or any case the pawner shall not be entitled to claim that the value of the jewels his more than the value noted overleaf.',
+      'The time agreed upon for redemption of this pledge is one Year.',
+      'If the pledge is not redeemed within the period of redemption:\n(a) Where the pledge amount does not exceed Rs. 10000/- the pledge shall become the pawn broker\'s absolute property without being brought for auction.\n(b) Where the pledge amount exceeds Rs. 10000/- it will continue to be redeemable until sold in auction which will do a week after intimation.',
+      'The rate of interest will be charged at Eighteen percent per annum. Full Month interest charge for any part a month.',
+      'Pawner shall pay insurance and safe custody charges at the rate of 18% per annum on the value of Jewels.',
+      'The holder or this ticket is presumed to be the person entitled to redeem this pledge.',
+      'If the ticket is lost, mislaid, destroyed or stolen or fraudulently obtained from the pawner the owner shall at once apply to the pawn broker for the supply of a printed from the declaration to be made before a magistrate or judge complete it and deliver it back to the pawn broker the pawner will then have the same right and redeems as if had produced the pawn ticket.',
+      'When the loan exceeds Rs. 250/- the applicant shall before applying the pawn broker cause to be publisheda notice in newspaper on two succesive days as per the pawn broker for the from declaration.',
+      'The pawn broker will not be held responsible for any damage or breakage of the articles if any happened.',
+      'In case of description to the security a marginal payment should immediately made toward sloan within 8 days of the posting of intimation otherwise the securities will be sold in auction at the risk of the paner.',
     ];
 
     return pw.Container(
@@ -234,8 +239,8 @@ class PdfReceiptService {
   // ============================================================
 
   static pw.Widget _buildHeader(
-    Map<String, dynamic> data,
-  ) {
+      Map<String, dynamic> data,
+      ) {
     final date = _displayDate(
       data['date'] ??
           data['receipt_date'] ??
@@ -257,24 +262,24 @@ class PdfReceiptService {
         vertical: 9,
       ),
       decoration: pw.BoxDecoration(
-        color: pdfCharcoal,
+        color: pdfNavy,
         borderRadius: pw.BorderRadius.circular(5),
       ),
       child: pw.Row(
         crossAxisAlignment:
-            pw.CrossAxisAlignment.center,
+        pw.CrossAxisAlignment.center,
         mainAxisAlignment:
-            pw.MainAxisAlignment.spaceBetween,
+        pw.MainAxisAlignment.spaceBetween,
         children: [
           pw.Expanded(
             child: pw.Column(
               crossAxisAlignment:
-                  pw.CrossAxisAlignment.start,
+              pw.CrossAxisAlignment.start,
               children: [
                 pw.Text(
                   'RAJESH GOLD & PAWN SHOP',
                   style: const pw.TextStyle(
-                    color: pdfGold,
+                    color: PdfColors.white,
                     fontSize: 13,
                     fontWeight: pw.FontWeight.bold,
                   ),
@@ -303,7 +308,7 @@ class PdfReceiptService {
 
           pw.Column(
             crossAxisAlignment:
-                pw.CrossAxisAlignment.end,
+            pw.CrossAxisAlignment.end,
             children: [
               pw.Text(
                 'OFFICIAL RECEIPT',
@@ -340,9 +345,9 @@ class PdfReceiptService {
   // ============================================================
 
   static pw.Widget _buildReceiptTitleBanner(
-    String type,
-    String receiptNo,
-  ) {
+      String type,
+      String receiptNo,
+      ) {
     String title = 'TRANSACTION RECEIPT';
 
     switch (type) {
@@ -366,7 +371,7 @@ class PdfReceiptService {
 
       case 'CLOSURE':
         title =
-            'LOAN CLOSURE & FINAL SETTLEMENT RECEIPT';
+        'LOAN CLOSURE & FINAL SETTLEMENT RECEIPT';
         break;
     }
 
@@ -379,7 +384,7 @@ class PdfReceiptService {
       decoration: pw.BoxDecoration(
         color: pdfLightGray,
         border: pw.Border.all(
-          color: pdfGold,
+          color: pdfBorderColor,
           width: 1,
         ),
         borderRadius: pw.BorderRadius.circular(4),
@@ -399,7 +404,7 @@ class PdfReceiptService {
           pw.SizedBox(width: 8),
           pw.Text(
             'Receipt No: '
-            '${receiptNo.isEmpty ? '-' : receiptNo}',
+                '${receiptNo.isEmpty ? '-' : receiptNo}',
             style: const pw.TextStyle(
               color: pdfDarkGold,
               fontSize: 8,
@@ -416,9 +421,9 @@ class PdfReceiptService {
   // ============================================================
 
   static pw.Widget _buildCustomerAndLoanMeta(
-    Map<String, dynamic> data,
-    Map<String, pw.MemoryImage> imageCache,
-  ) {
+      Map<String, dynamic> data,
+      Map<String, pw.MemoryImage> imageCache,
+      ) {
     final customer = _mapValue(
       data['customer'],
     );
@@ -434,8 +439,8 @@ class PdfReceiptService {
     final loanNo = directLoanNo.isNotEmpty
         ? directLoanNo
         : _stringValue(
-            loan['loan_no'],
-          );
+      loan['loan_no'],
+    );
 
     final loanType = _loanTypeSymbol(
       data['loan_type'] ??
@@ -462,11 +467,11 @@ class PdfReceiptService {
           width: 0.7,
         ),
         borderRadius:
-            pw.BorderRadius.circular(4),
+        pw.BorderRadius.circular(4),
       ),
       child: pw.Row(
         crossAxisAlignment:
-            pw.CrossAxisAlignment.start,
+        pw.CrossAxisAlignment.start,
         children: [
           // ======================================================
           // CUSTOMER PHOTO
@@ -480,30 +485,30 @@ class PdfReceiptService {
                 color: pdfBorderColor,
               ),
               borderRadius:
-                  pw.BorderRadius.circular(4),
+              pw.BorderRadius.circular(4),
             ),
             child: customerImage != null
                 ? pw.ClipRRect(
-                    horizontalRadius: 4,
-                    verticalRadius: 4,
-                    child: pw.Image(
-                      customerImage,
-                      width: 55,
-                      height: 62,
-                      fit: pw.BoxFit.contain,
-                    ),
-                  )
+              horizontalRadius: 4,
+              verticalRadius: 4,
+              child: pw.Image(
+                customerImage,
+                width: 55,
+                height: 62,
+                fit: pw.BoxFit.contain,
+              ),
+            )
                 : pw.Center(
-                    child: pw.Text(
-                      'PHOTO',
-                      style:
-                          const pw.TextStyle(
-                        color:
-                            PdfColors.grey600,
-                        fontSize: 6,
-                      ),
-                    ),
-                  ),
+              child: pw.Text(
+                'PHOTO',
+                style:
+                const pw.TextStyle(
+                  color:
+                  PdfColors.grey600,
+                  fontSize: 6,
+                ),
+              ),
+            ),
           ),
 
           pw.SizedBox(width: 9),
@@ -515,7 +520,7 @@ class PdfReceiptService {
           pw.Expanded(
             child: pw.Column(
               crossAxisAlignment:
-                  pw.CrossAxisAlignment.start,
+              pw.CrossAxisAlignment.start,
               children: [
                 _sectionHeading(
                   'CUSTOMER DETAILS',
@@ -566,7 +571,7 @@ class PdfReceiptService {
           pw.Expanded(
             child: pw.Column(
               crossAxisAlignment:
-                  pw.CrossAxisAlignment.start,
+              pw.CrossAxisAlignment.start,
               children: [
                 _sectionHeading(
                   'LOAN DETAILS',
@@ -602,9 +607,9 @@ class PdfReceiptService {
   // ============================================================
 
   static pw.Widget _buildLoanReceiptBody(
-    Map<String, dynamic> data,
-    Map<String, pw.MemoryImage> imageCache,
-  ) {
+      Map<String, dynamic> data,
+      Map<String, pw.MemoryImage> imageCache,
+      ) {
     final loan = _mapValue(
       data['loan'],
     );
@@ -682,7 +687,7 @@ class PdfReceiptService {
 
     return pw.Column(
       crossAxisAlignment:
-          pw.CrossAxisAlignment.start,
+      pw.CrossAxisAlignment.start,
       children: [
         _sectionHeading(
           'PLEDGED GOLD COLLATERAL',
@@ -700,14 +705,14 @@ class PdfReceiptService {
 
         pw.Row(
           mainAxisAlignment:
-              pw.MainAxisAlignment.end,
+          pw.MainAxisAlignment.end,
           children: [
             pw.Text(
               'Total Pledged Weight: ',
               style: const pw.TextStyle(
                 fontSize: 8,
                 fontWeight:
-                    pw.FontWeight.bold,
+                pw.FontWeight.bold,
               ),
             ),
             pw.Text(
@@ -718,7 +723,7 @@ class PdfReceiptService {
                 fontSize: 8,
                 color: pdfNavy,
                 fontWeight:
-                    pw.FontWeight.bold,
+                pw.FontWeight.bold,
               ),
             ),
           ],
@@ -777,9 +782,9 @@ class PdfReceiptService {
   // ============================================================
 
   static pw.Widget _buildPaymentReceiptBody(
-    Map<String, dynamic> data,
-    Map<String, pw.MemoryImage> imageCache,
-  ) {
+      Map<String, dynamic> data,
+      Map<String, pw.MemoryImage> imageCache,
+      ) {
     final payment = _mapValue(
       data['payment'],
     );
@@ -858,7 +863,7 @@ class PdfReceiptService {
 
     return pw.Column(
       crossAxisAlignment:
-          pw.CrossAxisAlignment.start,
+      pw.CrossAxisAlignment.start,
       children: [
         _buildFinancialSummaryBox(
           [
@@ -934,9 +939,9 @@ class PdfReceiptService {
   // ============================================================
 
   static pw.Widget _buildReleaseReceiptBody(
-    Map<String, dynamic> data,
-    Map<String, pw.MemoryImage> imageCache,
-  ) {
+      Map<String, dynamic> data,
+      Map<String, pw.MemoryImage> imageCache,
+      ) {
     var releasedGold = _listValue(
       data['released_gold'],
     );
@@ -978,7 +983,7 @@ class PdfReceiptService {
 
     return pw.Column(
       crossAxisAlignment:
-          pw.CrossAxisAlignment.start,
+      pw.CrossAxisAlignment.start,
       children: [
         _sectionHeading(
           'ITEMS RELEASED THIS TRANSACTION',
@@ -996,11 +1001,11 @@ class PdfReceiptService {
 
         pw.Text(
           'Total Weight Released: '
-          '${AppConstants.formatWeight(releasedWeight)}',
+              '${AppConstants.formatWeight(releasedWeight)}',
           style: const pw.TextStyle(
             fontSize: 7.5,
             fontWeight:
-                pw.FontWeight.bold,
+            pw.FontWeight.bold,
           ),
         ),
 
@@ -1022,11 +1027,11 @@ class PdfReceiptService {
 
         pw.Text(
           'Remaining Pledged Weight: '
-          '${AppConstants.formatWeight(remainingWeight)}',
+              '${AppConstants.formatWeight(remainingWeight)}',
           style: const pw.TextStyle(
             fontSize: 7.5,
             fontWeight:
-                pw.FontWeight.bold,
+            pw.FontWeight.bold,
           ),
         ),
 
@@ -1070,9 +1075,9 @@ class PdfReceiptService {
   // ============================================================
 
   static pw.Widget _buildClosureReceiptBody(
-    Map<String, dynamic> data,
-    Map<String, pw.MemoryImage> imageCache,
-  ) {
+      Map<String, dynamic> data,
+      Map<String, pw.MemoryImage> imageCache,
+      ) {
     final financial = _mapValue(
       data['financial'],
     );
@@ -1105,7 +1110,7 @@ class PdfReceiptService {
 
     return pw.Column(
       crossAxisAlignment:
-          pw.CrossAxisAlignment.start,
+      pw.CrossAxisAlignment.start,
       children: [
         _buildFinancialSummaryBox(
           [
@@ -1171,15 +1176,15 @@ class PdfReceiptService {
 
         pw.Row(
           mainAxisAlignment:
-              pw.MainAxisAlignment.spaceBetween,
+          pw.MainAxisAlignment.spaceBetween,
           children: [
             pw.Text(
               'Gold Released at Closure: '
-              '${AppConstants.formatWeight(goldReleased)}',
+                  '${AppConstants.formatWeight(goldReleased)}',
               style: const pw.TextStyle(
                 fontSize: 7.5,
                 fontWeight:
-                    pw.FontWeight.bold,
+                pw.FontWeight.bold,
               ),
             ),
             pw.Text(
@@ -1188,7 +1193,7 @@ class PdfReceiptService {
                 fontSize: 7.5,
                 color: pdfNavy,
                 fontWeight:
-                    pw.FontWeight.bold,
+                pw.FontWeight.bold,
               ),
             ),
           ],
@@ -1202,17 +1207,17 @@ class PdfReceiptService {
           decoration: pw.BoxDecoration(
             color: pdfNavy,
             borderRadius:
-                pw.BorderRadius.circular(4),
+            pw.BorderRadius.circular(4),
           ),
           child: pw.Text(
             'LOAN CLOSED | ALL GOLD COLLATERAL RELEASED IN FULL',
             textAlign:
-                pw.TextAlign.center,
+            pw.TextAlign.center,
             style: const   pw.TextStyle(
               color: pdfGold,
               fontSize: 8,
               fontWeight:
-                  pw.FontWeight.bold,
+              pw.FontWeight.bold,
             ),
           ),
         ),
@@ -1225,8 +1230,8 @@ class PdfReceiptService {
   // ============================================================
 
   static pw.Widget _buildGenericReceiptBody(
-    Map<String, dynamic> data,
-  ) {
+      Map<String, dynamic> data,
+      ) {
     final amount = _number(
       data['amount'] ??
           data['total_amount'],
@@ -1259,9 +1264,9 @@ class PdfReceiptService {
   // ============================================================
 
   static pw.Widget _buildCollateralTable(
-    List items,
-    Map<String, pw.MemoryImage> imageCache,
-  ) {
+      List items,
+      Map<String, pw.MemoryImage> imageCache,
+      ) {
     if (items.isEmpty) {
       return pw.Container(
         width: double.infinity,
@@ -1303,7 +1308,7 @@ class PdfReceiptService {
 
         pw.TableRow(
           decoration:
-              const pw.BoxDecoration(
+          const pw.BoxDecoration(
             color: pdfLightGray,
           ),
           children: [
@@ -1338,7 +1343,7 @@ class PdfReceiptService {
         // --------------------------------------------------------
 
         ...items.map(
-          (rawItem) {
+              (rawItem) {
             final item = _mapValue(
               rawItem,
             );
@@ -1378,32 +1383,32 @@ class PdfReceiptService {
                   padding: const pw.EdgeInsets.all(2),
                   child: image != null
                       ? pw.ClipRRect(
-                          horizontalRadius: 3,
-                          verticalRadius: 3,
-                          child: pw.Image(
-                            image,
-                            width: 34,
-                            height: 34,
-                            fit: pw.BoxFit.contain,
-                          ),
-                        )
+                    horizontalRadius: 3,
+                    verticalRadius: 3,
+                    child: pw.Image(
+                      image,
+                      width: 34,
+                      height: 34,
+                      fit: pw.BoxFit.contain,
+                    ),
+                  )
                       : pw.Container(
-                          width: 34,
-                          height: 34,
-                          alignment: pw.Alignment.center,
-                          decoration: pw.BoxDecoration(
-                            color: pdfLightGray,
-                            border: pw.Border.all(color: pdfBorderColor),
-                            borderRadius: pw.BorderRadius.circular(3),
-                          ),
-                          child: pw.Text(
-                            '-',
-                            style: const pw.TextStyle(
-                              fontSize: 9,
-                              color: PdfColors.grey600,
-                            ),
-                          ),
-                        ),
+                    width: 34,
+                    height: 34,
+                    alignment: pw.Alignment.center,
+                    decoration: pw.BoxDecoration(
+                      color: pdfLightGray,
+                      border: pw.Border.all(color: pdfBorderColor),
+                      borderRadius: pw.BorderRadius.circular(3),
+                    ),
+                    child: pw.Text(
+                      '-',
+                      style: const pw.TextStyle(
+                        fontSize: 9,
+                        color: PdfColors.grey600,
+                      ),
+                    ),
+                  ),
                 ),
 
                 // ITEM NAME
@@ -1442,13 +1447,13 @@ class PdfReceiptService {
   // ============================================================
 
   static pw.Widget _buildFinancialSummaryBox(
-    List<List<String>> rows, {
-    bool highlightLast = false,
-  }) {
+      List<List<String>> rows, {
+        bool highlightLast = false,
+      }) {
     return pw.Container(
       width: double.infinity,
       padding:
-          const pw.EdgeInsets.symmetric(
+      const pw.EdgeInsets.symmetric(
         horizontal: 8,
         vertical: 5,
       ),
@@ -1459,34 +1464,35 @@ class PdfReceiptService {
           width: 0.7,
         ),
         borderRadius:
-            pw.BorderRadius.circular(4),
+        pw.BorderRadius.circular(4),
       ),
       child: pw.Column(
         children: rows
             .asMap()
             .entries
             .map(
-          (entry) {
+              (entry) {
             final isLast =
                 highlightLast &&
                     entry.key ==
                         rows.length - 1;
 
             final label =
-                entry.value.isNotEmpty
-                    ? entry.value[0]
-                    : '';
+            entry.value.isNotEmpty
+                ? entry.value[0]
+                : '';
 
             final value =
-                entry.value.length > 1
-                    ? entry.value[1]
-                    : '';
+            entry.value.length > 1
+                ? entry.value[1]
+                : '';
 
-            return pw.Padding(
-              padding:
-                  const pw.EdgeInsets.symmetric(
-                vertical: 2,
+            return pw.Container(
+              decoration: pw.BoxDecoration(
+                color: isLast ? pdfGold : PdfColors.white,
+                border: pw.Border(bottom: pw.BorderSide(color: pdfBorderColor, width: 0.4)),
               ),
+              padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 5),
               child: pw.Row(
                 children: [
                   pw.Expanded(
@@ -1494,7 +1500,7 @@ class PdfReceiptService {
                       label,
                       style: pw.TextStyle(
                         fontSize:
-                            isLast ? 8 : 7.2,
+                        isLast ? 8 : 7.2,
                         fontWeight: isLast
                             ? pw.FontWeight.bold
                             : pw.FontWeight.normal,
@@ -1508,10 +1514,10 @@ class PdfReceiptService {
                   pw.Text(
                     value,
                     textAlign:
-                        pw.TextAlign.right,
+                    pw.TextAlign.right,
                     style: pw.TextStyle(
                       fontSize:
-                          isLast ? 9 : 7.2,
+                      isLast ? 9 : 7.2,
                       fontWeight: isLast
                           ? pw.FontWeight.bold
                           : pw.FontWeight.normal,
@@ -1534,8 +1540,8 @@ class PdfReceiptService {
   // ============================================================
 
   static pw.Widget _buildFooter(
-    Map<String, dynamic> data,
-  ) {
+      Map<String, dynamic> data,
+      ) {
     final now = DateTime.now();
 
     final generatedDate =
@@ -1559,7 +1565,7 @@ class PdfReceiptService {
 
         pw.Row(
           mainAxisAlignment:
-              pw.MainAxisAlignment.spaceBetween,
+          pw.MainAxisAlignment.spaceBetween,
           children: [
             _signatureBlock(
               'Customer Signature / Thumb',
@@ -1574,7 +1580,7 @@ class PdfReceiptService {
 
         pw.Row(
           mainAxisAlignment:
-              pw.MainAxisAlignment.center,
+          pw.MainAxisAlignment.center,
           children: [
             pw.Text(
               'Generated Date: $generatedDate',
@@ -1600,7 +1606,7 @@ class PdfReceiptService {
 
         pw.Text(
           'Computer generated ERP receipt. '
-          'Please retain this receipt for your records.',
+              'Please retain this receipt for your records.',
           textAlign: pw.TextAlign.center,
           style: const pw.TextStyle(
             fontSize: 5.8,
@@ -1612,11 +1618,11 @@ class PdfReceiptService {
   }
 
   static pw.Widget _signatureBlock(
-    String label,
-  ) {
+      String label,
+      ) {
     return pw.Column(
       crossAxisAlignment:
-          pw.CrossAxisAlignment.center,
+      pw.CrossAxisAlignment.center,
       children: [
         pw.Container(
           width: 120,
@@ -1639,15 +1645,23 @@ class PdfReceiptService {
   // ============================================================
 
   static pw.Widget _sectionHeading(
-    String text, {
-    PdfColor color = pdfNavy,
-  }) {
-    return pw.Text(
-      text,
-      style: pw.TextStyle(
-        fontSize: 8,
-        color: color,
-        fontWeight: pw.FontWeight.bold,
+      String text, {
+        PdfColor color = pdfNavy,
+      }) {
+    return pw.Container(
+      width: double.infinity,
+      padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: pw.BoxDecoration(
+        color: pdfNavy,
+        borderRadius: pw.BorderRadius.circular(3),
+      ),
+      child: pw.Text(
+        text,
+        style: pw.TextStyle(
+          fontSize: 8,
+          color: PdfColors.white,
+          fontWeight: pw.FontWeight.bold,
+        ),
       ),
     );
   }
@@ -1657,24 +1671,24 @@ class PdfReceiptService {
   // ============================================================
 
   static pw.Widget _metaLine(
-    String label,
-    dynamic value, {
-    bool boldValue = false,
-    int maxValueLines = 1,
-  }) {
+      String label,
+      dynamic value, {
+        bool boldValue = false,
+        int maxValueLines = 1,
+      }) {
     final text =
-        _stringValue(value).isEmpty
-            ? '-'
-            : _stringValue(value);
+    _stringValue(value).isEmpty
+        ? '-'
+        : _stringValue(value);
 
     return pw.Padding(
       padding:
-          const pw.EdgeInsets.only(
+      const pw.EdgeInsets.only(
         bottom: 1.5,
       ),
       child: pw.Row(
         crossAxisAlignment:
-            pw.CrossAxisAlignment.start,
+        pw.CrossAxisAlignment.start,
         children: [
           pw.SizedBox(
             width: 58,
@@ -1717,11 +1731,11 @@ class PdfReceiptService {
   // ============================================================
 
   static pw.Widget _tableCell(
-    String text, {
-    bool isHeader = false,
-    bool alignRight = false,
-    bool alignCenter = false,
-  }) {
+      String text, {
+        bool isHeader = false,
+        bool alignRight = false,
+        bool alignCenter = false,
+      }) {
     pw.TextAlign alignment =
         pw.TextAlign.left;
 
@@ -1733,7 +1747,7 @@ class PdfReceiptService {
 
     return pw.Padding(
       padding:
-          const pw.EdgeInsets.symmetric(
+      const pw.EdgeInsets.symmetric(
         vertical: 4,
         horizontal: 5,
       ),
@@ -1758,11 +1772,11 @@ class PdfReceiptService {
   // ============================================================
 
   static Future<Map<String, pw.MemoryImage>>
-      _loadReceiptImages(
-    Map<String, dynamic> data,
-  ) async {
+  _loadReceiptImages(
+      Map<String, dynamic> data,
+      ) async {
     final cache =
-        <String, pw.MemoryImage>{};
+    <String, pw.MemoryImage>{};
 
     final urls = <String>{};
 
@@ -1897,7 +1911,7 @@ class PdfReceiptService {
     for (final rawUrl in urls) {
       try {
         final image =
-            await _downloadImage(rawUrl);
+        await _downloadImage(rawUrl);
 
         if (image != null) {
           cache[rawUrl] = image;
@@ -1916,9 +1930,9 @@ class PdfReceiptService {
   // ============================================================
 
   static void _collectImageUrls(
-    dynamic value,
-    Set<String> output,
-  ) {
+      dynamic value,
+      Set<String> output,
+      ) {
     if (value is List) {
       for (final item in value) {
         final map = _mapValue(item);
@@ -1947,9 +1961,9 @@ class PdfReceiptService {
   // ============================================================
 
   static void _addImageUrl(
-    Map<String, dynamic> item,
-    Set<String> output,
-  ) {
+      Map<String, dynamic> item,
+      Set<String> output,
+      ) {
     final url = _extractImageUrl(item);
 
     if (url != null) {
@@ -1962,9 +1976,9 @@ class PdfReceiptService {
   // ============================================================
 
   static void _addDirectImageValue(
-    dynamic value,
-    Set<String> output,
-  ) {
+      dynamic value,
+      Set<String> output,
+      ) {
     if (value == null) {
       return;
     }
@@ -1991,9 +2005,9 @@ class PdfReceiptService {
   // ============================================================
 
   static pw.MemoryImage? _imageForItem(
-    Map<String, dynamic> item,
-    Map<String, pw.MemoryImage> cache,
-  ) {
+      Map<String, dynamic> item,
+      Map<String, pw.MemoryImage> cache,
+      ) {
     final url = _extractImageUrl(item);
 
     if (url == null) {
@@ -2008,8 +2022,8 @@ class PdfReceiptService {
   // ============================================================
 
   static String? _extractImageUrl(
-    Map<String, dynamic> item,
-  ) {
+      Map<String, dynamic> item,
+      ) {
     final candidates = <dynamic>[
       // Standard database field.
       item['photo_url'],
@@ -2054,14 +2068,14 @@ class PdfReceiptService {
       }
 
       final url =
-          value.toString().trim();
+      value.toString().trim();
 
       if (url.isEmpty) {
         continue;
       }
 
       final lower =
-          url.toLowerCase();
+      url.toLowerCase();
 
       if (lower == 'null' ||
           lower == 'undefined' ||
@@ -2099,8 +2113,8 @@ class PdfReceiptService {
   // ============================================================
 
   static String _resolveImageUrl(
-    String raw,
-  ) {
+      String raw,
+      ) {
     final value = raw.trim();
 
     if (value.isEmpty) {
@@ -2131,16 +2145,16 @@ class PdfReceiptService {
     final base = ApiService.baseUrl
         .trim()
         .replaceFirst(
-          RegExp(r'/+$'),
-          '',
-        );
+      RegExp(r'/+$'),
+      '',
+    );
 
     if (base.isEmpty) {
       return value;
     }
 
     final baseUri =
-        Uri.tryParse(base);
+    Uri.tryParse(base);
 
     if (baseUri == null ||
         !baseUri.hasScheme ||
@@ -2154,7 +2168,7 @@ class PdfReceiptService {
         '${baseUri.scheme}://${baseUri.authority}';
 
     final basePath =
-        baseUri.path.replaceFirst(
+    baseUri.path.replaceFirst(
       RegExp(r'/+$'),
       '',
     );
@@ -2210,9 +2224,9 @@ class PdfReceiptService {
   // ============================================================
 
   static Future<pw.MemoryImage?>
-      _downloadImage(
-    String rawUrl,
-  ) async {
+  _downloadImage(
+      String rawUrl,
+      ) async {
     final value = rawUrl.trim();
 
     if (value.isEmpty) {
@@ -2225,7 +2239,7 @@ class PdfReceiptService {
 
     if (value.startsWith('data:image/')) {
       final commaIndex =
-          value.indexOf(',');
+      value.indexOf(',');
 
       if (commaIndex < 0) {
         return null;
@@ -2233,13 +2247,13 @@ class PdfReceiptService {
 
       try {
         final header =
-            value.substring(
+        value.substring(
           0,
           commaIndex,
         );
 
         final encoded =
-            value.substring(
+        value.substring(
           commaIndex + 1,
         );
 
@@ -2252,8 +2266,8 @@ class PdfReceiptService {
         } else {
           bytes =
               Uint8List.fromList(
-            utf8.encode(encoded),
-          );
+                utf8.encode(encoded),
+              );
         }
 
         if (bytes.isEmpty) {
@@ -2273,11 +2287,11 @@ class PdfReceiptService {
     // ==========================================================
 
     final url =
-        _resolveImageUrl(value);
+    _resolveImageUrl(value);
 
     try {
       final uri =
-          Uri.tryParse(url);
+      Uri.tryParse(url);
 
       if (uri == null ||
           !uri.hasScheme ||
@@ -2286,11 +2300,11 @@ class PdfReceiptService {
       }
 
       final response =
-          await http.get(
+      await http.get(
         uri,
         headers: const {
           'Accept':
-              'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+          'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
         },
       ).timeout(
         const Duration(
@@ -2323,12 +2337,12 @@ class PdfReceiptService {
   // ============================================================
 
   static String _loanTypeSymbol(
-    dynamic value,
-  ) {
+      dynamic value,
+      ) {
     final type =
-        _stringValue(value)
-            .trim()
-            .toUpperCase();
+    _stringValue(value)
+        .trim()
+        .toUpperCase();
 
     switch (type) {
       case 'NEW_LOAN':
@@ -2357,8 +2371,8 @@ class PdfReceiptService {
   // ============================================================
 
   static double _number(
-    dynamic value,
-  ) {
+      dynamic value,
+      ) {
     if (value == null) {
       return 0;
     }
@@ -2368,11 +2382,11 @@ class PdfReceiptService {
     }
 
     return double.tryParse(
-          value
-              .toString()
-              .replaceAll(',', '')
-              .trim(),
-        ) ??
+      value
+          .toString()
+          .replaceAll(',', '')
+          .trim(),
+    ) ??
         0;
   }
 
@@ -2381,13 +2395,13 @@ class PdfReceiptService {
   // ============================================================
 
   static double _calculateWeight(
-    List items,
-  ) {
+      List items,
+      ) {
     double total = 0;
 
     for (final rawItem in items) {
       final item =
-          _mapValue(rawItem);
+      _mapValue(rawItem);
 
       total += _number(
         item['weight'] ??
@@ -2405,8 +2419,8 @@ class PdfReceiptService {
   // ============================================================
 
   static Map<String, dynamic> _mapValue(
-    dynamic value,
-  ) {
+      dynamic value,
+      ) {
     if (value is Map<String, dynamic>) {
       return value;
     }
@@ -2425,8 +2439,8 @@ class PdfReceiptService {
   // ============================================================
 
   static List _listValue(
-    dynamic value,
-  ) {
+      dynamic value,
+      ) {
     if (value is List) {
       return value;
     }
@@ -2439,8 +2453,8 @@ class PdfReceiptService {
   // ============================================================
 
   static String _stringValue(
-    dynamic value,
-  ) {
+      dynamic value,
+      ) {
     if (value == null) {
       return '';
     }
@@ -2453,8 +2467,8 @@ class PdfReceiptService {
   // ============================================================
 
   static String _displayDate(
-    dynamic value,
-  ) {
+      dynamic value,
+      ) {
     final raw = _stringValue(value);
 
     if (raw.isEmpty) {
@@ -2491,7 +2505,7 @@ class PdfReceiptService {
 
   static String _currentTime() {
     final now =
-        DateTime.now();
+    DateTime.now();
 
     return '${now.hour.toString().padLeft(2, '0')}:'
         '${now.minute.toString().padLeft(2, '0')}:'
@@ -2503,27 +2517,27 @@ class PdfReceiptService {
   // ============================================================
 
   static Future<void> printReceipt(
-    Map<String, dynamic> data,
-  ) async {
+      Map<String, dynamic> data,
+      ) async {
     final pdfBytes =
-        await generateReceiptPdf(
+    await generateReceiptPdf(
       data,
     );
 
     final receiptNo =
-        _stringValue(
+    _stringValue(
       data['receipt_no'],
     );
 
     final safeName =
-        receiptNo.isEmpty
-            ? 'Receipt'
-            : receiptNo.replaceAll(
-                RegExp(
-                  r'[\\/:*?"<>|]',
-                ),
-                '_',
-              );
+    receiptNo.isEmpty
+        ? 'Receipt'
+        : receiptNo.replaceAll(
+      RegExp(
+        r'[\\/:*?"<>|]',
+      ),
+      '_',
+    );
 
     await Printing.layoutPdf(
       onLayout:

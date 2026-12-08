@@ -1520,20 +1520,10 @@ class _CreateExistingLoanScreenState
         onPrint: () {
           Navigator.of(context).pop(true);
           if (receipt != null) {
-            showDialog(
-              context: context,
-              builder: (_) {
-                return Dialog(
-                  insetPadding: const EdgeInsets.all(10),
-                  child: A4ReceiptViewer(
-                    receiptData: receipt is Map<String, dynamic>
-                        ? receipt
-                        : Map<String, dynamic>.from(receipt as Map),
-                    isDialog: true,
-                  ),
-                );
-              },
-            );
+            final Map<String, dynamic> mapData = receipt is Map<String, dynamic>
+                ? receipt
+                : Map<String, dynamic>.from(receipt as Map);
+            A4ReceiptViewer.showReceiptDialog(context, mapData);
           }
         },
       );
